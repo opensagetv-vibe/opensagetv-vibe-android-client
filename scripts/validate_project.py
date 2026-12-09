@@ -214,6 +214,37 @@ def main() -> int:
         # form adds only negotiated DVD MIM transport identification and routes
         # its DVB subtitles through the ordinary player track selector.
         reviewed_digests = {
+            # TRANSPORT-012: identify the caller in the two existing continuous
+            # Push callback/report forwards; stale players cannot reset or
+            # inject another source's pressure. No timer or media/clock change.
+            "0407dff308dc94d0b1b4965f270b7f3a23ea076951a19d9bc29f300dace3b297",
+            # AUDIO-007: retained HLS seek cannot reuse old-track decoder bytes
+            # while an explicit source-audio replacement is pending. This only
+            # adds the ownership guard before the established seek policy.
+            "f8b090262beb9107cf7c8063e3fc6d6514e2d5a30c14a631aa5d65d9bfd5f424",
+            # TRANSPORT-012: three-line forwarding of existing, identity-fenced
+            # buffering callbacks into the optional report-window witness.
+            # Removing only these lines yields reviewed5cb377bf; no new timer,
+            # player getter, recovery command or changed buffering policy.
+            "85120d64e00e0b3231f28386c19c2bc022d755ecf1156af30e48e29dab4b42dc",
+            # TRANSPORT-003: optional continuous-Push control reports reuse
+            # affinity-thread progress callbacks and real first-frame warmup.
+            # No media/clock/seek ownership, timer or ordinary-path change.
+            "5cb377bf37355da5212f151e3f09a5f076cb4513254145d9b3dc0b19dfef3587",
+            # TRANSPORT-002: action-only phase markers and explicit retained
+            # completed-HLS forward seek. Preserve producer/tap/clock custody,
+            # future CEA captions, current-frame fence and adaptive warmup.
+            # Discovered raw Teletext retains producer replacement because its
+            # framing/cues cannot be replayed from the player's buffered bytes.
+            # No timer or unrelated lifecycle change.
+            "6811d6ca2a0a98cf03130045a8f8f5e211af62e1ce838e8f9874a5006de2f300",
+            # HLS-008: requested/accepted pending marker only for an owned
+            # Direct replacement, explicitly distinct from decoded-frame time;
+            # current-frame fence/cancellation unchanged. Existing callbacks
+            # reset startup buffering and gate adaptive reports for ten seconds
+            # after first frame. Focused JVM/host tests pass; physical gate
+            # remains separate. This exact pin never blesses arbitrary edits.
+            "36b596bc38a3fddfec7379b2c750d61a0e14f8c061e33d39f44303260a1aef49",
             # HLS-006: bounded latest-intent Direct HTTP seek off the protocol
             # thread, old-output suspension, confirmed-clock hold until the
             # identity-fenced replacement frame. Load/Stop/free cancel pending

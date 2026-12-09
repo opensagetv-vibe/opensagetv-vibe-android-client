@@ -156,7 +156,11 @@ public final class PlaybackEventTraps
 
     public static String traceStatusWire(android.content.Context context)
     {
-        return PersistentPlaybackTrace.statusWire(context);
+        // Same clock as event.monotonicMs, including when no player exists.
+        // PlaybackHealthProbe uses elapsedRealtime and is not a safe fence
+        // for nanoTime-based traces after device suspend.
+        return PersistentPlaybackTrace.statusWire(context)
+                + ";traceCapturedMonotonicMs=" + monotonicMs();
     }
 
     public static String clearTraceWire(android.content.Context context)

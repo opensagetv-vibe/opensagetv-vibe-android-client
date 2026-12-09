@@ -54,6 +54,9 @@ public class MiniClient
     private ServerInfo connectedServer;
     private ImageCache imageCache;
     private volatile String mimDirectTransportMode = MimDirectTransportPolicy.OFF;
+    private volatile String continuousPushFormat="";
+    public void setContinuousPushFormat(String format){continuousPushFormat=format==null?"":format;}
+    public String getContinuousPushFormat(){return continuousPushFormat;}
     private volatile boolean mimDirectSourceAcceptance;
     public interface PlaybackIntentListener { void onCommand(SageCommand command); }
     private volatile PlaybackIntentListener playbackIntentListener;

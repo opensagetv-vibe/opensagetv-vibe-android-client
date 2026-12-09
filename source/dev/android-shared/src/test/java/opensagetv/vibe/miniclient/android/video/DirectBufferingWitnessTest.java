@@ -2,6 +2,16 @@ package opensagetv.vibe.miniclient.android.video;
 import org.junit.Test;
 import static org.junit.Assert.*;
 public class DirectBufferingWitnessTest {
+    @Test public void startupAndSeekBufferingAreNotAdaptivePressure(){
+        DirectBufferingWitness w=new DirectBufferingWitness();
+        w.observe(true,0);w.presented(2000);
+        assertFalse(w.recent(2000));assertFalse(w.adaptationReady(11999));
+        assertTrue(w.adaptationReady(12000));
+        w.observe(true,13000);assertTrue(w.recent(13000));
+        w.reset();assertFalse(w.adaptationReady(60000));
+        w.presented(61000);assertFalse(w.recent(61000));assertFalse(w.adaptationReady(70000));
+        assertTrue(w.adaptationReady(71000));
+    }
     @Test public void wholeTransferRemembersStallEvenAfterReadyAndRecencyExpiry(){
         DirectBufferingWitness w=new DirectBufferingWitness();long opened=w.stamp();
         assertFalse(w.during(opened));w.observe(true,1000);assertTrue(w.recent(60000));

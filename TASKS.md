@@ -13,7 +13,252 @@ Workspace-wide dependencies and release ordering may also be mirrored in the
 parent workspace `task.md`, but Android-only work must remain current here so
 the repository can be developed independently of Codex.
 
-Checklist revision: **545** (2026-11-26)
+Checklist revision: **682** (2026-12-09 UTC)
+
+PUBLISH-002 (Web owner) prepares the tested0.5.117 release. Pre-publication
+validation reconciles stale source assertions with cached capability lookup,
+configurable buffer targets and extended safe task allowlists; selected-server
+test controls use the enrolled alias rather than a literal LAN address.
+Scheduling inventory now includes ContinuousPushClient. No APK playback code
+changes or renewed STOCK-016/017 WSL qualification are implied. Both orders
+reviewed682; prior scoped physical evidence remains unchanged.
+
+TRANSPORT-045 is scoped complete2026-12-09; see artifacts/results/TRANSPORT-045/RESULT.md
+and parent STOCK-015 for exact acceptance, builds, final preservation and limits.
+
+TRANSPORT-044 is scoped complete2026-12-08: see artifacts/results/TRANSPORT-044/RESULT.md
+and parent STOCK-013 for installed builds, actual affected consumer/output
+proof and final preservation. Explicit unsupported/unexplained observations
+remain non-PASS; no other-card/platform, Pro or publication inference.
+
+TRANSPORT-043 is scoped complete on Non-Pro1259: full Media3/legacy HLS/Push,
+focused GSY delegates, native rates, captions/HDMI, final portable-package smoke
+and site-Off pass.213 preferences, stock/settings/ownership and power restore.
+See its ledger/result; unsupported GPU paths remain explicit. No Pro/publication.
+
+TRANSPORT-042 is scoped complete: eight Non-Pro native AMF HLS/Push rows,
+real slow-link recovery/site-Off and final stock/settings/ownership proof pass.
+Existing1255 suffices; see its ledger/result for exact scope and limitations.
+
+TRANSPORT-040/041 are scoped complete. RX5500 native first and WSL recorded/
+growing consumers, final1255 caption handoffs on all four delegates, scaled
+growing/HDMI and213141Z stock/settings/ownership preservation pass. Unsupported
+GPU/API paths and unresolved host/driver observations remain explicit in results.
+No executable row remains in this batch; no Pro update or publication.
+
+TRANSPORT-039 is scoped complete; its ledger/results retain actual native185
+GPU/Non-Pro/delegate/ordinary-route/audio/EOF/fallback and real tuner3 growing
+qualification.213 settings/power restore; final stock36/engines/setup/idle and
+owned-task release verify. Driver and older-browser limitations remain explicit.
+No Pro update, repeated completed matrix, WSL inference or publication.
+
+TRANSPORT-036 requested Windows scope is complete in its ledger/results:
+actual optional NVENC HLS/stock Push, original214 preferences and independent
+server restoration. No new APK, Pro update or unrelated matrix is queued.
+
+TRANSPORT-035 is scoped complete: exact installed1246 preserves the owned HLS
+epoch origin in both Exo implementations. Actual automatic handoff/forward/back
+seeks, captions/A-V and214 preferences/power restoration pass on Non-Pro226.
+See its ledger/result; the parent Windows commissioning continues separately.
+
+TRANSPORT-034 is scoped complete:1244 fixes both owned-HLS loaders' temporary
+outage exhaustion, with actual Non-Pro HLS/Push concurrent owners/rates/A-V
+and affected seeks/restoration passing. Final1245/08ae505e replaces the API24
+interface reference, repeating both HLS/package/restoration gates. See results.
+
+TRANSPORT-033 is scoped complete: actual Non-Pro HLS/Transcoded Push NVENC
+down/up retains encoder PID/startTicks, A/V/captions/seeks and restored settings.
+Final installed1243 exact APK verified; see ledger/results for distinct runs.
+
+TRANSPORT-032 is scoped complete in the ledger. No selectable NVIDIA/filter
+qualification row remains executable in this batch. Historical native-driver
+and timing outliers retain their exact limitations; future field evidence or
+other hardware is not silently promoted to PASS.
+
+## Shared buffer settings
+
+TRANSPORT-030 is scoped complete on Non-Pro1231/fb98b95f and stock232 shared
+provider063925/JAR39f7299c: Media3 actually confirms seven automatic steps to8000;
+legacy Exo confirms three past the old cap. Both pass A/V/pause/42s seek and
+settings/power restoration. Actual2Mbps shaped delivery retains1000 through
+seek and recovers1250 after capacity restoration. See its compact result;
+no physical WAN/Pro175 or inherited browser/all-vendor certification.
+
+SETTINGS-006 is scoped complete: shared profile/startup/target controls and
+30s/Auto/Unified On defaults preserve saved choices. Local/unit/compile/UI
+and actual Non-Pro1231 Push/Pull/explicit3-segment responsive HLS startup,
+six ordered seeks, pause/resume/advancing A/V/settings/power pass. Existing
+legacy adaptive HLS qualifies the second load-control family; GSY delegates
+share compiled policy, not a new separate device matrix. DVD/IJK retain their
+buffers and source/provider/RAM limits remain. See its compact result.
+
+## Current reported playback regressions — Non-Pro only
+
+AUDIO-008/009 field follow-up is scoped complete in the ledger. Final129 is
+installed only on Non-Pro; native/owned source state, actual1000/440Hz output,
+seek/source-reset, disabled-hook fallback and normal Copy EOF pass. Exact scope,
+per-build identities and earlier false gates: artifacts/results/AUDIO-009/FIELD_FOLLOWUP.md.
+Pro124/stock175 deployment is unchanged; optional source-menu plugins/hooks
+are not silently enabled there. Sampled NBC ES data is itself silent, not proof
+that all language sources work. Independent028 below still needs field evidence.
+
+- [ ] **TRANSPORT-028 - Live-to-recording Transcoded Push handoff.**
+  Reproduce first recording failing after live while a second recording plays;
+  fix source/producer/profile ownership using the stock protocol, and verify
+  repeated live→recorded→recorded transitions, A/V, clocks and cleanup.
+  Current1222 fixed and adaptive250–4000 Non-Pro sequences pass. Two adaptive
+  rounds/four first-request recording transitions have fresh FLUSH, independent
+  QSV producer epochs, actual A/V advancement and live/recorded HDMI evidence;
+  original settings/power/site restore. The reported field failure is not
+  reproduced on this build, so its historical cause is not claimed fixed.
+  Remaining item is new failure evidence/field confirmation, not another blind
+  replay of passing Non-Pro rounds. See artifacts/results/TRANSPORT-028/.
+
+Playback qualification remains Non-Pro; the subsequent user request authorizes
+Pro APK deployment only, now recorded in AUDIO-009's ledger. The scoped
+audio/source/graph and shared buffer batch is complete in the ledger. Remaining
+028 work requires new field evidence. Web startup/seek follow-up WEB-142 is
+independently qualified, not an inherited Android PASS.
+
+## Other-path startup and seek comparison
+
+TRANSPORT-027 is scoped complete in the ledger/results.1219 removes redundant
+Pull/SMB growth probing from matching stock metadata. All affected Exo/GSY and
+other-path comparison rows retain their exact clocks/transport/limitations;
+an unlocalized Direct409 reservation observation is not claimed fixed. No Pro,
+server/plugin mutation or external GPU promotion.
+
+## Transcoded startup and persistent-seek investigation
+
+TRANSPORT-024/025/026 are scoped complete in the ledger/results. Non-Pro1217
+exact startup/seek callbacks and external keyframe/GPU experiments are tested,
+including four actual hardware output consumers. These are NOT an installed
+persistent route: production custody/profile/consumer transitions remain
+unqualified. A non-repeated CPU/QSV comparison exit remains an unproven
+observation in native003, not a corrected defect or silently passing run.
+
+TRANSPORT-021/022 are qualified to the Non-Pro/stock232 scope in their ledger
+and compact results. TRANSPORT-023/MIM-SEEK-002 external readiness study is
+complete with production NO_GO: CPU-filtered worker is slower than the current
+full-GPU path and lacks production policy/custody/consumer qualification.
+No persistent route was enabled or claimed PASS. Preserve those limitations;
+conditional integration was not an instruction to bypass failed readiness.
+
+TRANSPORT-017/018/019/020 are scoped complete in the ledger. Exact results:
+artifacts/results/TRANSPORT-017/RESULT.md and QUALIFICATION.json. The external
+persistent-seek experiment ends with an explicit production NO_GO, not a shipped
+persistent transport. Preserve the recorded startup variability and platform
+limits; no Pro/publication or unrelated matrix is implied.
+
+## Remote/VPN startup and seek parity - authorized Non-Pro work
+
+Selected-only audio AUDIO-007/provider AUDIO-SELECT-001 and Web WEB-140 are
+ledger-complete to their recorded scopes. Preserve their consumer evidence;
+independent transport/remote/cache acceptance below is not automatically PASS.
+
+User2026-12-01 explicitly starts all Android tasks and requests missing Web
+parity plus full affected Non-Pro qualification. This supersedes the earlier
+task-only holds for TRANSPORT-007 through012. Preserve independent physical
+device/remote/field prerequisites; do not inherit Web PASS or publish releases.
+
+
+## Native continuous web transport - authorized Non-Pro work
+
+
+
+TRANSPORT-014/PUSH-START-001/MIM-PUSH-START-001 are scoped complete in the
+ledger/results: actual Media3 and legacy Push start1000, retain250 on seek,
+recover300 and reset1000 on source change. SDK receipts verify applied rates;
+the initial secondary-output option-placement defect is corrected, not hidden
+by planned-rate status. Remaining native refusal/current-build matrix stays open.
+
+User2026-12-01 explicitly authorizes starting the three previously held tasks.
+Existing playback/defaults stay unchanged unless a qualified opt-in is selected.
+
+
+
+
+## Shared startup and seek findings
+
+TRANSPORT-006 is ledger-complete to the applicability/source-review scope.
+Every F01-F08 has a separate Web/Android disposition; shared wins are already
+qualified in TRANSPORT-002/003/005, new MSE/WS details are browser-specific,
+and no unsafe probe/reserve/default change is justified by the comparison.
+No Android binary/device or Pro change; see results/TRANSPORT-006/RESULT.md.
+
+## Full-GPU Transcoded Push and bitrate graph
+
+TRANSPORT-005 affected implementation/Non-Pro gates and requested Pro1197
+installation are complete in the ledger and artifacts/results/TRANSPORT-005.
+Three Push GPU/caption/seek rows plus HLS control pass; stock20 unchanged.
+All211 Non-Pro preferences/power/CC restored. Pro exact APK/16 natives and
+advancing175 playback verify, but its270-entry settings checksum changed during
+overlapping activity: full preservation is unqualified, not proven loss/PASS.
+Keep minimal original comparison active; do not restore old232 playback or
+overwrite current settings. No publication or unrelated matrix claim.
+
+## Requested Pro deployment — complete
+
+TRANSPORT-004 installs exact qualified1195/61c02d21 on Pro29/AFTKRT, preserving
+270 existing settings,16 natives and original power policy. Startup foreground
+passes; app left disconnected at startup, as before. No transport selection,
+server control, new playback matrix or publication. See compact result/ledger.
+
+## Continuous Transcoded Push — scoped completion
+
+TRANSPORT-003 is ledger-complete to the requested Non-Pro/stock232 scope.
+1195/61c02d21 passes six affected rows, current-generation Push seeks606–1097ms
+from FLUSH to fresh rendered frame, same-process QSV output changes, captions,
+HDMI and disabled-provider fixed-rate fallback.211prefs/16natives/sitefalse/
+power restore;20 protected stock files unchanged. See artifacts/results/
+TRANSPORT-003/RESULT.md and VALIDATION.json. Qualified optional control is Linux
+H.264 QSV completed-file only; no all-vendor/live/WAN/Windows/Pro claim or
+publication. Generic MCP installation is qualified in MCP-PLUGIN-INSTALL-001.
+
+## Transcoded startup and skip latency — scoped completion
+
+TRANSPORT-002 is ledger-complete to the requested Non-Pro/stock232 affected
+scope.1190/d6f93cc7 is installed with211 preferences and16 natives preserved.
+Both Exo families pass actual-frame buffered HLS seeks199–275ms, pause/resume,
+4000kbps warmup protection and continuous Push. Eight-second HTTP timeout was
+our retired external test proxy; same-APK before/after proves its removal.
+No Pro/server/Core change or publication. See artifacts/results/TRANSPORT-002/
+RESULT.md for measured vs verifier timing, delegates, raw Teletext fallback,
+continuous-Push control limits and recoverable raw retirement.
+
+## Continuous Push and HLS seek correction — scoped completion
+
+TRANSPORT-001 and HLS-008 are ledger-complete to Non-Pro/stock232 affected scope.
+Final1184/22c26f2a adds independent experimental continuous Transcoded Push,
+qualifies actual VAAPI/MPEG-TS/basic Push/45.169s reserve/stock-owned seeks and
+fixes pending HLS backward-Comskip marker plus seek-warmup adaptive pressure.
+At that initial milestone runtime bitrate changes were unavailable; the scoped
+TRANSPORT-003 completion above now qualifies exact-generation QSV control. Existing HLS control
+and the per-load two-handoff budget remain unchanged. Initial HLS start latency
+is a retained unproven performance observation, not a fabricated fix.
+See artifacts/results/TRANSPORT-001/RESULT.md and HLS-008/RESULT.md.
+Pro was approved/installed/resumed with270preferences preserved, then the user
+changed/stopped it. Latest direction: use only Non-Pro; do not resume Pro again.
+
+## Automatic freeze evidence
+
+DIAG-016/VCE-025 is ledger-complete: actual paired server evidence enabled on
+stock175 with Pro1172/b4436623, manager Extension31/MCP24,26 protected hashes
+unchanged. Paired metadata/logs/pusher/metrics/checksums/privacy/duplicate and
+six upload/off/retry/A-V rows pass. See artifacts/results/DIAG-016/RESULT.md.
+
+Earlier DIAG-015 is ledger-complete: development117/code2101171/fd22e27b qualified
+on Pro29 with automatic uploads, Push capture and file logging enabled.
+Six actual upload/off/retry/A/V rows and stored ZIP bounds/checksums/dedup pass
+against manager Extension30 on stock175. See artifacts/results/DIAG-015/RESULT.md.
+At that stage only client evidence was transferred; DIAG-016 adds the paired
+server evidence above.1172/Extension31 supersede those installed versions.
+
+STALL-003 is ledger-complete: development116/bfae25f6 installed and physically
+probed on Pro29/stock175, with user settings preserved. The separately approved
+MCP manager upgrade/restart adds optional server correlation, never a playback
+dependency. See artifacts/results/STALL-003/RESULT.md. Parent STALL-001 remains
+open: these gates do not establish or fix the original delivery-gap cause.
 
 ## HLS refill and statistics layout
 
@@ -243,6 +488,72 @@ separately and must not block available work.
 
 ## Suggested execution order (avoid repeated matrices)
 
+TRANSPORT-045 and parent native/WSL172 RTX2060 batch are scoped complete.
+Supported recorded/growing/rate/delegate/audio consumers, final stock/settings/
+tuner/exclusive-owner checks and owned cleanup pass. Preserve D3D12/VAAPI
+failures and unexplained observations; no executable row remains in this batch.
+Review independent deferred/field/publication prerequisites only when their
+required input is available. Do not replay completed unrelated matrices.
+
+TRANSPORT-044 and parent native225 batch are scoped complete, including actual
+native-rate output, affected Non-Pro consumers, corrected growing content seeks
+and final restoration. No executable gate remains in this batch. Preserve
+explicit unsupported/unexplained observations; do not replay completed Windows/
+Intel/NVIDIA or unchanged-source player matrices. No Pro or publication change.
+
+TRANSPORT-043 and parent WSL002 are scoped complete, including final portable
+package, browser/native output and restoration. No executable gate remains in
+this batch. Preserve explicit driver/platform limits; do not replay native042,
+Intel/NVIDIA or the unchanged-source player matrix. Independent deferred/field
+and publication prerequisites below retain their own scope/input requirements.
+
+GFX-003 and TRANSPORT-039/native185 qualification are scoped complete on1251:
+recorded/delegate/audio/EOF/fallback plus approved real tuner3 growing capture,
+12 ordered Android seeks, affected Chrome/WebKit and final stock/setup/tuner/
+zero-owner/power-task restoration. No executable gate remains in this batch.
+Preserve both Intel adapters' separate native API evidence and explicit driver/
+older-browser limitations; no repeated matrices, Pro/publication or WSL inference.
+
+FIXED-AAC-001 and owning FFMPEG-FALLBACK-001, TRANSPORT-038 WSL restoration,
+TRANSPORT-037 native acceptance and WEB-161 changed-browser checks are scoped
+complete. Preserve separate native/WSL results and final native-disabled/
+WSL-active deployment. Next work is only independently open field/platform/
+publication scope below; no Pro update or replay of completed matrices.
+
+TRANSPORT-031 is scoped complete. No executable Android row remains in the
+authorized225 commissioning batch; retain independent028 field and deferred
+platform/publication requirements without repeating healthy matrices.
+
+Current621: AUDIO-009 and AUDIO-008/PUSH-AUDIO-002/VCE-028/MCP-AUDIO-002 are
+scoped complete on Non-Pro/stock232, including final129 Copy/normal EOF and
+independent restoration. No executable gate remains in this audio batch.
+Do not repeat unrelated matrices. Earlier WEB-142/143, audio fixture dependencies, DIAG-018 and TRANSPORT-029/
+ADAPT-005 requested scopes are complete, including final124 Copy/encoded control;
+TRANSPORT-028's current rounds pass but original field failure needs new evidence.
+User-requested Pro124 update/launch is complete, not a Pro playback matrix; no unrelated
+matrix repeat or inherited browser PASS. DIAG-018's requested ACT/AVG/PEAK Web
+counterpart WEB-143 and native DIAG-018 both pass independently; do not repeat
+completed browser or native rows.
+
+TRANSPORT-027 is scoped complete; remove it from executable priorities. Preserve
+its comparison, impacted-only1219 SMB/Pull qualification and unknown reservation
+observation. No repeated unrelated matrix or external GPU promotion.
+
+**Authorized2026-12-01: Non-Pro implementation and affected physical gates.**
+
+The requested007-026 batch is scoped complete, including affected Non-Pro
+consumer gates. No current-batch executable gate remains. Preserve the external
+worker's unqualified production integration and unproven comparison exit;
+do not promote them to production PASS or replay unrelated matrices.
+Independent field/device/account rows remain. No Pro/publication/Core authority.
+
+Keep implementation/focused gates before the final affected Non-Pro matrix.
+Independent field/device/account prerequisites remain honest pending rows.
+
+WEB-136/137 and TRANSPORT-006 applicability review are complete to their scoped
+results. Preserve TRANSPORT-002/003/005 device evidence; no new Android runtime
+change or repeated broad matrix is justified by browser-only IO findings.
+
 SETTINGS-005 is complete to available Non-Pro/Linux affected scope; preserve
 its encoder/seek/negative/default/HDMI evidence and unrelated completed matrices.
 
@@ -308,7 +619,52 @@ section whenever a task is added, completed, removed, deferred, unblocked, or
 changes dependencies. Change it only when the dependency graph or matrix timing
 actually changes.
 
-Order reviewed against checklist revision **545** (2026-11-26). A completed
+Order reviewed against checklist revision **682** (2026-12-09 UTC).
+TRANSPORT-040/041 and STOCK-012 are scoped complete: native-first and WSL
+supported consumer matrices, final1255 four-delegate caption handoffs, actual
+scaled-growing/HDMI, stock/settings/ownership verification and temporary-resource
+restoration pass. Combined timings retain exact vendor/platform/clock boundaries.
+No current-batch gate remains; independent field/deferred work is not PASS.
+TRANSPORT-039 and native185 parent qualification are scoped complete after
+real growing HLS/Push/HTTP/WS,12 ordered seeks and final restoration. No
+current-batch device gate remains; preserve unsupported GPU/network results.
+FIXED-AAC-001 / TRANSPORT-037 / TRANSPORT-038 and parent STOCK-011 are
+scoped complete with final native/WSL acceptance and restoration. No
+current-batch executable gate remains; driver/hardware limits are explicit.
+TRANSPORT-035/036 and parent STOCK-010 scopes, storage/guide and final
+restoration are complete. Independent field/platform/publication prerequisites
+remain distinct. An unclassified earlier forced-stop HLS startup observation
+is retained honestly in036, not a proven fix or a reason to rerun every matrix.
+034's compatibility-only1245 build/both HLS/package/restoration checks pass;
+prior1244 behavioral/load/concurrent evidence retains its exact scope.
+Extended MIM/provider003, Web158/Android034 are scoped complete; final
+restoration/stock/idle and corrected-raw retirement pass. No current-batch
+executable gate remains; keep independent field/hardware/publication limits.
+TRANSPORT-033 native/provider and actual Non-Pro gates/restoration are complete.
+The
+selectable NVIDIA/filter batch is scoped complete, including1242's two GSY
+physical repeats and final stock/prefs/power audit. Earlier1241's degraded
+capture remains false, not overwritten by the new affected qualification.
+No replay of completed matrices, Pro install or publication is queued by this
+request. Independent field/deferred platform/account work below stays separate.
+prior transport coverage stays scoped complete. The field
+audio follow-up is scoped complete, not the next gate. Earlier WEB-142/143,
+AUDIO-008/009 dependencies, DIAG-018 and029/ADAPT-005 are scoped complete.
+No executable gate remains in the prior audio batch;028 field evidence remains
+distinct. SETTINGS-006 and TRANSPORT-030 are scoped qualified, not next work.
+No current Android buffer/ramp gate remains; Web150 has independent HTTP checks.
+AUDIO-007
+and its shared provider/Web dependencies are scoped complete; cache/feedback
+and final constrained-link/transport qualification remain independent work.
+TRANSPORT-005
+affected Non-Pro qualification and requested Pro installation are complete,
+not next actions. Preserve its explicit Pro settings-comparison limit and
+independent open observations; do not replay completed matrices.
+Requested
+TRANSPORT-004 Pro installation is complete, not a next action; no new matrix.
+MCP-PLUGIN-
+INSTALL-001 and TRANSPORT-003 affected qualification are complete, not next
+actions. Preserve their compact results and the independent backlog. A completed
 sub-gate must disappear from the next-action wording even when its parent task
 remains open; the next unfinished gate takes its place.
 
@@ -489,7 +845,7 @@ ledger and compact reports. No additional standalone work or broad matrix is
 implied. The user now authorizes trying the remaining disabled capabilities:
 HLS-006 deployment and HLS-007 affected Non-Pro scope are complete; no unrelated
 matrix replay or inferred Pro qualification/deployment.
-1. **EXT-018** - hardware fallback/format/track/lifecycle cancellation and
+2. **EXT-018** - hardware fallback/format/track/lifecycle cancellation and
    Media3/legacy renderer stepping. IJK initial/ordinary Push/software control
    and corrected Fixed producer replacement07 pass; do not replay them unless
    later changes invalidate their exact paths. Trial remains default off.
@@ -534,6 +890,33 @@ matrix replay or inferred Pro qualification/deployment.
   progress before any bounded correction; preserve settings/offset-375 and
   stock files. Diagnosis-only scope; no restart or speculative recovery.
   Compact artifacts/results/STALL-001/RESULT.md; minimum active failure retained.
+  User-requested remaining AUTO-report review/deletion completed2026-11-27:
+  three schema3 stalls show same-socket TCP retransmission/backoff and stopped
+  receive/ack progress, then recovery; exact faulty hop/cause remains unproven.
+  Reviewed two server ZIPs removed after verified recoverable backup; original
+  open-failure evidence preserved. See results/STALL-001/AUTOMATIC_REPORT_REVIEW.md.
+  Separate user live-to-live non-start2026-11-27 on1182 is capture-side:
+  own UI waits for new The Doctors/66.6 data, no active Android player/new load;
+  OpenDCT EOF/probe errors/no video and zero packets, actual programme list
+  lacks66.6 while cached HDHR lineup still listsRetroTV. Suspected stale or
+  unavailable service, not a proven client/statistics regression or resolution
+  of the original network gap. Read-only evidence/review in
+  results/STALL-001/LIVE_SWITCH_REVIEW.md; minimum unique raw retained. No
+  rescan/retune/restart/mapping/transport changes; both orders560 unchanged.
+  Recurrence2026-11-27 on installed115/Pro29/stock175:13.611s BUFFERING,
+  at least16.172s completed-payload gap; media worker awaits header with free
+  capacity/no pending reply or blocked Push write. Delivery resumes naturally.
+  Existing source/server/OpenDCT logs do not localize the upstream pause.
+  artifacts/results/PRO-FREEZE-001/RESULT.md retains exact evidence/limits;
+  no runtime/settings/server change. Both orders546 reviewed, graph unchanged.
+  Follow-up674 cumulative media-TCP retransmissions and continuous DTS in a
+  bounded estimated-position recording excerpt favor transport/reply delay,
+  not proof of the06:52 cause. Current ExoPlayer wake locks are held. Collect
+  synchronized source/TCP/Pusher evidence; do not reapply the old wake fix.
+  Second08:47 recurrence captures13.730s BUFFERING/at least14.449s no incoming
+  payload, same free-pipe/header-wait signature and natural recovery. User
+  Pause08:48:03 follows READY08:47:42, not its cause; no automation playback
+  commands. TCP1250 is lifetime/post-recovery, not incident-synchronized proof.
 
 - [ ] **RESTART-001 - Restore video after retained-player restart.** Parent
   SEEK-002. User109/Pro175 restarts Law & Order66300914 after end: black,
@@ -1065,6 +1448,814 @@ device/result context are retained in the checklist ledger and compact reports.
   already pass. Google Play no longer accepts APK-only Android TV releases.
 
 ## Checklist change ledger
+
+| 682 | 2026-12-09 | PUBLISH-002 release preparation: reconcile cached-capability/buffer source contracts, record ContinuousPushClient ownership and use enrolled server aliases in physical tooling. Both orders reviewed; no APK runtime change or new WSL qualification. |
+
+| 681 | 2026-12-09 | [x] TRANSPORT-045 scoped complete with parent native/WSL172 batch: actual packet rates, Non-Pro/browsers/growing/audio and final stock/settings/tuner/owners/cleanup pass. Both orders remove completed batch; explicit GPU failures/unexplained observations remain non-PASS. No Pro or publication. |
+
+- [x] **TRANSPORT-045 - RTX2060 Windows172 affected MIM40 consumers.**
+  Parent MIM-WIN-004/providerWIN004/native first then dedicated WSL STOCK-015.
+  Non-Pro1259 only: current MIM40 four supported transcoding paths with actual
+  source-content/growing byte-window and new A/V past prior write head, caption
+  ownership/Off, selected source audio, pause/seek/stop and affected native-rate
+  continuity/site-Off. Exact stock/current user preferences/power/network/idle restore.
+  Keep prior full native/WSL matrices; no Pro175/232 or publication. Preserve
+  failed requested paths honestly and fix bounded client/dependency defects.
+  Completed2026-12-09 to the recorded scope.
+  Scoped complete2026-12-09: native Windows172 first, then dedicated NVIDIA
+  WSL113; supported Non-Pro1259/Chromium/WebKit recorded/growing/source/audio/
+  caption/seek/pause and same-process packet-rate gates pass. Final native37/
+  Linux20 stock, current215 preferences, settings, exact tuner and exclusive WSL
+  ownership verify. Old unused image and finite awake lease retired; permanent
+  plan/WSL keeper preserved. D3D12/VAAPI failures and unexplained host/browser
+  observations remain non-PASS. No Core/Pro175/232/publication change.
+  Evidence: artifacts/results/TRANSPORT-045/RESULT.md and parent STOCK-015/QUALIFICATION.json.
+
+| 680 | 2026-12-09 | Native affected follow-ups complete: legacy/GSY/site-Off, both actual HDMI EN1000/ES440 selectors after seeks, four real growing routes/new write-head A/V and matching primary-caption preroll. Exact tuner restored, owned recording removed,021947Z stock37/settings/zero owners pass. Both orders advance to WSL staged manager update/affected consumers then final cleanup; earlier whole-host outage remains unexplained. Current215 preferences preserved, not overwritten with historical213. |
+
+| 679 | 2026-12-09 | Retry recovers172; actual new01:49Z boot has unclean-shutdown events but no new bugcheck attribution. WSL auto-started, fresh idle observed, then guarded native ownership selected and existing unexpired awake lease resumed without changing permanent power plan. Native follow-ups run; both orders679 reviewed. Earlier failed host-network row remains separate, no blanket PASS. |
+
+| 678 | 2026-12-09 |172 becomes ping/SSH/MCP unreachable after native legacy-HLS seek, before Pause response. ADB stays healthy; device exit/current215 preferences/power restore, server caption restore/final activity unavailable. Preserve failed row/HDMI/trace; no replayed Pause or later case. Both orders678 now require host/owner/activity recovery before native follow-ups and staged-but-uninstalled WSL packages; no parent closure, tuner loan, Core change or publication. |
+
+| 677 | 2026-12-09 | User requests retry/completion. Actual Non-Pro AFTMM ADB and MCP recover; native owner selected after independently idle WSL stop. Continue native delegates/audio/growing first, then staged normal-manager WSL40/current provider/Web and affected consumers. Both order mirrors677 reviewed; retained-stock manifest and older staged JAR oracle failures diagnosed without Core changes or false row closure. |
+
+| 676 | 2026-12-08 | Native four-route/same-encoder Android rows and browser/source/growing sub-gates pass, but remaining Non-Pro rows are ADB-offline after readiness confirmation. WSL113 standalone checker complete with explicit CUDA14P/1U and VAAPI6P/4F/3U; plugin startup bind recovery needs requested restart. Both orders676 advance to unfinished gates, no parent closure or fabricated PASS; native owned recording/tuner restored. |
+
+| 675 | 2026-12-08 | Add TRANSPORT-045 after user returns RTX2060 Windows172 and requests all affected tests. Pinned host/native-first MIM40/provider/output before Non-Pro/browser; then affected WSL and final ownership/settings/tuner cleanup. Both order mirrors675 reviewed; prior AMD/Intel/NVIDIA matrices retained, no Pro or publication. |
+
+| 674 | 2026-12-08 | [x] TRANSPORT-044 scoped complete: Non-Pro1259 native RX5500 routes/delegates/filters, both selectors12 HDMI tones, source/EOF, actual800kbps switching/native complete PID/start recovery and fresh MIM40 growing content/write-head pass.213 preferences/power/siteOff and final stock/tuner/zero owners restored. Both orders remove completed native batch; explicit browser/network observations and unavailable hardware remain non-PASS. Parent STOCK-013 compact results/retirement preserve scope. |
+
+- [x] **TRANSPORT-044 — Native Linux225 RX5500 consumers.** Parent STOCK-013,
+  GPU-CHECK-004/MIM-AMD-LINUX-001/FFMPEG-AMD-LINUX-001 output first. Non-Pro only:
+  all supported HLS/Push/HTTP/WS routes and affected player delegates, actual
+  hardware/selected transport, A/V/CC/audio selection, startup/unbuffered seeks,
+  pause/source/EOF/growing/adaptation/site-Off and exact213-preference/power/
+  stock restoration. Same-encoder output rates before advertising native control.
+  New exact225 AMD scope must not weaken historical NVIDIA/WSL tests. No Pro.
+  Include actual800kbps automatic native-rate recovery as the Android
+  counterpart to Web168's old-rate producer-backlog investigation, separately
+  from switching-only recovery and manual overrides. Retain the client buffer
+  target/min-max/cooldowns; do not copy the Web-specific auxiliary-pipe gate
+  into another transport without actual evidence that its pacing is affected.
+  Completed2026-12-08 to the recorded native225/RX5500 scope. Final40 stock
+  hashes, INI/engine/settings, exact tuner3 release and idle pass; compact
+  results retain MIM40 source-frame proof and explicit browser observations.
+  Raw completed captures retired recoverably; no Core/Pro/publication change.
+
+| 673 | 2026-12-08 | TRANSPORT-044 growing clocks passed but HDMI/source hashes exposed MIM follow=1 silently ignoring input-ss. Require normal-manager MIM40 and actual byte-window/primary-caption preroll witnesses plus fresh growing consumers before closure; client cannot change the server-owned FFmpeg follow flag. Existing engines/recorded native-rate rows preserved. Both order reviews prioritize this bounded dependency fix. |
+
+| 672 | 2026-12-08 | Clarify TRANSPORT-044 native800kbps automatic recovery as counterpart to observed Web168 queued old-rate backlog; manual rate and switching-only rows are not that proof. Qualify bounded owning Web pacing before final affected rows; both orders reviewed, other GPU/player evidence preserved. No automatic Web-specific gate transplant or Core change. |
+| 671 | 2026-12-08 | STOCK-013 identifies RX5500 renderD129 versus onboard128. Add owning MCP-GPU-DEVICE-001/public FFmpeg typed node selection before TRANSPORT-044; both execution orders reviewed. No guessed device alias, manual INI/Core edit or normal playback dependence on MCP. |
+| 670 | 2026-12-08 | Add TRANSPORT-044 for newly available native-Linux225 RX5500. Exact STOCK-013/GPU-CHECK-004/native provider/output gates precede Non-Pro/browser consumers and final restoration. Both execution orders reviewed; no inherited Windows/WSL/NVIDIA PASS, Pro or Core/publication change. |
+| 669 | 2026-12-08 | [x] TRANSPORT-043 scoped complete:1259/41 JVM/build, full Media3+legacy HLS/Push12 normal seeks, focused two GSY delegates, same-encoder rates/fresh A/V/CC/HDMI, final portable3774 smoke and site-Off. Final112035Z stock20/112046Z native38/settings/213 preferences/zero owners pass;112100Z finite awake task released, permanent plan/WSL keeper preserved. Both orders remove completed batch; no other-vendor matrix, Pro or publication. See artifacts/results/TRANSPORT-043/RESULT.md/EVIDENCE.json and parent MIM-AMD-WSL-002. |
+| 668 | 2026-12-08 | TRANSPORT-043 candidate1258 applies the same metadata-only timeout retry to Push;34 focused JDK17 tests pass. Full1257 HLS three seeks pass after correcting the test-only SSH DHCP adapter; Push/delegates/Web/final preservation continue serially. Both orders reviewed; production stock/ordered requests and task dependencies unchanged. |
+| 667 | 2026-12-08 | TRANSPORT-043 now includes reproduced cold-provider pre-Watch rejection:900ms GET budget versus2.182s probe.1256 adds one timeout-only metadata retry; focused JVM/build, exact cold Non-Pro and delegate gates precede remaining Web/restoration. Both orders reviewed; no ordered-command retry/Core/Pro/publication. |
+| 666 | 2026-12-08 | Add TRANSPORT-043 after actual external WSL native VAAPI rate control passes6056→1954→5986kbps, unchanged PID/clocks/clean decode. Qualified provider integration then affected Non-Pro rows/restoration; both orders prioritize this without replaying completed native042. No Core/Pro/publication. |
+
+| 665 | 2026-12-08 | Close TRANSPORT-042: four delegates × HLS/Push, same encoder750→900, actual A/V/CC,24 ordered seeks, real800kbps250→300 recovery, site-Off and213 preferences restored on1255. Final native stock38/INI/boot/plan/zero Windows workers and WSL custody verify. Both orders remove completed native rows; separate Docker002 cannot inherit native qualification. See artifacts/results/TRANSPORT-042/RESULT.md. No client production change, Pro/Core/publication. |
+
+- [x] **TRANSPORT-042 - Native RX5500 AMF in-place consumers.** Parent
+  MIM-AMD-WIN-002/FFMPEG-AMD-WIN-002; completed2026-12-08 at the exact scoped
+  result above. Preserve unclassified prior observer timeout and driver limits.
+
+| 664 | 2026-12-07 | Add TRANSPORT-042 for the newly proven native AMF property bridge, parent MIM-AMD-WIN-002/FFMPEG-AMD-WIN-002. Existing1255 first; actual HLS/Push encoder identity, output/A-V/CC/seek and restoration only. Both order reviews prioritize after provider proof; no Core, Pro or publication. |
+
+| 663 | 2026-12-07 | Close TRANSPORT-040/041 after native-first and WSL qualification. Final1255/764295e2 installed/hash-pulled with213 preferences unchanged;70 JVM/build/package and four automatic1000-to1250 caption delegates pass. Exact owner/bridge/pause retained, source-token claim atomic, new tap waits for actual new clock. Real800kbps reduced-rate HDMI/seek/recovery and final720x404 growing HLS/three seeks/new write-head A-V pass. Final213141Z stock20/native38/runtime/INI/WAR/tuner/zero owners and temporary awake release verify; combined timings/compact STOCK-012 summary retain scope and recoverable retirement. Both orders remove completed batch; no Core/Pro/publication or driver-limit PASS. |
+
+- [x] **TRANSPORT-041 - Preserve captions across owned quality replacement.**
+  Parent040: real800kbps physical CC1 loss was a detached tap after generic
+  startClaimed reset, while Base retained attached=true. Client-only exact-owner
+  replacement preserves bridge/pause; invalid/stale/detached claims refuse and
+  old epoch clock is not reused. Final1255 unit/build/package, real constrained
+  captions/seek/recovery, four actual automatic-quality delegates and scaled
+  growing clock/HDMI pass. See artifacts/results/TRANSPORT-041/RESULT.md.
+
+- [x] **TRANSPORT-040 - RX5500 native Windows and Docker Non-Pro acceptance.**
+  Parent MIM-AMD-WIN-001/STOCK-012; native Windows first. Separate AMF/VAAPI
+  output, all supported deliveries/delegates, audio/CC/three seeks/pause/source/
+  EOF/fallback, actual bandwidth pressure/recovery and real tuner3 growing rows
+  pass. In-place failure remains explicit; HLS switching is not its substitute
+  PASS. Final213141Z stock/settings/tuner/owners preserve and owned disposable
+  media/temporary awake cleanup verify. No Pro or publication. Detailed result:
+  artifacts/results/TRANSPORT-040/RESULT.md; prior Intel/NVIDIA remain separate.
+
+| 662 | 2026-12-07 | Add TRANSPORT-041: real800kbps scaled HLS now plays after MIM36, but physical CC1 is absent. Quality startClaimed clears playbackOwner/bridge while Base retains attached=true; clock updates no longer reach the replacement tap. Client-first bounded owner transfer plus stale/pause negatives and affected physical/delegate checks precede remaining STOCK-012 growing/final gates. Both orders reviewed; no Core/Pro change. |
+
+| 661 | 2026-12-07 | TRANSPORT-040 Docker recorded/delegate/ordinary/fallback/source/PushEOF/manual-switch/audio and six HDMI tones pass. Real800kbps startup fails before media: MIM32 puts720x404 resize on scale_vaapi despite Software decode; actual child SIGSEGV139. Add owning MIM-AMD-WSL-001 before affected remote/growing gates; no client CPU-filter-placement protocol exists. Both orders reviewed; preserve unaffected native/Intel/NVIDIA and completed recorded rows. No Core/engine/INI change or failed row relabelled PASS. |
+| 660 | 2026-12-07 | TRANSPORT-040 native sub-scope completes: seven ordinary paths/absent-provider/source/audio/CC/EOF, actual800kbps400->500 recovery and four true growing routes/12 seeks/HDMI/213 preferences/power pass. Native parent final152535Z stock38/runtime/INI/owners/tuner preservation passes. Task remains open only for STOCK-012 Docker consumers; both execution orders now start that phase. Exact AMD WSL/VAAPI tooling and7 AMD/15 WSL guards preserve native observers; no Docker PASS yet or repeated Intel/NVIDIA matrix. |
+
+| 659 | 2026-12-07 | TRANSPORT-040 unblocked after native176 recovery: desktop-initiated restart/no new dump, earlier network-loss cause UNKNOWN. New HTTP/WS audio gate and four HDMI tone witnesses pass; no uncertain Seek replay. Five exact AMD harness guards include native source-switch fixture scope. Both orders reviewed, native first then STOCK-012 unchanged; no repeated Intel/NVIDIA or completed040 delegates/recorded matrix. |
+
+- Revision658 (2026-12-07): add TRANSPORT-040 for user-requested RX5500 native
+  Windows first and then Docker qualification; update both orders. No completed
+  Intel/NVIDIA row is reopened or relabelled as AMD proof.
+
+| 658 | 2026-12-07 | Add TRANSPORT-040 for RX5500 .176 native Windows first, then separate Docker gates under MIM-AMD-WIN-001/STOCK-012. Both orders reviewed; exact AMD/backend scopes and fingerprint trust preserve previous Intel/NVIDIA isolation. No prior result is AMD proof. |
+
+| 657 | 2026-12-07 | [x] **TRANSPORT-039 - Native Windows185 Intel full Non-Pro qualification.** Parent MIM-INTEL-WIN-001 / FFMPEG-INTEL-WIN-001. Recorded selectable routes/delegates, menu/STV tone audio, CC/EOF/adaptation/provider-absent checks retain prior exact evidence.074211Z adds real HDHR tuner3 recording129697: Media3 HLS/Transcoded Push/HTTP/WS actual A/V,12 ordered seeks/pause/resume and213 preference/power restoration. Native Windows caption-safe policy reports Software decode/QSV encode, not full-GPU decoding. Both Intel adapters' external native output stays separately qualified. Final080108Z capture/setup/zero-owner,080112Z stock36/runtime and080238Z owned-task/power-plan release pass. Both orders657 remove the completed batch. See artifacts/results/TRANSPORT-039/RESULT.md and owning native CONSUMER_SUMMARY.json; no Pro, WSL, publication or unsupported-path PASS. |
+
+| 656 | 2026-12-07 | User approves tuner3 loan;185 recovery proves sleep/hibernation with unchanged boot, no new crash. Exact native185 growing-job/source guards and negative tests prepared (14 Android custody,14 Web scope,7 Web recording guards PASS). Real MCP-owned recording129697 uses only tuner3 while232 idle. Both orders advance to its consumer checks/restoration, parents remain open. No APK/Core/Pro/publication change. |
+
+| 655 | 2026-12-07 | TRANSPORT-039 available recorded-media scope passes: four routes/all selected delegates, seven ordinary routes, actual eight HDMI tone captures for menu/STV selection, EOF and absent-provider Push/Pull/Copy. Original terminal Pause/read-only connection unknowns stay distinct;28 evidence/12 custody tests pass. Stock36/engines/settings audit and compact native results retain bounds.156 reviewed raw exports retire recoverably. Both orders655 advance only to safe true growing/live after tuner3 authority; parents remain unchecked, no driver/network failure is relabelled PASS. |
+
+| 654 | 2026-12-07 | [x] **GFX-003**: client-only glyph-atlas persistence exclusion corrects actual clipped/substituted captions on Non-Pro1251/native185 after Java11. Both actual OpenGL/GDX activities show clear PTS text, normal main UI, advancing HLS A/V and pause/resume;213 preferences/power and final independent zero recordings/clients restored. Three cache JVM tests, focused graphics JVM tests,26 protocol contracts and9 custody tests/build/package pass. Artwork/font streams/in-memory caching/old disk files/Core unchanged. Compact result artifacts/results/GFX-003/RESULT.md; raw corrected evidence retired recoverably. Both orders654 remove this completed prerequisite; remaining039 routes remain open. |
+
+| 653 | 2026-12-07 | Add GFX-003 from039 physical caption corruption after Java11: stock glyphmap cache key omits rasterizer/JVM identity. Targeted client persistence policy/tests/build/Non-Pro caption acceptance precede remaining039 matrix; retain native GPU/healthy unrelated path evidence. Both orders653, stock/prefs/other devices preserved. |
+
+| 652 | 2026-12-06 | Add TRANSPORT-039 for explicitly requested full Intel native185 tests, paired with MIM-INTEL-WIN-001 / FFMPEG-INTEL-WIN-001 / WEB-163. Native UHD770/ArcA750 QSV/D3D12/VAOn12 output proof and provider controls precede consumers; both orders652, no inference from226/NVIDIA/Linux, stock/prefs/other devices preserved. |
+
+| 651 | 2026-12-06 | Complete FIXED-AAC-001 / TRANSPORT-037 / TRANSPORT-038 with actual Non-Pro1250 native/WSL stock fallback, enabled legacy/owned Push, all affected GPU/delegate/browser gates and restored preferences/power/stock. Both orders651 remove the completed batch; preserve explicit VAAPI failures, host unknowns and independent field/platform/publication gates. No Pro update or release. |
+
+- [x] **FIXED-AAC-001 - Preserve stock AAC playback without modern MIM.**
+  Parent TRANSPORT-038/037. Actual stock Fixed fallback produces no bytes:
+  original FFmpeg rejects experimental encoder `aac`; `libfaac` is supported.
+  Client-first: map only the legacy Fixed wire encoder name, preserving saved
+  AAC, all player delegates and owned modern HLS/Direct/Push requests. MIM's
+  existing legacy alias translation remains compatible. Require focused JVM/
+  source/build and actual Non-Pro disabled-MIM Fixed startup/one ordered seek
+  each direction, enabled-MIM legacy and unchanged owned Push checks. Stock
+  binaries remain untouched; no Pro update or release.
+
+  Completion2026-12-06: available Windows226 qualification is complete to the
+  recorded scope, with unsupported/failed capabilities and host unknowns
+  explicit. Earlier pending statements above are retained historical context,
+  not remaining gates. [Final result](../opensagetv-vibe-container/artifacts/results/STOCK-011/RESULT.md); exact compact evidence and
+  retirement references are recorded there. No publication or Pro update.
+
+- [x] **TRANSPORT-038 - Windows226 WSL2 Docker GPU Non-Pro matrix.** Parent
+  STOCK-011/MIM-WSL-001. Test all advertised Fixed/Transcoded Push/HLS/Direct
+  delivery and affected Exo delegates on Non-Pro, separately for qualified
+  NVENC/NVDEC and D3D12 VAAPI backends; actual frames/audio/CC/seeks/source/live/
+  adaptation, fallback and settings/power restoration. Keep native Linux and
+  no-plugin behavior, stock Core, Pro and unrelated servers unchanged.
+  Manager1320/MIM0.4.29 fixes the proven runtime Auto NVIDIA-device heuristic
+  (WSL exposes dxg, not native NVIDIA nodes). Actual1248 Media3 baseline HLS/
+  Push start, three seeks each, CC/GPU ownership and scoped HDMI pass at
+  active/TRANSPORT-038/20261206T132417Z-wsl29-nvenc-baseline.json;213 parsed
+  user preferences/power restore, final idle0. Same-encoder down/up and Media3
+  continuous HTTP/WS startup/three seeks now pass. Actual growing HLS and
+ 0.4.30 opt-in Push NVDEC/NVENC/CC/verified HDMI pass;213 preferences/power
+  restore, owned stop/tuner release0/0/0 verified. Remaining delegates/filter/
+  VAAPI/fallback rows stay open. Tooling changes do not imply a new APK.
+
+  Completion2026-12-06: available Windows226 qualification is complete to the
+  recorded scope, with unsupported/failed capabilities and host unknowns
+  explicit. Earlier pending statements above are retained historical context,
+  not remaining gates. [Final result](../opensagetv-vibe-container/artifacts/results/STOCK-011/RESULT.md); exact compact evidence and
+  retirement references are recorded there. No publication or Pro update.
+
+- [x] **TRANSPORT-037 - Complete Windows RTX2060 consumer follow-up.**
+  Parent MIM-WIN-003: qualify additional negotiated Exo/GSY HLS and Push
+  delegates on Non-Pro, reproduce the retained abrupt-stop transition/startup
+  observation with exact native failure evidence, and test any qualified
+  growing-Push correction. Preserve original preferences, actual transport,
+  stock clock verifier, power and server state; no Pro or release implied.
+
+  Completion2026-12-06: available Windows226 qualification is complete to the
+  recorded scope, with unsupported/failed capabilities and host unknowns
+  explicit. Earlier pending statements above are retained historical context,
+  not remaining gates. [Final result](../opensagetv-vibe-container/artifacts/results/STOCK-011/RESULT.md); exact compact evidence and
+  retirement references are recorded there. No publication or Pro update.
+
+| 650 | 2026-12-06 | Add FIXED-AAC-001 before remaining038/037 acceptance: actual original FFmpeg rejects experimental aac with zero bytes; use the client's legacy Fixed libfaac wire alias, already understood by MIM. Preserve saved AAC and all owned modern routes; focused unit/build/non-Pro fallback and enabled-path checks, then affected native acceptance. FFMPEG-FALLBACK-001 separately owns disabled-MIM bridge selection. Both orders650; no stock replacement/Pro/publication. |
+
+| 649 | 2026-12-06 | Resume recovered226: finish active TRANSPORT-038 fallback/filter/restoration, then native WEB-161 changed-browser confirmation before closing037. Existing native and WSL proof remain separate; no broad delegate replay or Pro/publication. Scoped stock-path harness, exact trace fence and detailed-native-Push actual-frame verifier pass25 evidence/46 health tests; physical fallback remains open. Both orders649 reflect that shared browser-fix dependency. |
+
+| 648 | 2026-12-06 | Add TRANSPORT-038 / STOCK-011 WSL2 Docker GPU qualification after finishing037. Native backend/codec/rate proof precedes the affected Non-Pro/Web matrix. Both orders648 retain existing stock/restoration and no-Pro/publication boundaries. |
+
+| 647 | 2026-12-06 | Add TRANSPORT-037 after user reopens Windows qualification: additional negotiated Non-Pro delegates, abrupt-stop startup investigation and growing Push following MIM-WIN-003. Both execution orders647 prioritize affected gates only; completed036 evidence, preferences and stock boundaries retained. |
+
+| 646 | 2026-12-06 | [x] **TRANSPORT-036 - Windows NVENC in-place / Transcoded Push consumer.** Parents MIM-WIN-002/FFMPEG-WIN-002. Non-Pro1246/stock226021627/MIM0.4.26: actual CUDA/NVENC, HLS and stock continuous Push same-encoder1000→750→900, forward/back seeks, Pause/A-V/CC/source/EOF and scoped HDMI pass. Basic Fixed uses one ordered FLUSH/stock-clock verifier, not decoder/file clock comparison. Fixed-rate Push and controlled transition HLS automatic1000→1250 same encoder pass. All214 preferences/power/site restore; stock36/fallback/engines/INI and zero owners independently verified. Keep one earlier unclassified forced-stop HLS startup distinct from a fixed defect. Owning result/QUALIFICATION; both orders646 remove completed batch. No APK/Core/Pro/release. |
+
+| 645 | 2026-12-06 | Add TRANSPORT-036 for explicitly requested Windows NVENC in-place and Transcoded Push, after MIM-WIN-002/FFMPEG-WIN-002 external native output/custody proof. Existing STOCK-010 and035 evidence stays scoped; both execution orders645 prioritize only affected consumers, no Pro/release/boot matrix. |
+
+| 644 | 2026-12-05 | [x] **TRANSPORT-035 - Preserve owned HLS epoch origin.** Exact installed1246/5cf3ef76; both Exo implementations initialize owned-HLS zero at1ms, preserving actual file clocks and nonzero joins. Media3/legacy automatic1000→1250 handoff plus120s/45s seeks, decoded A/V/CC/Pause, scoped HDMI and214 preferences/power restoration pass.9 policy/18 source/compile/strict APK pass. No Core/provider change, Pro update or release. Results/TRANSPORT-035; both orders644 continue parent STOCK-010 only. |
+
+| 643 | 2026-12-05 | Add **TRANSPORT-035**, parent STOCK-010: provider120.120s segment versus actual client127s picture proves owned-HLS placeholder-zero/live-default overshoot. Client-only shared policy and both Exo integrations, candidate1246, focused physical/adaptive/stock/restoration checks precede remaining Windows commissioning. Both orders643 reviewed; no completed Linux matrix reopened. |
+
+| 642 | 2026-12-05 | [x] **TRANSPORT-034 - Final compatibility-only1245 follow-up.** Replace API24 Predicate with app-owned Owner; retry decisions unchanged. Final1245/08ae505e installed/pulled exact; compiled signatures, shared406/strict APK/15 source checks and both real40s HLS backend faults/same encoder/A-V/seeks/213 prefs/site/power/idle repeat pass. Fresh MIM003 FINAL_STATE_1245 verifies stock20/exact engines/INIs/provider/Web/healthy/zero jobs-clients-recordings. Retain1244's distinct full behavior/load/concurrent evidence; no unnecessary Push/full-matrix replay or physical Android6 claim. Both orders642 remove follow-up; corrected raw files retire via RETIREMENT_1245. |
+
+| 641 | 2026-12-05 | Reopen034 for review's API24 Predicate reference: replace with app-owned interface for minAPI23, build1245 and affected HLS/backend/package checks. Prior1244 behavioral/concurrent results retain exact-byte scope; no full load/other-device/Push replay. Both orders641 reflect this bounded follow-up. |
+
+| 640 | 2026-12-05 | [x] **TRANSPORT-034 - Extended NVIDIA concurrent/recovery/live gates.** Non-Pro1244/d5c8384f on stock225 fixes proven1243 HLS503/two-rebuild exhaustion in both current-owned Media3/legacy Exo loaders (GSY inherits). Real40s media outages, unchanged encoder PID/start/decoded A-V/seek, HLS/Push concurrent two-browser owner/rate/seeks and8s HDMI picture/CC/audio pass.912 JVM/strict APK/15 proxy/24 evidence gates pass.213 preferences/site/power and independent final stock20/engine/INI/healthy/zero jobs-clients-recordings restore. Warmup/count/read-timeout harness failures remain honest; only bounded reads retry. Generated growing/HEVC external proof is not new tuner/adaptive-client exposure. No Pro175/232/Windows/phone/other GPU/release. Results/TRANSPORT-034 and MIM003 FINAL_STATE/RETIREMENT retain custody; both orders640 remove completed batch, no broad replay. |
+
+| 639 | 2026-12-05 | User starts all five extended Linux NVENC tests; add034 with owning MIM/provider003 and Web158. Both orders639 put independent external/growing/HEVC before affected concurrent/fault/load/live consumers. No Pro/175/Core/publication or repeated completed full matrix authorized. |
+
+- [x] **TRANSPORT-033 - NVIDIA same-process bitrate playback.**
+  FFMPEG-NVENC-002/MIM-NVENC-002 scoped Linux H264 RTX2060 proof: actual
+  Non-Pro Media3 HLS/Transcoded Push1000→750→900 retain exact real encoder
+  PID/startTicks and native avg+max/output confirmation. Actual A/V/captions,
+  three ordered seeks per mode/Pause/Play pass1242; settings-label-only1243
+  final installed/hash-pulled153574c7 and strict child-identity repeats pass.
+  Compile/strict APK/24 evidence/16 shared settings/9 layout tests pass.
+  Original213 preferences/site/power restored; independent final stock20/zero
+  jobs/clients verify. No Pro/175/232/Windows/live/new player/publication claim.
+  Exact provenance/timing caveats: artifacts/results/TRANSPORT-033/RESULT.md.
+
+- [x] **TRANSPORT-032 - Selectable deinterlacing/filter paths (STOCK-009).**
+  Scoped2026-12-05 completion: enumerate actual Android modes, Player Auto/Off/
+  Player/GPU, Fast/Motion, field order/rate and IJK filters; prove requested
+  versus actual backend/filter/output and supported refusals, not counters alone.
+  Nine responsive NVIDIA policies/27 seeks, three legacy policies/nine seeks,
+  updated Transcoded Push/three seeks, corrected classic/three seeks, six IJK
+  choices and original-picture GPU selection evidence pass their recorded scopes.
+ 1241's five field-delegate/Push functional rows retain the earlier GSY physical
+  degradation;1242's scoped input-display priority then passes two independent
+  GSY repeats/four unchanged-threshold HDMI windows at59.96fps/234–236 distinct
+  fields, actual nice-4 and ordered seek/pause/resume. Stock22520/stock232Jar,
+  both idle, no encoders,213 preferences SHA714349bb/power and free tuner3 pass.
+  All16 native libraries match canonical. No universal driver/other-device/
+  every-resolution/Windows/iPhone/Pro175/publication claim; earlier failures
+  remain failures. Compact exact scope: artifacts/results/TRANSPORT-032/RESULT.md.
+
+| 638 | 2026-12-05 | Close scoped TRANSPORT-033 after external/native/provider and actual Non-Pro HLS/Transcoded Push gates.1243/153574c7 installed/hash-pulled; exact real encoder PID/startTicks down/up and213 preferences/site/power restore.1242 full seek/A-V/caption run remains separately attributed. Both orders638 remove completed batch; new GPUs require measured active-rate qualification. No unrelated matrix/Pro/publication. |
+| 637 | 2026-12-05 | Add TRANSPORT-033 per user's same-process NVENC request. Existing optional HLS/Push protocol, native/provider qualification before Non-Pro A/V/captions/seeks and down/up; keep .225 stock and Pro untouched. Both orders637 reviewed; no unrelated matrix replay. |
+| 636 | 2026-12-05 | TRANSPORT-032/STOCK-009 scoped complete.1242/E6BD7004 fixes the qualified MTK input GL scheduling imbalance: actual input/presenter nice-4, two fresh GSY/Media3 Field runs59.96fps and four HDMI234–236-original-field windows pass unchanged thresholds/seek/pause/resume. Earlier1241 degraded208/236 remains false.47 GPU/5 pixel/24 timing checks, core/shared/build/strict1156 inspection and final225stock20/232stockJar/both-idle/213prefs/power/free-tuner audits pass. Timings combine labelled Intel/NVIDIA; MIM growing branch passes separately. Both orders636 remove completed batch, retain independent field/platform/publication work. No Pro175 update or release. |
+
+| 635 | 2026-12-05 | TRANSPORT-032:1241's fixed10s/1.5s cumulative late budget passes all five cold/delegate/actual-Push functional rows; physical9/10 pass, GSY/Media3 one208/236 field window is DEGRADED despite58.35fps aggregate, preserved honestly in GPU_FIELD_QUALIFICATION.json.1242 tests same display priority on the qualified MTK input GL looper as the existing presenter; no clocks/native/Frame/other devices changed. Two GSY physical repeats then final audit are next in both orders635. MIM0.4.24 installed growing active-file CPU/YADIF/NVENC output passes88 appended chunks/0 woven/finite cleanup without tuner/Core changes. Native47 source checks/core/shared/build/strict1156 inspection pass; publication/Pro175 unchanged. |
+
+| 634 | 2026-12-05 | TRANSPORT-032:1237 remaining14 GPU rows/28 HDMI ID metrics pass; PAL BFF uses independently measured narrower ROI and chronological bottom/even IDs, not the invalid TFF parity/ROI oracle.1238 completed warming still failed; experiment withdrawn, all16 native libraries restored.1240/D5387552 measures initial cadence from first actual swap with outputs-1 intervals, keeping existing thresholds/deadlines. Cold Auto/Fast Field passes58.74fps, both original fields/seek/pause/resume; four affected field delegate/Push rows running. Updated225 MIM0.4.24 Transcoded Push passes actual NVDEC/NVENC, startup1.282s, three FLUSH/frame seeks0.656–0.732s, preferences restored. Both orders634 put remaining affected rows then final audit; no Pro/175 mutation/publication. |
+
+| 633 | 2026-12-05 | MIM-DEINT-001/FFMPEG-DEINT-001 scoped complete: normal-manager225034317/69bac27c,53 guards/eight actual pixel cases/classic three ordered seeks/HDMI, stock20/INI/engines/Java intact. Classic startup1.336s/seeks0.406–0.508, prior landing-window failure retained unproven.1237/B9800B45 first-window cadence uses measured epoch output, not nominal rate; Fast Top/Bottom and Motion Auto Frame/Field functional rows pass, Top Field HDMI234–237 distinct original fields/4s. Auto Fast cold-run still failed repeated lateness; do not erase it.1238 bounded offscreen completion candidate is building, not installed/qualified; native EGL status query only, no CPU wait/pixels/clock shift. Both orders633 continue remaining local cases/affected startup, then final audit; no provider/54-browser replay/Pro/publication. |
+| 632 | 2026-12-05 | TRANSPORT-032 responsive nine/27 seeks, legacy three/nine seeks and IJK six choices pass with exact ownership/filter/restore witnesses.1235 fixes Motion/Top Frame and GSY/Media3 Motion Frame repeats:118 original pictures/4s60Hz capture.1236 field probe has actual consecutive fields and passes once, then repeats stall; subsequent native MediaCodec creation blocks. Batch stopped after five rows, current child restores214 preferences; targeted lifecycle investigation, not a fabricated all-GPU PASS. MIM-DEINT-001 proves classic legacy flag loss16/16 woven versus0/16 explicit YADIF; client cannot fix a consumed plugin request. Wrapper-only2250.4.24 normal-manager update preserves stock20/engines/INI/Java; affected consumer/final audits pending. Both orders632 put this dependency/local GPU correction before final evidence, no Pro/175/232 update/publication. |
+| 631 | 2026-12-05 | TRANSPORT-032 nine responsive NVIDIA policy/delivery rows and27 ordered seeks pass on1234;213 preferences restore, retained UI cleanup timeout is not labelled idle. Exact append checkpoints correct a post-reboot test-oracle mix with old persistent traces;21 timing evidence tests pass. Original-frame HDMI reveals Motion repeats and605ms acquisition, not proven shader limitation;1235 built/inspected for bounded late recovery and mapped duplicate suppression, physical acceptance pending. IJK software and GPU-unavailable gates progress; the existing AFTMM MPEG2 block is software fallback, not hardware success. Both orders631 retain targeted local/legacy checks before final audit, no unrelated replay/publication. |
+
+| 630 | 2026-12-05 | TRANSPORT-032 remains open: original1231 selectable client batch completed with field/GSY failures retained; candidate1232 installs successfully, preserves settings/natives and passes focused/full core/shared tests, but one physical original-field startup still reaches its bounded deadline. WEB-156's54 strict browser rows and provider24 H264/HEVC output cases complete;225 is available for Android server-policy rows. Both orders reviewed630; no broad matrix, Pro update or publication. |
+
+| 629 | 2026-12-05 | Added user-requested TRANSPORT-032 / STOCK-009 selectable deinterlacing/filter qualification and combined Intel/NVIDIA timings. Both orders reviewed629; focused output/provider gates precede final reconciliation, no publication or unrelated matrix replay. |
+
+| 628 | 2026-12-05 | Completed TRANSPORT-031/stock225 RTX2060 with actual Media3 four transports, legacy Push/HLS, HDMI A/V/CC, qualified adaptive/EOF, real800kbps down/seek/recovery and live HLS/Push. Existing1231 APK unchanged; preferences/power/tuner restored, stock/idle audited. Both execution orders reviewed628; no unrelated matrix. |
+
+- [x] **TRANSPORT-031 - RTX2060 stock Ubuntu225 playback qualification.**
+  Parent STOCK-008. Completed2026-12-04/05 to explicit Non-Pro scope: actual
+  recorded NVDEC/filter/NVENC, Media3 Push/HLS/HTTP/WS, legacy Push/HLS,
+  startup/ordered seeks/pause/CC/audio/source/EOF and shaped adaptation pass.
+  Live HLS full video GPU and live Push caption-safe decode/NVENC pass growing
+  files/absolute clock/actual A/V. APK1231/fb98b95f unchanged; test-only strict
+ 225 guards/evidence/network checks pass. Borrowed tuner3 released, settings/
+  power restored, stock20 and final idle verified. No Pro/phone/Windows/AMD/
+  Pascal/in-place NVENC or publication claim. See
+  artifacts/results/TRANSPORT-031/RESULT.md and parent STOCK-008 evidence.
+
+| 627 | 2026-12-04 | Added TRANSPORT-031 for user-authorized stock225 RTX2060 commissioning. Explicit target guard reuses existing Non-Pro controls; prior232 gates remain unchanged. Both execution orders reviewed627. |
+
+| 626 | 2026-12-03 | [x] **SETTINGS-006 - Buffer Profile, Startup Segments and Buffer Target.** Shared catalog/main/long-press controls reuse profile key;30s/Auto/Unified On defaults and explicit upgrade/reset preservation,402 JVM/70 Python/compile/strict APK/four idle UI rows retain their original1230 scope. Current1231 actual Media3 Push/Pull/explicit3-segment responsive HLS pass startup, six ordered seeks, pause/resume/advancing A/V and exact settings/power restore. Actual Push reserve30.634s; provider/RAM/source limits remain, never promised30s everywhere. Legacy Exo HLS ramp supplies the affected second-family A/V proof; GSY shares these compiled delegates, no fresh GSY matrix claimed. First-picture trace and sustained A/V verifier timings stay distinct. One disconnected UI briefly blocks next Web guard; independent read observes actual0/0/0 before retry, never overrides guard. Compact results/SETTINGS-006/RESULT.md records scope and old power-oracle correction. Both orders626 remove completed settings; current Android batch has no executable gate, no Pro175/Core/publication change. |
+
+| 625 | 2026-12-03 | [x] **TRANSPORT-030 - Qualify shared ADAPT-006 healthy switching ramp.** Current Non-Pro1231/fb98b95f with normal-manager provider063925/JAR39f7299c actually confirms Media3 seven steps2000-to8000 and legacy Exo three to3850, sustained A/V/pause/held clock/resume/one42s seek. Separate exact-client2Mbps/100ms aggregate shaped delivery retains1000 through ordered/paused seek then recovers1250 at restored12Mbps; listener retired/network policy/stock20 unchanged. Preferences and matching power restored; temporary disconnected UI retirement is observed separately, not called idle from client0.403 JVM/19 custody/14 Python/strict APK prior gates retain scope; corrected keep-awake helper requires real restored receipt. Results/TRANSPORT-030/RESULT.md preserves exact builds, boundaries and intermediate failures. Both orders625 remove completed030; SETTINGS-006 remains focused next, no broad matrix/Pro175/Core/publication. |
+
+| 624 | 2026-12-03 | User approves232 Web interruption; provider063925 and Web065732 are normal-manager installed with native/INI/stock20 preserved. Older Web WAR bytes did not prove loaded extraction; observed stale served HTML, timestamp preflight extended and fresh normal package now serves18 exact assets. Actual030/Web152 ramp gates are executable/in progress, not PASS. Matching automated keep-awake scope/restored receipt correction added to gate helper. Both orders reviewed624; focused settings/ramp rows remain before broad matrices. |
+
+| 623 | 2026-12-03 | Add TRANSPORT-030 / ADAPT-006 / WEB-152 for confirmed healthy ramp beyond two changes. Shared policy/Direct/Web/Android custody all held lifetime caps; preserve cooldown/one-pending/failure bounds, verify each owner and actual consumers separately. Focused qualification follows SETTINGS-006 before broad matrices; both orders reviewed623. |
+
+| 622 | 2026-12-02 | Added SETTINGS-006 and shared WEB-150:30s buffer default, profile/startup controls and saved-value preservation. Focused settings/load-control gates precede broad matrices; existing field prerequisites stay separate. Both orders reviewed622. |
+
+- [x] **AUDIO-009 - Field EN/ES selection and long-press silence follow-up.**
+  Reproduced124 local-menu EN1000Hz while Core remains ES/index1. Use bounded
+  acknowledged stock audio commands/source inventory, learn omitted Pull selector
+  from real replies, expose IJK audio ordinals, coalesce latest owned selection
+  by revision, and fence only suspended Copy/IJK old-output EOF. Final129/336b9557
+  Non-Pro install,899 JVM/one existing skip,113 Python,66-task clean build/strict
+  1156-entry APK and actual per-build84 HDMI tones pass. Final129 Copy has seven
+  tones, one225s seek and normal EOF/state5; native/HLS/other delegates keep their
+  exact125–128 scope. Preserve original false receipts, including stale preparation
+  snapshot and unavailable Fire OS hash utility; fresh state/SDK pull qualify them.
+  210 preferences/raw hash/power/stock20/engines/INI restore; final0activity/encoders.
+  Existing NBC ES sample is independently silent; no universal language claim,
+  Pro update, publication or IJK encoded-Direct/HLS certification. See
+  artifacts/results/AUDIO-009/FIELD_FOLLOWUP.md and FIELD_FOLLOWUP.json.
+- [x] **AUDIO-008 - Transcoded Push field source-inventory follow-up.**
+  PUSH-AUDIO-002/VCE-028 exact lease/load optional menu exposes original choices
+  through STV/long-press with one encoded output. Actual Media3/legacy consumers,
+  seek/source-reset, disabled-hook fallback and restoration pass on stock232.
+  MCP-AUDIO-002 audio-only commissioning guard is qualified, test-only. Defaults
+  remain opt-in; Pro175 plugins/hooks are not deployed or enabled here. Shared
+  compact evidence and protected-byte audit are in AUDIO-009/FIELD_FOLLOWUP.*.
+
+- [x] **AUDIO-009 - STV second-audio selection across transports.**
+  Correct stock Push PID-to-ordinal routing, legacy Exo competing overrides and
+  queue source selection for Core's single Seek.16 focused Non-Pro1222 rows/
+  final1224 Copy and encoded-control rows, retained seek/new-source reset and
+  six actual IJK440/1000Hz HDMI comparisons qualify supported scope. Copy's
+  single HLS group uses the existing optional source-selection API without
+  encoding; older Copy keeps decoder fallback.29 focused JVM/149 Python,
+  clean66-task build/strict APK and exact settings/power/stock/idle audit pass.
+  IJK encoded Direct/HLS remains disabled, not certified. Last IJK read-only
+  retirement poll timeout remains explicit; independent fresh audit proves idle.
+  Subsequently user-authorized Pro1217->124 install and launch are verified;
+  exact APK and270 settings unchanged immediately after install. Whole-store
+  signature changes on launch remain unqualified, not assumed runtime-only;
+  no reset/reinstall or Pro playback matrix. No publication. See
+  artifacts/results/AUDIO-009/RESULT.md and PRO_UPDATE.json.
+
+- [x] **DIAG-018 - Transcoded Push recent network-rate accuracy.**
+  Actual received-byte ACT/rolling10s AVG/visible PEAK replaces lifetime rate;
+  JVM burst/owner/FLUSH/counter/stale regressions and Non-Pro1222 physical live/
+  recorded graph evidence pass. Peaks reset across sources, no negative traffic
+  or clamp hiding bursts. Fixed columns/units/bullets/colors and original power/
+  settings restore. See artifacts/results/DIAG-018/RESULT.md; Web143 independent.
+- [x] **TRANSPORT-029 - Buffer-report receipt margin.**
+  Existing callbacks3500ms above provider3000ms receipt minimum, no new poller/
+  bandwidth policy. Non-Pro1222 actual HLS2Mbps/100ms auto1000->1250/retained
+  seek and Push800kbps auto down550/recover600/safe seek pass; temporary listeners/
+  qdisc/protected20/preferences/power/site restore. Provider ADAPT-005 exact
+  healthy trace and acute/repeated-pressure negatives pass; Web142 independently
+  qualified. Immediate UI1 retained as non-idle; later guards wait for retirement.
+  See artifacts/results/TRANSPORT-029/RESULT.md.
+
+- [x] **AUDIO-008 - Transcoded Push source-audio inventory in STV.**
+  Non-Pro1222/stock232092800 optional public TS hook exposes two source labels
+  with one encoded output; actual HDMI440Hz/picture/CC, retained120s seek,
+  new-source reset, disabled fallback and restoration pass. Provider lifecycle
+  and exact optional-subtitle map defects fixed without Core/engine changes.
+  Linked VCE-027/PUSH-AUDIO-001/MIM-PUSH-AUDIO-001/MCP-AUDIO-001 are scoped
+  complete, not all-delegate AUDIO-009. See artifacts/results/AUDIO-008/RESULT.md.
+
+- [x] **Checklist revision608** (2026-12-02): user starts full WEB-142 work,
+  requests Chromium/WebKit startup/seek comparison and slow-link adaptive
+  down/up retest. Add negotiated VCE-027/PUSH-AUDIO-001/native audio/MCP testing
+  dependencies after proving stock transcode menu capability gap. Native Push
+  PID-vs-ordinal reproduction/candidate pass and Pull control recorded; no
+  all-path/physical-audio claim or Pro mutation. Both orders reviewed608.
+
+- [x] **Checklist revision607** (2026-12-02): add DIAG-018, TRANSPORT-028,
+  AUDIO-008/009 from four user reports; all testing explicitly Non-Pro only.
+  Add Web applicability task WEB-142. Both orders607 put targeted audio/source
+  fixes before reporting and the final affected matrix; no Pro/publication.
+
+- [x] **TRANSPORT-027 - Compare other-path startup and seeks.** User requested
+  other paths after preferring Transcoded Push. Completed606: current stock
+  SIZE pairs remove750ms native Pull/SMB classification waits, retaining unknown
+  fallback and explicit metadata. Baseline/frame phases and actual Push/Pull/
+  basic Fixed/Copy/Direct/HLS/SMB compare; all four affected Exo/GSY delegates,
+  forward/back/out-of-buffer/pause/captions and final audits pass scoped rows.
+  Final1219/e67aa0e0 Non-Pro only,16natives/210prefs/power/stock20 unchanged,
+  877executed JVM/1existing skip and133Python PASS. Pull repeated702–777ms vs
+  clean1561ms; first1322ms retained. SMB seeks not claimed faster. One Direct409
+  caption reservation rejection remains unlocalized; isolated retest passes,
+  not a fixed-bug claim. See results/TRANSPORT-027/RESULT.md/QUALIFICATION.json,
+  minimal active observation and recoverable retirement. No Pro/server/release.
+
+- [x] **Checklist revision605** (2026-12-02): added authorized TRANSPORT-027
+  other-path startup/seek comparison. Baseline and exact phases precede any
+  client changes; focused gates and final Non-Pro restoration follow. Both
+  execution orders reviewed605; existing completed matrices remain unchanged.
+
+- [x] **TRANSPORT-024 - Trace and shorten the remaining startup critical path.**
+  Completed scoped investigation2026-12-02/revision604. Non-Pro1217 same-clock
+  owned startup/create/load/audio hooks, initial stock-FLUSH and stale-owner
+  guards pass four Exo/GSY rows,871executed JVM/clean build/strict package,
+  12phase tests. Picture1.24-1.53s differs from verifier3.2-4.3s; no additional
+  safe serial wait proven. Current seeks646-825ms. Native START-003 correlates
+  exact producer phases without cross-clock subtraction.210prefs/16natives/
+  power/stock20/engines/INI/idle restored. See results/TRANSPORT-024/RESULT.md.
+- [x] **TRANSPORT-025 - Implement and qualify keyframe-aware persistent seeks.**
+  Native SEEK-003 external algorithm complete: bounded keyframe/header queue,
+  audio overlap/fallback/source refusal, exact0/8/3 pixels, GOP15/60/120, selected
+  AAC/CEA/clock/cancel/concurrency/parent-loss/EOF. Real warm bytes248-275ms vs
+  baseline1051-1096ms, not display time. One original CPU/QSV exit unproven;
+  diagnostic capture added, next8+24epochs pass, failure remains retained.
+  No installed route. See results/TRANSPORT-025/RESULT.md and native003.
+- [x] **TRANSPORT-026 - Implement and qualify full-GPU persistent processing.**
+  Native SEEK-004 explicit QSV decode/VPP/encode, source-rate correction, exact
+  A53 rational-PTS map/360payloads, field-motion oracle, selected AAC, repeated
+  epochs/blocked-cancel/exact EOF/concurrent GPU owners/cleanup pass. Warm bytes
+  161-175ms are component times only. Actual four Non-Pro Pull/Hardware output
+  consumers/seek/Pause/HDMI pass, settings/fixtures/stock restored. Production
+  custody/profile/session transitions remain unqualified, no route enabled.
+  See results/TRANSPORT-026/RESULT.md and native004. No Pro/publication/Core.
+
+- [x] **TRANSPORT-021 - Reduce remaining initial-start preparation delays.**
+  Completed2026-12-02/revision602: provider STARTUP-CACHE-001 identity/single-
+  flight cache installed normally on stock232013600/JAR835f5ab0. Public31.1s
+  comparison385/403ms/four launches becomes49-95ms/zero. Matched Non-Pro start
+  3291->2962ms is one variable sample, not universal cold-start proof. Native
+  MIM-START-002 declines unsafe metadata caching without completed-writer truth.
+  Compact evidence: artifacts/results/TRANSPORT-021/RESULT.md.
+- [x] **TRANSPORT-022 - Reduce remaining caption reservation handoff delay.**
+  Client1215 performs one same-worker ordinary404 renewal instead of another
+  250ms tick. Stale/owned tail/cadence/backoff remain. Fail-before,17caption,
+  871executed JVM/clean66task build/package, actual both Exo/GSY/full GPU/CEA/
+  audio/seek/pause/EOF/public new Watch, HLS/host browsers and HDMI pass.
+  Final preference210/ADB/power/stock20/engine/INI/sitefalse/idle audits pass.
+  No Pro/publication. Exact results: artifacts/results/TRANSPORT-022/RESULT.md.
+- [x] **TRANSPORT-023 - Qualify production-compatible persistent transcoding.**
+  MIM-SEEK-002 pinned9/selectedAAC/TCP/CEA/clock/epoch/negative/backpressure/
+  cancellation/concurrency/real QSV/CPU pixel oracle external tests pass.
+  Readiness decision NO_GO: CPU-filtered warm first bytes1.04-1.31s versus
+  current GPU-path consumer frames~0.7-0.9s; no full GPU/policy/plugin custody/
+  actual persistent-consumer qualification. Conditional integration NOT done
+  or claimed PASS. No installed/advertised new route. This closes a readiness
+  study, not production feature implementation; exact boundary in
+  artifacts/results/TRANSPORT-023/RESULT.md and native MIM-SEEK-002 results.
+
+- [x] **TRANSPORT-017 - Measure and optimize existing transcoded start/seek.**
+  Completed2026-12-02/revision599 on Non-Pro/stock232. Separate FLUSH/payload/
+  prepare/decoder/frame witnesses: baseline already retained decoder; no guessed
+  offset/replayed Seek/reduced reserve. Caption500ms client correction and
+  optional obsolete-Push stop dependency qualify. Six paired seeks median
+  2101.5->1035.5ms; initial Watch remains variable, not a cold-cache speed claim.
+  Exact15rows/outliers/build/settings/stock proof in artifacts/results/TRANSPORT-017/.
+- [x] **TRANSPORT-018 - Externally qualify persistent transcoder seeking.**
+  MIM-SEEK-001 same opened decoder/encoder, independent keyframe/epoch/DTS/A-V/
+  A53 and refusal oracles pass. QSV component357.818vs504.720ms; not consumer
+  latency. Stock child stop/start boundary documented. Conditional production
+  decision is NO_GO: pinned engine, continuous socket/mux/selected AAC/caption
+  clock/backpressure/concurrency remain unqualified, so no unsafe integration.
+- [x] **TRANSPORT-019 - Compare affected consumers and preserve fallback.**
+  Current1214 Media3/legacy Exo/both GSY delegates: actual full QSV decode+encode,
+  captions/audio, forward/back/pause/resume pass; real terminal EOF/public close/
+  new Watch also pass without Seek replay. HLS control and host Chrome/WebKit
+  pass independently. Optional capability/process boundaries pass native/provider
+  negatives. Final210prefs/16natives/stock20/INI/engines/sitefalse/activity0
+  verified; no Pro/physical Safari/VPN/Windows-runtime/publication claim.
+- [x] **TRANSPORT-020 - Remove artificial ordinary-Push caption renewal wait.**
+  Parent017:407ms reservation observation plus extra client500ms cooldown led
+  to a fail-before regression.1214 removes only that legacy-ended cooldown;
+  healthy250ms cadence, stale/owned Direct tail and failure/contention backoff
+  stay unchanged. Clean66task build,870executed JVM/1existing skip, source/
+  packaging/native preservation, current Non-Pro delegate/caption/EOF rows pass.
+  Installed APK a2ffeb29; exact hash/receipt and raw retirement in017 result.
+
+Completed2026-12-01/revision595: original acceptance/context retained below.
+Scoped results and exact provenance: artifacts/results/TRANSPORT-009/RESULT.md.
+Actual native consumers, protocol/ownership/strict negatives and shared startup/
+pressure source lifecycle pass. Preserve platform/physical-VPN/closed-file limits;
+rejected1212 reconnect is not adopted. No publication or stock-file replacement.
+
+- [x] **TRANSPORT-007 - Optional native continuous HTTP/WebSocket TS transport.**
+  When authorized, investigate a native DataSource feeding existing Android
+  players, not a WebView or copied browser JS. Reuse WEB-135/137's qualified
+  continuous MPEG-TS and exact-byte delivery concepts; distinguish continuous
+  TS from HLS-over-WebSocket, which still waits for HLS segment publication.
+  First evaluate existing shared FFmpeg/MIM and Web endpoints, source/producer
+  ownership, authentication/capabilities and safe range witnesses; document any
+  missing client/protocol capability before proposing a bounded optional plugin
+  change. No stock Core/FFmpeg replacement or mandatory Web/MCP dependency.
+  Prototype continuous HTTP first, then WS only as an explicit experimental
+  option. Preserve hardware decoding, file-relative clock, captions, seek/source
+  generations, pause intent and teardown. Bound buffers/credit/read waits;
+  cancel stale work; exact-byte HTTP takeover must retain the same producer
+  without duplicate bytes, an extra encoder or decoder reset. Strict refusal
+  and selected-versus-actual diagnostics remain explicit. Cover Media3/legacy
+  Exo and their GSY delegates; qualify other backends separately or display
+  unsupported capability honestly. Do not silently change existing defaults.
+
+- [x] **TRANSPORT-008 - Shared adaptation and recovery for the optional transport.**
+  Dependency TRANSPORT-007's qualified ownership/byte contract. When authorized,
+  reuse the existing MIM buffer-driven controller: send min/max at startup and
+  report actual buffer state; do not add a competing client controller or rely
+  on measured bandwidth. Qualify exact-generation in-place encoder changes and
+  preserve clock/captions/decoder continuity. Where unsupported, remain visibly
+  fixed-rate or use only a separately qualified bounded handover with at most
+  a temporary second producer, never a permanently parallel rendition ladder.
+  Test cold connection and later refill recovery, stale/duplicate callbacks,
+  pause/seek/source replacement, disabled/old/missing provider and strict policy.
+  WS is not called adaptive merely because bytes play. Keep HLS/native Push
+  fallbacks and stock compatibility; plugin work only for a proven missing
+  capability, never a Core patch. No production adoption without these gates.
+
+- [x] **TRANSPORT-009 - Compare and qualify optional transport on Non-Pro.**
+  Dependencies TRANSPORT-007/008; start authorized2026-12-01.
+  First run bounded external/host contract tests, then affected Non-Pro/stock232
+  physical gates. Match source, actual hardware encoder/decoder, bitrate,
+  resolution and reserve against existing HLS and Transcoded Push; compare
+  continuous HTTP and WS separately, including real HTTP takeover (not a WS
+  PASS). Record repeated startup/seek distributions, control/producer/first-
+  rendered-frame timing, failures/outliers, buffer/refill and adaptation.
+  Verify captions on/off, audio/video, forward/backward/buffered seeks,
+  pause/resume, live versus completed-file behavior, EOF, source/Stop cleanup,
+  auth/capability/old-provider/strict negatives and bounded connection loss.
+  Preserve user preferences, keys, stock hashes and other clients. Remote/VPN
+  and additional devices require their own available/authorized rows; host or
+  Web results never certify Android. Adopt only a demonstrated useful improvement;
+  retain unsupported/failed rows honestly. Focused affected gates precede any
+  broad release matrix. No Pro operation or publication implied.
+
+- [x] **TRANSPORT-010 - Remote-first adaptive startup and safe seek-rate reuse.**
+  **SCOPED COMPLETE2026-12-01.** Apply qualified WEB-138 / ADAPT-002 findings to existing HLS
+  and applicable Transcoded Push; independent of TRANSPORT-007's new transport.
+  Completed dependency MIM-QSV-002 repairs the measured SOURCE/1080p SDK floor;
+  do not equate target acknowledgement with actual bandwidth or silently lower
+  resolution. Explicit D1/2Mbps qualification is separate from that correction.
+  Reuse optional shared MIM seed/healthy-rate memory and buffer-only controller,
+  retaining saved min/max and recovery ceiling. Never raise a pressure-reduced
+  rate just to seek, inherit another source's memory, duplicate browser policy,
+  rely on measured bandwidth, or create a permanent parallel rendition ladder.
+  Audit WEB-139's short-underrun/report-window finding for native applicability;
+  do not assume Android drops the same events. Preserve already-qualified
+  buffered HLS seeks, stock-owned clocks/captions, backend capabilities and
+  old/missing-provider Fixed fallback; ordinary Push/Pull/SMB/Copy/DVD retain
+  their existing paths. Compare matched startup/seek/refill and real encoder
+  acknowledgements under bounded 2Mbps/100ms and800kbps/150ms-like delivery,
+  keeping outliers, down/up recovery, pause/source/Stop/stale/strict negatives.
+  Label host throttling separately from physical VPN and qualify actual Non-Pro
+  output on Non-Pro. Web timings are not Android evidence. No Pro/publication.
+
+- [x] **TRANSPORT-015 - Keep owned caption EOF out of legacy reservation custody.**
+  Final009 reproduces HTTP seek409/direct_caption_slot_unavailable after a
+  producer ends ahead of buffered playback; client caption state is `reserved`.
+  `startClaimed` must never acquire a fresh legacy slot on404 or release. Keep
+  queued tail presentation and explicit new-source/seek generations, fence stale
+  responses, retain ordinary stock Push auto-renewal. Client-only correction,
+  before/after JVM and focused Non-Pro tail/seek/EOF/caption/player gates, then
+  rerun only affected final009 rows. No provider/Core/Pro change or publication.
+
+- [x] **TRANSPORT-016 - Reopen ordinary Push capacity on post-EOF server FLUSH.**
+  Final009/1210 reproduces a backward seek racing EOF: public stock clock lands,
+  decoder stays buffering and the replacement encoder cannot deliver. Both Exo
+  backends retain eos/EOS_STATE after FLUSH, so getBufferLeft advertises -1.
+  Client-only reset for an existing ordinary Push player on authoritative FLUSH,
+  preserving pause intent and excluding DVD/Pull/error terminals. Require
+  before/after regression, both Exo families/delegates and the same physical
+  short-fixture EOF-race seek with new FLUSH, real stock clock and recovered A/V.
+ 1211 restores actual bytes/frame after that FLUSH. The30s short-fixture hold
+  also overruns actual terminal EOF: stock/SageMC completes its MediaFile and
+  a subsequent Play is ignored.1212's attempted reconnect is rejected by real
+  stock logs (ReloadPrepareMF/ReloadMF file=null), not adopted.1213 retains the
+  bounded capacity repair and negative reconnect tests. Separate normal active
+  seeks/pause/resume from terminal EOF/new Watch; never restart a closed file
+  by guessing its position or replaying Seek. Record that unsupported control
+  boundary honestly rather than manufacturing a terminal-seek PASS.
+  No guessed decoder anchor, replayed Seek, provider/Core/Pro change or release.
+
+
+Completed2026-12-01/revision594: compact results/TRANSPORT-011,012,013 retain
+native cache/feedback and cross-client applicability evidence and exact bounds.
+Final transport/EOF comparison remains in007/008/009/015/016.
+
+- [x] **TRANSPORT-011 - Cached-first hardware capability lifecycle and recovery.**
+  Completed MIM-CACHE-001 repairs the stale successful-preflight marker after an
+  encoder device failure; client decoder selection cannot clear that cache.
+  **SCOPED COMPLETE2026-12-01, revision594.** Apply WEB-139's connection cache. Audit client,
+  shared MIM/provider and actual decoder/encoder ownership before porting.
+  Keep successful capabilities through the connection rather than expiring
+  during a recording/seek; disconnect, hardware-transcoding settings, executable/
+  runtime/configuration changes and actual startup failure invalidate them.
+  Automatic bitrate-only changes must not repeatedly probe. On a failed cached
+  hardware initialization, permit only a bounded fresh probe/retry, preserving
+  strict Hardware Only/fallback policy, exact producer/caption/clock ownership,
+  cancellation and no duplicate encoder. DVD retry requires qualified complete
+  replay/input custody; continuous Push must never overwrite already-exposed
+  bytes. Do not copy a browser-only Java lease into Android or duplicate a
+  provider-owned hardware probe. Test age, new connection, settings versus
+  bitrate, reset/failure, old/missing plugin, each affected backend/transport
+  and Non-Pro real output separately; no Pro/publication authority or Web PASS
+  inherited as Android proof.
+
+
+- [x] **TRANSPORT-012 - Preserve short underruns in native buffer feedback.**
+  Source audit found continuous-Push callback/report forwards lacked player
+  identity. Bind the existing ordered OPENURL owner and fence stale first-frame,
+  underrun/report/release callbacks without adding a timer or competing policy.
+  **SCOPED COMPLETE2026-12-01, revision594.** Audit whether HLS/Transcoded Push already
+  retain a real underrun occurring and recovering between periodic reports.
+  If needed report that observed event once per owned window, not invented
+  bandwidth or repeated stale pressure. Reuse ADAPT-003's shared MIM pressure
+  history; do not add a competing client algorithm. Preserve eligibility,
+  pause/seek/source/Stop generations, unknown/stale reports, rate acknowledgements,
+  cooldowns, floor/ceiling and handoff budgets. Qualify recurrent segment refills
+  versus healthy/isolated stalls, then actual constrained-link down/up and seek
+  recovery. Include audio/mux/request overhead when testing whether the user's
+  minimum fits; never lower that minimum silently. Link TRANSPORT-010's remote
+  gates without repeating unrelated matrices. Now authorized on Non-Pro.
+
+
+- [x] **TRANSPORT-013 - Reconcile remaining Web improvements with Android.**
+  Compare WEB-138/139/121 and WP15-002 against existing native transport,
+  provider/DVD/audio/SPU/clock/fallback and diagnostics. Give every useful
+  difference an implemented/already-present/inapplicable disposition, with
+  missing implementation assigned a stable child. Native Android must not
+  adopt browser MSE/HLS packaging or require the Web plugin for normal playback.
+  Verify affected missing/old/current optional-provider boundaries on Non-Pro.
+
+
+
+- [x] **TRANSPORT-014** (2026-12-01, revision591): negotiated source-aware
+  Push startup/seek custody, provider PUSH-START-001 and native MIM-PUSH-START-001
+  complete to Non-Pro/stock232/Linux QSV completed-source scope. Actual Media3
+  and legacy Exo1000->250/seek250->300/newsource1000 and independent SDK rates
+  pass; exact1208/manager210427/runtime0ccb, stock20/INI/engines/settings
+  preserved. Initial db181bed secondary-caption-output scope bug corrected with
+  a multi-output regression. See artifacts/results/TRANSPORT-014/RESULT.md.
+  Current1209 explicit-refusal/error-screen correction and final009 remain
+  independent gates, not inherited PASS. Both orders reviewed591.
+
+Revision5882026-12-01: MIM-CACHE-001 dependency is scoped complete through
+normal-manager232193704, exact runtime/20stock/INI and actual Non-Pro1207
+WS->same-PID HTTP recovery/seek. Parent011 still owns broader retry/cache
+qualification. Both orders588 keep cache->feedback->remote/native sequence.
+
+- [x] **AUDIO-007 - Encode only the selected playback audio track.**
+  Completed2026-12-01 with optional provider AUDIO-SELECT-001 and Web WEB-140.
+  Explicit/default/language source identity is distinct from decoder/output
+  indices, preserved across seek/rate replacement and reset with source epochs;
+  original source choices remain exposed with one encoded track. Invalid,
+  old/missing/retired-provider choices refuse before replacement; Copy/ordinary
+  stock routes remain unchanged. Real first1000Hz/second440Hz/seek-retained440Hz
+  output contains one AAC track and reduces matching D1 mux~930 to790-800kbps.
+  Non-Pro1206/e924ac16 Media3, legacy Exo and both GSY delegates pass affected
+  HLS/HTTP/WS, three seeks/paused seek and selected2; normal audio menu, HDMI
+  selected440Hz/picture/CEA and HLS/WS in-place selection retention pass.
+  Client-only progressive AAC-PCE repair corrects the reproduced5.1 startup
+  failure without forced stereo/native/Core changes. Provider full suite,
+  focused26JVM/19Python/build/package and final exact preferences/20stock/
+  runtime/INI/sitefalse/activity0 checks pass. Web has independent host proof;
+  no physical Safari/Windows/Pro/publication or overall transport certification.
+  Evidence/scope/retirement: artifacts/results/AUDIO-007/RESULT.md.
+
+- [x] **CAST-001 - Optional video-only Web-to-Vibe receiver feasibility.**
+  Completed2026-12-01 to design/boundary scope, parent WEB-123. Existing Android
+  diagnostics are GET-only and the manifest/dependency audit has no Cast receiver;
+  do not turn MCP/debug controls into production casting. Official Apple/Google/
+  Amazon contracts and an optional paired server-mediated SageTV-only design
+  are recorded in docs/VIDEO_RECEIVER_FEASIBILITY.md. Separate receiver/client
+  identities, consent, bounded credentials/commands, source authorization and
+  stock/no-plugin playback remain required. No receiver implementation, physical
+  cast, third-party app install, authentication weakening or universal support
+  is claimed; there is no implemented route to mislabel device-qualified.
+
+- [x] **TRANSPORT-006 - Apply qualified cross-client streaming findings.**
+  Parent/dependencies WEB-136/137: each measured encoder/probe/startup/burst/
+  buffer/seek/transport finding must have a separate Web/Android implemented,
+  already present, inapplicable-with-reason or remaining-child disposition.
+  Reuse FFmpeg/MIM ownership/capabilities, preserve fast Push/HLS/settings/stock
+  and missing-plugin fallback; run only affected gates, never inherit browser
+  PASS as Android/device proof. No Pro/publication authority from this task.
+  **Closure2026-12-01:** F01-F08 reconciled in Web docs/STREAMING_LATENCY.md and
+  artifacts/results/TRANSPORT-006/RESULT.md. Startup/IDR/burst/retained forward
+  seek already independently qualified by TRANSPORT-002/003/005. New WS exact-
+  byte BaseLoader and fragmented-MP4 initialization are browser-specific;
+  no global probe/reserve cut or Android binary/device change justified.
+
+| Revision | Date | Change |
+|---|---|---|
+| 621 | 2026-12-02 | Close scoped AUDIO-008/009 and optional source-menu dependencies after actual per-build84 HDMI tones, final129 Copy/normal EOF, stock/settings/power/idle audits. Preserve false original receipts, real-source silence and unsupported/field limits. Export cross-client native/transcoded actual-transport startup/seek Markdown. Both orders621 remove completed audio gates;028 requires new field evidence, no blind replay, Pro175 deployment or publication. |
+| 620 | 2026-12-02 | Reproduce124 native Push mismatch: real local-menu EN tone while public STV language stays ES. Candidate125 routes native/owned Direct menu selection through acknowledged stock audio commands; source metadata enables native Push inventories independent of decoder backend. Add optional PUSH-AUDIO-002/VCE-028 source-menu bridge because one encoded output cannot enumerate omitted sources. Both orders620 prioritize targeted consumers and dependency qualification; all tests Non-Pro only, Pro124 untouched. |
+| 619 | 2026-12-02 | Reopen AUDIO-009 for field EN/ES and long-press silence, AUDIO-008 for actual Transcoded Push inventory deployment. All further tests explicitly Non-Pro only. Current NBC second track independently measures digital silence; this does not dismiss the regression or establish all sources. Reuse existing 1000/440Hz encoded fixture with explicit EN/ES metadata and actual HDMI spectral checks; preserve prior scoped results. Both orders619 reviewed, targeted audio before unrelated matrices. |
+| 618 | 2026-12-02 | User authorizes Pro update after Non-Pro qualification. Pro29/AFTKRT installs exact124/c5f758bf from1217,270 preferences match immediately after install and normal launch/identity pass. Full postlaunch signature parity remains unqualified, documented rather than silently waived. No server change, playback interruption, matrix or publication; both orders618 reviewed, graph unchanged. |
+| 617 | 2026-12-02 | Close AUDIO-009 supported affected scope: final1224 Copy source selection/Media3 encoded control and IJK physical tones, native/encoded delegate rows, package/tests and exact restoration qualify. Retain disabled IJK and read-only poll timeout limits;028 original field failure remains unproven. Both orders617 reviewed; no next executable gate in this batch, Pro/publication unchanged. |
+| 616 | 2026-12-02 | AUDIO-009 supported native/encoded rows pass; final client review finds owned Copy wrongly blocked from decoder audio. Add bounded1223 ownership correction/JVM regression and focused Copy consumers before closure, not a new server workaround or whole-matrix replay. Both orders616 reviewed; no Pro/publication. |
+| 615 | 2026-12-02 | Close DIAG-018 physical live/recorded graph scope and029/ADAPT-005 actual native HLS/Push constrained recovery/retained-seek scope.028 current adaptive rounds pass, original field cause unproven and kept open for evidence. Continue only remaining AUDIO-009 affected rows; both orders615 reviewed, no Pro/publication. |
+| 614 | 2026-12-02 | Close WEB-143's display-only shared parity after eight layouts/six installed Chrome-WebKit HLS-HTTP-WS/seek/hide-show rows/exact18served and stock/config/idle audit. Native DIAG-018 and source/audio/029 remain independent; both orders614 reviewed, no Pro/publication. |
+| 613 | 2026-12-02 | Close AUDIO-008 and optional provider/native/Extension/MCP dependencies after actual Non-Pro STV, HDMI440Hz, seek/new-source/disabled fallback and restoration. Continue AUDIO-009, source/graph parity and029/ADAPT-005; both orders613 reviewed, no Pro/publication. |
+| 612 | 2026-12-02 | Track WEB-143 for the user's prior full Web-update/ACT-AVG-PEAK request, paired with DIAG-018 rather than dropped when latency-only WEB-142 closes. Continue current source-audio qualification, then shared graph parity and native029/ADAPT-005 gates. Both orders612 reviewed; no inherited browser/device PASS or publication. |
+| 611 | 2026-12-02 | Close WEB-142 requested host scope after actual serial LAN/slow-link/encoded-output/source transitions and protected-state audits. Move native audio dependencies, source/graph and029/ADAPT-005 acceptance back to first executable work. Browser1250 retained seek does not qualify Non-Pro; both orders611 reviewed, Pro/publication remain excluded. |
+| 610 | 2026-12-02 | Link provider ADAPT-005 to TRANSPORT-029 after actual healthy1250kbps/6-8s Web buffer loses remembered rate on one refill dip and seeks at1000. Preserve client-first boundary: no falsified reserve or client override of private shared policy history; bounded MIM memory fix and installed consumer gates required. Both orders610 reviewed; no Pro/publication. |
+| 609 | 2026-12-02 | Add TRANSPORT-029 from actual WEB-142 feedback receipts: client3000ms cadence can arrive just below MIM3000ms minimum and lose policy samples. Client-only margin/shared guard preserved, independent Non-Pro tests required. Latest Web work remains first; both orders609 reviewed, no Pro/publication. |
+| 608 | 2026-12-02 | Start authorized Web startup/seek/slow-link parity and link bounded optional Push STV audio dependencies after proven stock inventory gap. Native client PID mapping and recent ACT/AVG/PEAK reporting in candidate1220; qualification continues on Non-Pro only. Both orders608 reviewed. |
+| 607 | 2026-12-02 | Add DIAG-018, TRANSPORT-028, AUDIO-008/009 and linked WEB-142. Non-Pro-only testing; both execution orders reviewed and targeted audio/source fixes prioritized before final affected qualification. |
+| 606 | 2026-12-02 | Close scoped TRANSPORT-027 other-path comparison and client-only native Pull/SMB SIZE metadata optimization. Final1219 four SMB delegates/Pull control, prior1218 affected Pull/transport rows,877executed JVM/133Python/strict APK and stock/settings audits retained. Unknown Direct409 reservation observation remains explicit, not fixed. Both orders606 remove completed priority; no Pro, Core/plugin mutation, publication or GPU-worker promotion. |
+| 605 | 2026-12-02 | Add authorized TRANSPORT-027 other-path startup/seek investigation: baseline, isolate, bounded client correction, focused tests/build and affected Non-Pro qualification/restoration. No Pro, server mutation or external GPU promotion. Both orders605 reviewed. |
+| 604 | 2026-12-02 | Close scoped024 startup tracing/critical-path review,025 external keyframe algorithm and026 external full-GPU qualification plus actual four Non-Pro output consumers. Exact callback/byte boundaries and unproven non-repeated CPU/QSV exit retained; no production persistent integration/default claim. Native START-003/SEEK-003/004 results, stock/settings cleanup and artifact retirement recorded. Both orders604 reviewed; no new executable batch row or Pro/publication/Core mutation. |
+| 603 | 2026-12-02 | User starts all new suggestions:024 finer startup critical-path implementation/testing,025 keyframe-aware seek/preroll and026 full-GPU persistent worker. Native START-003/SEEK-003/SEEK-004 dependencies; implementation/focused tests before affected consumer matrix. Keep023 negative readiness result and existing stock/no-Pro/no-publication boundaries. Both orders603 reviewed. |
+| 602 | 2026-12-02 | Close021 startup-cache and022 same-worker client qualification with actual Non-Pro Exo/GSY/CEA/audio/EOF/HDMI and host browser controls, preserved settings/stock and final idle audit. Close023 external pinned9/AAC/TCP readiness study with explicit production NO_GO, not integration PASS: CPU-filtered worker slower and GPU/policy/custody/consumer requirements missing. Both orders602 remove scoped completed work; compact records precede raw retirement. |
+| 601 | 2026-12-02 | Link provider STARTUP-CACHE-001 after controlled31s expiry repro costs385/403ms and four native launches; identity/single-flight fix, provider suite and normal-manager232 install pass; repeat shows49-95ms and zero relaunches. Client1215 immediate legacy renewal passes first rows/871executed JVM. Pinned9 continuous selected-AAC worker qualification in progress, not advertised. Same dependency order reviewed601. |
+| 600 | 2026-12-02 | User starts all three follow-ups021/022/023: initial startup isolation, client-first caption handoff, then pinned-library/AAC/continuous persistent qualification with explicit fallback. Add native MIM-START-002/MIM-SEEK-002 dependencies; focus affected consumer gates after implementation, no Pro/publication/Core changes. Both orders600 reviewed. |
+| 599 | 2026-12-02 | Close017/020 measured client renewal/optional obsolete-output work and019 affected1214 consumer gates with exact restoration; close018 external experiment with explicit production NO_GO, not a shipped persistent route. Fifteen rows,870JVM, native/provider/browser controls and independent final audits retained compactly. Both orders599 remove completed work; unrelated prerequisites remain. |
+| 598 | 2026-12-02 | Add client-first TRANSPORT-020 after phase logs reveal407ms caption listener wait and source review finds extra500ms legacy renewal cooldown. Remove only that delay, preserve owned EOF/stale/backoff/cadence; focused regressions and current-candidate affected device gates precede closure. Both orders598. |
+| 597 | 2026-12-02 | Add bounded PUSH-STOP-001/MIM-PUSH-STOP-001 dependency inside017 after baseline localizes wait upstream. Both wrappers/native suite/provider tests and manager232 exact-byte installation pass; affected actual timings still running. External same-context QSV prototype passes component scope, not production integration. Both orders597 reviewed. |
+| 596 | 2026-12-01 | Add authorized TRANSPORT-017/018/019: phase measurement/client-first optimization, external persistent-seek prototype and conditional shared-provider integration, then affected Non-Pro comparison. Both orders596 reviewed; stock Core/defaults remain protected. |
+| 595 | 2026-12-01 | Close scoped007/008/009/010/015/016 after exact1213,869 Core/shared tests, affected Exo/GSY tail/seek/EOF/negative and two QSV comparison rounds. Final independent stock20/settings210/natives16/sitefalse/zero activity and sessions pass. Preserve failed intermediates and terminal closed-file boundary; rejected1212 reconnect withdrawn. Both orders595; guarded raw retirement and final manifest checks complete. |
+| 594 | 2026-12-01 | Close scoped011/012/013 with native cache/owner regression, real shaped HLS/Push recovery/seek and Web dispositions. Final007/008/009/015/016 remain; rejected terminal reconnect is not adopted. Both orders594 reviewed. |
+| 593 | 2026-12-01 | Add TRANSPORT-016 from actual1210 final009 Push backward seek racing EOF: new FLUSH/stock clock lands, but retained client eos advertises -1 capacity. Both Exo client-only correction and focused physical proof precede final matrix. HLS/HTTP owned-caption EOF/backward seek now passes; other affected rows still running. Both orders593 reviewed; do not convert the failed Push row into PASS. |
+| 592 | 2026-12-01 | Add TRANSPORT-015 from actual final009 HTTP seek409: startClaimed caption404 improperly enters legacy auto-reserve; failed client state is reserved and blocks the next owned replacement. Client-first owner/tail/legacy-renewal correction plus before/after tests comes before affected final matrix. 1209 HDMI has advancing PTS52.986->58.992/CEA52->58 and non-silent audio; not a failed seek PASS. Both orders592 reviewed; current failure evidence retained. |
+| 591 | 2026-12-01 | [x] TRANSPORT-014/PUSH-START-001/MIM-PUSH-START-001 scoped complete: actual Media3/legacy Push and independent SDK1000->250/seek250->300/newsource1000, final0ccb wrapper/manager210427. Initial planned1000 status on db181bed was NOT applied-rate proof; secondary-output placement defect corrected/regression tested. Full evidence/limits in results/TRANSPORT-014. Both orders591 remove014; current1209 native refusals/final009 stay open. No Core/Pro/publication. |
+| 590 | 2026-12-01 | MIM-QSV-002/WEB-141 scoped complete: steady actual packet/decode/cadence/CEA, Non-Pro Source800kbps/150ms250-safe seek/recovery300 and both host-browser16 stages retain1080p/one AAC. Cold HTTP recovery is not WS startup PASS; actual later WS is observed. New0.4.22/db181bed and APK1208/6ce1f08b install through manager203953/05d665f4, preserve211prefs/16natives/20stock/INI.014 physical Push already acknowledges1000 startup; reduced-seek/source and final affected matrix still running, not closure. Both orders590 retain focused dependency before matrix; no publication. |
+| 589 | 2026-12-01 | Source800kbps/150ms native HLS now reaches stable playback, preserves250kbps on seek and recovers300 at restored capacity, no silent resolution change. Current HTTP/WS decoder EOF and real same-producer takeover pass; both host browsers low-QSV output/seek/quality pass, requested WS cold HTTP recovery remains separately labelled. Add014/PUSH-START-001 for real missing Push maximum-on-every-launch behavior; client cannot choose a source-qualified encoder bitrate before stock Core starts it. Both orders589 put focused dependency first, retain affected-only final matrix. No provider checkpoint closure/publication. |
+| 588 | 2026-12-01 | MIM-CACHE-001 dependency scoped complete: full native regression/both wrappers/manager232193704 exact bytes/20stock/INI and actual Non-Pro1207 WS-to-HTTP same-producer recovery/seek. Parent011 still owns broader client cache/retry acceptance. Both orders588 preserve dependency sequence; remaining executable gates continue, no publication. |
+| 587 | 2026-12-01 |012 adds bounded Push feedback source identity; focused window/owner tests pass, physical qualification pending. Isolated QSV candidates now decode cleanly at250/550/1000/4000 with measured steady288.8/566.8/997.3/4055.3kbps; caption-safe system-memory550 also passes546.7kbps/A53. Low-rate1080p loses detail, not a hidden resolution change or hard bandwidth guarantee. Add Web WEB-141 counterpart. Both orders587 retain cache->feedback->remote/native sequence; no publication or provider-only completion. |
+| 586 | 2026-12-01 | Continue the full remaining authorized Android list. Add owning MIM-CACHE-001 dependency to011: actual device failure leaves a stale successful preflight marker and Linux quarantine omits render identity. Both orders586 keep011 first, followed by feedback/remote/native qualification. Source ownership review confirms Android prepare is connection-scoped; no duplicate client hardware probe or Core change. |
+| 585 | 2026-12-01 | Close AUDIO-007/provider AUDIO-SELECT-001 to affected Non-Pro/stock232 and host-Web scope: one selected encoded audio, distinct source IDs, retained seeks/in-place control, client AAC-PCE repair, actual HDMI/tone proof and exact settings/stock/runtime restoration. Both orders585 remove completed audio qualification; cache/feedback/remote and native lifecycle/comparison tasks remain open. No inherited physical Safari/Pro/publication or actual low-QSV-rate PASS. |
+| 584 | 2026-12-01 | AUDIO-0071205 Non-Pro HLS/three seeks/paused seek/HDMI440Hz passes; Web counterpart host scope complete. Native HTTP uncovers valid AAC5.1 PCE reaching a progressive extractor without the existing HLS repair. Reuse that bounded client boundary in both Exo families, preserving real channel layout/sample bytes and ordinary paths. Both orders584 keep the affected native correction first; no Core/provider workaround or invalidated HLS proof. |
+| 583 | 2026-12-01 | Web counterpart WEB-140 completes implementation/installed host Chromium/WebKit HLS/WS scope: exactly one AAC track and source identity through seek/quality in16 stages; no physical Safari or Android PASS inherited. AUDIO-007/provider remain open for corrected1205 Non-Pro qualification. Both orders583 explicitly put selected-audio device proof before cache/feedback/remote comparisons; no Pro or publication. |
+| 582 | 2026-12-01 | Add user-requested AUDIO-007, shared provider AUDIO-SELECT-001 and Web WEB-140: encode only the selected audio track, retaining selection across seek/adaptation. Measured Direct maps all audio; client output selection alone cannot remove server encodes. Both orders582 place this bounded cross-client dependency before final remote/transport comparison. Implementation and affected physical/browser evidence pending, no publication. |
+| 581 | 2026-12-01 | Close CAST-001 feasibility only with official platform/source boundaries and paired SageTV-only design; no receiver implementation or cast PASS. Add measured MIM-QSV-002 dependency to010: SDK clamps requested550 to2146 at1080p. D1/2Mbps physical row passes separately. Both orders581 remove completed feasibility and keep the encoder dependency before low-rate comparison/adoption; field/device/account/publication limits remain. |
+| 580 | 2026-12-01 | User explicitly starts all Android tasks and full affected Non-Pro tests, superseding007..012 task-only holds. Add013 remaining Web/native parity audit and CAST-001 optional authenticated video-only receiver feasibility from WEB-123. Both orders580 prioritize shared lifecycle/feedback and existing transport corrections before new transport and final affected matrix. Preserve field/device/account prerequisites and publication hold. |
+| 579 | 2026-12-01 | Add user-requested TRANSPORT-011 cached-first hardware lifecycle/settings invalidation/bounded reprobe and TRANSPORT-012 short-underrun feedback/shared-policy parity. Both planned/not started. Conditional orders579 put focused011/012 before010 remote gates, then independent007->008->009; no Android runtime/build/device mutation. |
+| 578 | 2026-12-01 | Add TRANSPORT-010 remote/VPN startup/seek parity on existing HLS and applicable Transcoded Push, independently of007. User requested task only; PLANNED_USER_HOLD/NOT_STARTED. Both conditional orders578 place010 before the separate007->008->009 sequence; no Android code/build/device/server work starts. |
+| 577 | 2026-12-01 | Add TRANSPORT-007/008/009 for optional native continuous HTTP/WS TS, shared adaptation/recovery and matched Non-Pro comparison. Explicit user instruction: tasks only, DO NOT START; all PLANNED_USER_HOLD/NOT_STARTED. Both conditional orders577 reflect007->008->009 without authorizing implementation, build, device/server work or publication. |
+| 576 | 2026-12-01 | Close TRANSPORT-006 cross-client applicability review after WEB-136 comparisons and WEB-137 exact-byte HTTP recovery gates. All F01-F08 have separate dispositions; applicable shared wins already exist, new WS/MSE details are browser-specific. Remove this dependency from both next-action orders576; preserve existing device evidence, no new Android runtime/Pro/publication claim. |
+| 575 | 2026-12-01 | Added WEB-137 dependency/finding F08 to TRANSPORT-006 after actual browser timeline reproduced an initial WebSocket connection stall. Qualify a client-only same-producer HTTP recovery before comparative closure, then reconcile native Android applicability. Both orders575 reflect this dependency, not new Android/device PASS. |
+| 574 | 2026-12-01 | Added TRANSPORT-006, dependent on WEB-136, for the user's requirement that every useful streaming finding receive separate Web/Android implementation and qualification status. Reconciled both orders; focused affected gates precede any new broad matrix. No Android code/device change or inherited browser PASS. |
+| 573 | 2026-12-01 | [x] **TRANSPORT-005 - Reuse qualified hardware/caption pipeline for Push.**1197/d4e0d5c4 completes optional caption-safe GPU processing, signed visible-only net Buffer Rate, compact Health and honest graph bitrate. Stock pre-FLUSH encoder replacement reproduced/corrected through negotiated public profile and bounded native caption wait, not Core changes. Three Non-Pro Push GPU/caption/three-seek rows plus HLS control, independent HDMI/audio,24JVM/33host/full native/provider/build/APK pass;211prefs/CC/power/sitefalse restored and stock20 unchanged. Requested Pro exact APK/16natives/read-only advancing175 playback pass;270entries remain but full preference-digest preservation is UNQUALIFIED after overlapping activity, with minimal evidence active, no guessed settings restore/old232 replay. Both orders573 remove completed affected gates; independent observations/backlog and publication hold remain. Compact artifacts/results/TRANSPORT-005/RESULT.md owns exact scope/measurements/retirement. |
+| 572 | 2026-11-28 | Add TRANSPORT-005: reuse qualified optional caption-tap full-GPU processing for continuous Push and repair absent graph-only bitrate; Non-Pro first, guarded232 plugin update and approved Pro stop/resume. Stock/INI/ordinary fallback preserved. |
+| 571 | 2026-11-28 | Close TRANSPORT-004 after exact1195 Pro installation/readback/foreground startup,270 unchanged saved settings,16 unchanged natives and original power preserved. Both orders remove deployment next-action; no playback/server/publication change. |
+| 570 | 2026-11-28 | Add explicitly requested TRANSPORT-004 Pro installation only; preserve selected modes/settings, no server mutation/publication or broad playback matrix. |
+| 569 | 2026-11-28 | Close TRANSPORT-003's requested Non-Pro/stock232 scope after six affected physical rows and final restoration. Remove it from both next-action orders; no unrelated matrix, Pro mutation or publication. |
+| 566 | 2026-11-28 | Add TRANSPORT-003 on explicit completion request. Safe stock-format custody investigation precedes provider/runtime implementation and focused Non-Pro consumer gates. Preserve completed TRANSPORT-001/002 evidence, no Pro or publication. |
+| 567 | 2026-11-28 | User requests general local/repository plugin installation through MCP. Add owning MCP-PLUGIN-INSTALL-001 commissioning prerequisite before the next provider deployment; preserve actual TRANSPORT-003 Media3 A/V/seek/down-up proof, with remaining delegate/fallback gates still open. No Pro or publication. |
+| 568 | 2026-11-28 | MCP-PLUGIN-INSTALL-001 qualifies manager26 on stock232: general catalog/local/repository direct installation and affected refusal/job/readback/stock guards pass. Remove the commissioning prerequisite; keep TRANSPORT-003 remaining delegate/fallback/physical gates open and preserve the passing Media3 row. No Pro/publication. |
+
+- [x] **TRANSPORT-004 - Install qualified1195 on Pro.** User explicitly
+  supersedes Non-Pro-only restriction for this installation, not a device
+  matrix. AFTKRT29/API30 exact package/canonical61c02d21 readback and foreground
+  startup pass, from1184/22c26f2a to1195/code2101195. All270 existing settings,
+ 16 native libraries and original stayOn0/timeout300000 preserved; no new keys.
+  ADB authorization reads0. Before/after disconnected, exact clientID32 retained.
+  No transport/server selection, recording control, server restart/publication.
+  Initial staging path typo and hash-literal typo refused before installation;
+  actual verified candidate bytes never differed. Compact artifacts/results/
+  TRANSPORT-004/RESULT.md and VALIDATION.json retain results; raw/oldAPK/helper
+  retire recoverably with exact RETIREMENT mapping. Both orders reviewed571.
+
+- [x] **TRANSPORT-003 - Qualify optional per-stream Push encoder control.**
+  Original requested acceptance: preserve stock Core/original FFmpeg and ordinary
+  modes; prove supported stock format custody, never source/newest/PID guessing;
+  optional buffer-only provider control with bounded exact-generation ACK;
+  honest fixed-rate fallback; affected isolation/stale/duplicate/teardown tests,
+  Non-Pro startup/seeks/pause/captions/HDMI, no unrelated matrix/publication.
+  Completed six rows on1195/code2101195/61c02d21: Media3, legacy Exo, both GSY
+  delegates, disabled-provider Push and unaffected HLS. Final provider20dbbfc5/
+  nativec388c208; the standalone legacy row used the preceding provider build,
+  final GSY legacy requalifies the same delegate after final guards/cleanup.
+  Nine measured fresh Push seeks606–1097ms; same generation510-2732344891
+  muxed output4357/3310/4081kbps for targets4000/3000/3750 (includes TS/audio).
+  AAC PCE startup defect corrected by restoring stock stereo default, not Core.
+  Independent HDMI source/captions advance, nonsilent audio;51.268s reserve.
+  Build/package,38 focused JVM,27 host and owning provider/native tests pass.
+  All211prefs/16natives/power/sitefalse restore, final activity/producer/auth0,
+  stock20 unchanged. Scope/limits and raw provenance in artifacts/results/
+  TRANSPORT-003/{RESULT.md,VALIDATION.json}; raw retirement recorded separately.
+
+- [x] **TRANSPORT-002 - Finish affected Non-Pro transcoded playback timing.**
+  Source/parent: requested faster startup/skipping after TRANSPORT-001/HLS-008;
+  Non-Pro only, no Pro mutation. Measure nonblocking Watch and single ordered
+  seeks, distinguish provider/backend/frame timing, keep stream/caption/clock
+  custody and rejection safety, qualify affected transports/delegates, restore
+  settings and preserve stock Core. Final1190/d6f93cc7: both Exo families HLS
+  initial frame3210/2972ms from provider begin; six retained seeks199–275ms,
+  forward/backward replacement, pause/paused seek/resume, captions/HDMI and
+  4000kbps retained. Transcoded Push observed A/V1732/2331ms; three Media3 public
+  seeks prove new FLUSH/file clock/A-V, actual frame587/648/592ms after FLUSH.
+  GSY delegate functional evidence remains applicable. Keep50s Push ceiling,
+  ordinary routes and raw Teletext replacement; no adaptive continuous Push
+  custody/instant arbitrary-seek/WAN claim. Diagnose/correct stale owned PC66
+  test proxy and exact restoration bug; remove failed connection-close hypothesis
+  without reducing HTTP timeouts.91JVM/78host/43SDK/build/strict APK pass,211prefs/
+  16natives preserved, zero owned provider sessions. Compact scope, corrected
+  test-oracle failures and retirement in artifacts/results/TRANSPORT-002/RESULT.md.
+
+| 565 | 2026-11-28 | [x] TRANSPORT-002 affected Non-Pro/stock232 scope complete on1190/d6f93cc7. Actual HLS frame199–275ms/Push FLUSH587–648ms, both Exo families and prior GSY delegates, A-V/captions/HDMI/paused controls pass. Same-APK comparison proves8s wait was our stale test proxy; exact failure restoration and frame-event oracle corrected, not a claimed encoder fix.91JVM/78host/43SDK/build/strict APK/settings/native checks pass. Both orders565 remove completed targeted work; preserve original STALL-001 and deferred producer custody. No Pro/Core/plugin/publication/full-matrix replay. |
+
+| 564 | 2026-11-28 | Add TRANSPORT-002 for requested Non-Pro-only startup/skip improvement and affected Push/HLS gates. Focused timing precedes changes, then compile/unit/device validation; no Pro/publication/full-matrix replay. |
+
+- [x] **TRANSPORT-001 - Separate continuous Transcoded Push option.** User
+  explicitly requested a new choice, not changing existing Push/Fixed/HLS.
+  Existing stock Fixed/Always/basic Push, encoded MPEG-TS, separate preference,
+  reported selected/actual route, no owned HLS/token/session, preserved saved
+  values and shared main/long-press capability reasons are implemented. Final
+  1184/22c26f2a actual Non-Pro/stock232 VAAPI encode, A/V/HDMI,45.169s reserve,
+  pause/resume and single ordered stock-owned forward/backward seeks pass.
+  No invented decoder anchor, Core change or silent Pull PASS. Adaptive/manual
+  in-session bitrate and per-client encoder controls remain unavailable until
+  exact continuous producer custody is qualified. No all-platform claim.
+  artifacts/results/TRANSPORT-001/RESULT.md retains limits and corrected harness
+  assertions; raw completed evidence retires recoverably. Both orders563.
+
+- [x] **HLS-008 - Keep SageMC's HLS seek marker stable and exclude seek warmup
+  from bitrate pressure.** Pro's actual Fixed/HLS logs and Non-Pro baseline
+  reproduce150s stale backward-Comskip marker. Final1184 holds requested/accepted
+  pending marker separately from raw decoder/frame evidence; current frame alone
+  completes it. Generation/cancel/rejected/superseding guards and callback-only
+  ten-second adaptive warmup pass focused tests. Real same-route Non-Pro Comskip
+  lands with stable marker, advancing A/V and4000kbps across45s. Graph uses
+  accepted `Bitrate: 4000/4000kbps`, fixed fields and no `(presented)` suffix.
+  Pro deployment/relative1042665ms resume were approved and verified with270
+  preferences preserved; user subsequently changed/stopped it and directs only
+  Non-Pro work. No universal LAN-downshift/initial-startup-latency fix or unlimited
+  recovery claim; two-handoff policy unchanged. Candidate physical resource-
+  refusal probe is inconclusive after user freed Pro slot, not falsely PASS.
+  Unit rejection/custody gates pass. Preserve unique startup/performance/old
+  Push-failure evidence; no Core/provider/global INI change. Detailed result:
+  artifacts/results/HLS-008/RESULT.md. Both orders563 remove completed priority.
+
+| 563 | 2026-11-28 | [x] HLS-008 / TRANSPORT-001 affected Non-Pro/stock232 scope complete on1184/22c26f2a. Exact HLS marker/warmup/bitrate, continuous VAAPI/MPEG-TS Push,45.169s reserve, two single stock-owned seeks/pause/A-V/menu/HDMI and protected preferences pass.44JVM/161host/193MCP/clean66tasks/strict1156entries pass. Pro approved update/resume preserved270keys; user then changed/stopped it, latest work Non-Pro only. No runtime adaptive Push, universal latency/LAN/vendor/publication claim. Both orders563 remove completed priorities; retained observations/independent backlogs remain. |
+| 562 | 2026-11-27 | Add TRANSPORT-001 on explicit request: independent Transcoded Push preference, stock-owned continuous MPEG-TS/basic Fixed epoch, no silent HLS relabelling or global preferences migration. HLS-008 focused regression remains first; new transport qualification follows before broad matrices. Both orders562 reviewed. No Core/server update or adaptive Push qualification claimed. |
+| 561 | 2026-11-27 | Add HLS-008 from actual Pro Fixed/HLS/SageMC backward-Comskip marker bounce and LAN downshift, not ordinary Push. Capture exact Pro232 logs/current HLS3750kbps/handoff-budget without playback mutation; prioritize client clock/seek-warmup investigation and Non-Pro reproduction. Add user Active target/ceiling compact graph request. Both orders561 put focused regression before broad release matrices; no Core/server/config changes. |
+| 560 | 2026-11-27 | STALL-001 separate live-switch diagnosis: Pro1182/stock175 remains connected but no active player/new load. Owned UI66628429/66.6 The Doctors waits for capture data; OpenDCT repeated EOF/probe errors/no video/zero packets. Actual RF programme list omits66.6 while cached lineup advertisesRetroTV, supporting unavailable/stale service inference, not a client decoder or display regression. Read-only captures/compact LIVE_SWITCH_REVIEW retained; original delivery-gap cause stays open. No Watch/Seek/tune/reset/restart/configuration/code changes. Both orders560 reviewed, dependencies unchanged. |
+| 559 | 2026-11-27 | [x] **DIAG-017 anchored-column follow-up COMPLETE/user accepted.**1182/code2101182/3b148cb5 installed/hash-verified Pro29/AFTKRT/API30/stock175/own UI444556303032. All graph rows monospace, four-character right-aligned numbers, fixed adjacent unit slots rate4/bytes2/percent1/time1, exact space-bullet-space, labelled blue/orange CPU colours, s through99.9s then m, truthful100%/unknowns, decimal KB/MB/GB capacity. Graphs fit longest reserved-column row plus24dp margin (240dp minimum/65% viewport cap); information width unchanged.105source/8formatter JVM/clean66tasks/strict1156entries/16unchanged natives PASS.270preferences preserved/no new keys. Pro had explicitly exited: original-resume gate refused before mutation; install succeeded, generated web-status-only oracle corrected with exact-key test and successful read-only requalification. No invented Watch; NBC66613871 already playing at visual gate. Video2106→3784/audio1150→2026/50.959s reserve/same generation1/zero reconnects. Six captures retain CPU anchors263/305/458px and Free unit627px, including32.4KB→3.8KB. Both orders559 remove follow-up; no unrelated matrix replay/server/plugin/Core/playback-policy/publication changes or STALL-001 cause claim. Compact PADDING_RESULT.md/PADDING_CLEANUP.json preserve evidence; owned reviewed raw/helper retired recoverably under root deleteme. |
+| 558 | 2026-11-27 | Reopen DIAG-017 per explicit user clarification: restore numeric leading padding (`: 99.9%` / `:  9.9%`) and anchored units/following labels across all measurements.1180's unpadded fields did not meet this clarified requirement. Four-character numeric columns with type-specific fixed unit widths, scalar/unknown/100% boundary tests, preserve labelled colours/three rows/stock playback. Both orders558 reviewed, dependency/matrix order unchanged; build/device qualification pending. |
+
+| 557 | 2026-11-27 | [x] **DIAG-017 CPU-colour/compact-format follow-up COMPLETE.** Final1180/code2101180/0a6c2358 installed/hash-verified on Pro29/AFTKRT/API30, stock175/owned UI444556303032. Include Vibe: label/value in blue, Other: label/value in orange, preserving value typeface and neutral separators/Total. Latest user format supersedes1178's padded columns: exactly one space after colons/around bullets, no number/unit gap or numeric padding; time one decimal s through99.9s then minutes/m, percentages one decimal/adjacent %. Fixed720px panel/three rows/green buffer retained.104host/5formatter JVM/clean66tasks/strict1156-entry APK/16unchanged natives PASS.270prefs unchanged/no new keys, original66613868 resumed; install video1→350/audio30→238, separate visual video1337→1823/audio752→1004/50.803s reserve/same connection/zero reconnects. Two actual screenshots verify colours/single spacing/compact unpadded values; minute boundary unit-tested, no buffer-policy manipulation. An obsolete interleaved-build API mismatch rejected before installation; final serialized build passes. Both orders557 remove completed follow-up without unrelated matrix replay. Evidence artifacts/results/DIAG-017/COLOR_RESULT.md/COLOR_CLEANUP.json; reviewed owned raw/helper retired recoverably per root report. No server restart/Core/plugin/playback-policy/publication change or original STALL-001 fix. |
+
+| 556 | 2026-11-27 | Reopen **DIAG-017** for the user's Pro CPU-label colour correction:1178 colours values but not Vibe:/Other: prefixes. Include each label in its existing blue/orange span without changing layout, numeric typeface, settings or playback. Focused source/build/package and Pro visual/resume checks before closure; both orders556 reviewed, no dependency/matrix change or server restart. |
+
+| 555 | 2026-11-27 | [x] **DIAG-017 COMPLETE.** Final1178/2101178/7d74b00f installed/hash-verified on Pro29/AFTKRT/API30 with stock175, owned UI444556303032. Correct default Push buffer ceiling for both Exo/GSY delegates, preserve actual DVD/Pull/Fixed/Direct/HLS/SMB target branches, omit fake Pull/SMB byte counts and missing-target text; video bitrate target remains owned-transcoding-only. User-approved original three single-line rows, Network/Buffer/CPU dash headings, bullet separators, Active:/Peak:, Health: current / ceiling, Free, no Target: label or value/unit space. Fixed mode/viewport width, left-aligned labels, compact five-character leading-padded numeric/unit monospace spans and unit scaling.103source contracts/4formatter JVM/clean66-task build/strict1156entries/16unchanged natives PASS.270preferences unchanged/no new keys; only exact generated connect receipt advances. Original66613868 resumed; install video1→359/audio38→242, separate final visual video1675→2188/audio928→1196/50.954s reserve/same connection/zero reconnects; all rows visible and stable720px panel/bar.1174 rejected extra rows superseded; exact-key installer and UTF-8 test-oracle corrections documented, not hidden. Both orders555 remove completed priority, unrelated matrices preserved. Compact artifacts/results/DIAG-017/RESULT.md/CLEANUP.json retain evidence; reviewed raw/helpers retired recoverably per root report. No server/plugin restart/change, buffer/seek/recovery policy, publication or original STALL-001 cause fix. |
+
+| 554 | 2026-11-27 | Add DIAG-017 from user's current Pro empty buffer graph. Read-only exact Pro29/AFTKRT/stock175 screenshot/state prove selected dynamic/actual Push, GSY/Media3 hardware MPEG-2,50.1s reserve and empty target-unavailable graph; no playback mutation. Both backend queries omit the installed default load-control target. Prioritize reporting-only correction/source/build/affected Pro gate, keep DVD/Pull/HLS behavior and user settings. Pro interruption/installation approval requested asynchronously; no175 restart authority or speculative stall fix. Both orders554 updated. |
+
+| 553 | 2026-11-27 | STALL-001 diagnosis/cleanup progress: inspected two remaining automatic reports, CRC/internal SHA pass; five unique retained incidents, not eight new failures. Three schema3 ordinary-Push stalls10.942..13.765s show stopped same-socket receive/ack progress,18-byte unacknowledged send and increasing retransmissions/backoff; recovery without reset, no full client buffer/blocked local write. Exact network/device/server cause remains unproven; pre-Extension31 bundles lack paired historical server evidence. User explicitly requests deletion after inspection: two exact SHA-verified server ZIPs274793bytes removed with recoverable root deleteme backups, folder empty at readback; normal server logs/settings/recordings/capture unchanged. Compact results/STALL-001/AUTOMATIC_REPORT_REVIEW.md and AUTOMATIC_REPORT_CLEANUP.json retain findings/hashes. Reviewed raw/helper retirement recorded in root CLEANUP_REPORT. Both orders553 reviewed, dependency graph unchanged; parent remains open, no speculative fix/restart/build/install/commit/publication. |
+
+| 552 | 2026-11-27 | [x] **DIAG-016 / VCE-025 / MCP-DIAG-PAIR-001 COMPLETE.** Pro1172/b4436623 installed/hash-verified,265preferences and user settings preserved; automatic uploads/Push capture/file logging ON, periodic server false. Normal manager Extension31/a4cb4711 and MCP24/e9d28efb loaded on stock175; user renewed restart approval, pre1recording/1UI, immediate UNKNOWN after MCP self-update,26 protected hashes identical, no further restart authority. Server capture false->true by authenticated MCP CAS/readback, stale/unconfirmed writes refuse with unchanged true. Six physical upload/off/unavailable/retention/reenable/A-V rows pass on new stack, video2984->5463/audio1608->2900. Actual paired ZIPs share exact ID/base timestamp and parent SHA; CRC/internal hashes/privacy/real119101/119176-byte server log tails/pusher threads/public CPU/heap/disk/activity/separate clocks and immutable duplicate receipt PASS. Local10Extension Java+3API Python/7MCP Java+15Python/21Android JVM/build/strict/source gates pass. Corrected two harness assumptions: short configured value inside literal public namespace, and existing stale-CAS500 exact error versus assumed409; no receiver/privacy weakening or production code change for those oracle corrections. Both orders552 remove completed priority. Compact result artifacts/results/DIAG-016/RESULT.md; reviewed completed/corrected raw retired recoverably per root CLEANUP_REPORT, rollback catalog retained. No Core/stock FFmpeg/native changes, playback-policy change, original-freeze fix or publication. |
+| 551 | 2026-11-27 | [ ] Add **DIAG-016/VCE-025** per explicit user request: optional bounded server log/conditions paired by incident ID/base timestamp; upload-time versus client-bundle time labelled, async failures never discard client receipt. Client cannot collect another host's JVM/disk/logs, so capture belongs to existing plugin receiver; no MCP runtime dependency. Extension31/MCP24 stock-JAR/10Java+3Python and7Java+15Python/local real HTTP privacy/lifecycle/package gates pass, not yet deployed. Client1172/b4436623 installed on Pro:21JVM/build/strict1156-entry and repeated six actual upload/off/retry/A-V rows pass,265preferences preserved, video3870->6363/audio2069->3370. Explicitly correct the prior550 "genuine" timeout attribution: timeout-relaxed was a healthy startup policy notice, now excluded, not original freeze proof. Both orders551 prioritize remaining paired commissioning; additional175 restart authority requested, not assumed; fresh actual1recording/1UI. |
+| 550 | 2026-11-27 | [x] **DIAG-015 / VCE-024 complete.** Final117/code2101171 APKfd22e27b installed and independently hash-verified on exact Pro29/AFTKRT/API30, stock175/own UI444556303032. Independent automatic opt-in, file logging and Push capture ON; periodic server export remains false and265 user preferences retained with zero unexpected changes. Six physical off/upload/unavailable/durable-retention/reenable/A-V rows pass; video5699->8235/audio3006->4328, plus final native-probe video16098->16480/audio8430->8628. Server ZIP bounds/CRC/internal SHA/privacy and identical retry receipt pass. Real post-redaction log expansion caused503; client UTF-8 final-entry cap corrects it without loosening receiver limits. Manager Extension30/JAR2be38b04 installed via public plugin manager; user expressly authorized actual1recording/1UI restart, consumed once,26 stock hashes unchanged. Build/strict1156-entry APK/20JVM/59host(4explicit skips)/191MCP/plugin9Java+3Python pass. One genuine stale-duration timeout was automatically stored, retained as open evidence; no attribution to original freeze. Server conditions still require separate optional correlation. Both orders550 remove completed priority; no playback policy/Core/publication change. Compact result artifacts/results/DIAG-015/RESULT.md; completed/corrected raw retired recoverably per workspace CLEANUP_REPORT. |
+| 549 | 2026-11-27 | [ ] Add DIAG-015/VCE-024: separate default-off incident uploads, bounded same-server outbox and readable idempotent AUTO filenames. User authorizes Pro update with opt-in on and175 plugin-update restart even active. Client-first event reuse, plugin-only filename boundary; unit/affected gates in progress. Both orders549 prioritize this scoped task; no playback policy or publication change. |
+
+| 548 | 2026-11-27 | [x] **STALL-003** (parent STALL-001) completes bounded schema3 incident/recovery socket/network/power/main/media/output evidence, API29+ safe socket duplication/explicit old-API fallback, generation/privacy gates and optional finite PC correlation. Development116/code2101160/bfae25f6 installed on exact Pro29/AFTKRT; strict1156-entry APK, build/source,17 focused JVM,8 native/helper,191 MCP and affected Push/credit/export/HLS-stat contracts pass. Three real live probes preserve playback/socket epochs; post-restart video1->588/audio34->354,6..41ms capture,263 preference keys retained/zero changed user settings (three export receipts legitimately advance). User separately explicitly authorizes175 restart now even when not idle: actual pre1recording/1UI, final bridge activity UNKNOWN after manager self-update, not idle proof. Public manager installs MCP0.1.23/RESTART; exact container restart, runtime action/thread/Pusher readback and26 protected stock hashes pass. No Core/FFmpeg, buffer/recovery policy or publication change. Compact results/STALL-003; raw successful/corrected helper evidence retired recoverably, original open freeze evidence retained. Both orders548 remove completed priority; STALL-001 cause remains unproven. |
+
+| 547 | 2026-11-27 | [ ] Add STALL-003 under STALL-001: user authorizes bounded automatic freeze evidence and Pro update/playback stop when ready. Client-only read-only socket/network/thread capture, optional external existing-MCP correlation, no guessed cause or recovery change. Both orders547 prioritize implementation/affected gates/Pro installation before original-cause correlation; no unrelated matrix replay or server restart. |
+
+| 546 | 2026-11-27 | [ ] STALL-001 recurrence diagnosis only: installed115/Pro29/stock175 actual Push buffers13.611s after incoming delivery stops, at least16.172s payload gap. Empty4MiB receive pipe,131072B advertised credit, no pending reply/blocked local write, media worker awaiting header; recovered naturally. Sparse source/server/OpenDCT/WLAN evidence cannot distinguish producer/server/network. PRO-FREEZE-001 compact report and unique raw retained. No playback, settings, install, restart, Core/plugin or publication mutation. Both orders546 reviewed; dependency graph unchanged, no broad matrix replay. |
 
 | 545 | 2026-11-26 | [x] **PUBLISH-001 preparation (parent Web Client PUBLISH-001).** User authorizes coordinated publication and an issue4 reply without closure. Full source preflight passes1107 tests/five explicit skips; strict1154-entry APK inspection and wrapper/JDK17 build pass. Source/layout assertions now follow the typed settings catalog, configured device aliases and observed clock ownership. Caption cadence tests count actual eight-byte records instead of batched event callbacks. Candidate115/e5969a5d differs from physically qualified Non-Pro115/e8f7ec12 only in navigation.xml and signing metadata: all DEX/native/resource-table bytes identical. Missing information icon in that TV touch layout is corrected; no new physical touch or Pro playback claim. Preserve HLS-007's unproven drain and ISSUE-004 original ONN trigger limitation. Both suggested orders545 reviewed: publication proceeds after pilot/dependency CI; independent tasks and unrelated matrices stay unchanged. Public release completion belongs to the parent publication record. |
 

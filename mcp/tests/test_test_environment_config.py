@@ -70,6 +70,20 @@ live_channels = ["2.1", "5.1"]
 
 
 class TestEnvironmentConfigTests(unittest.TestCase):
+    def test_explicit_same_host_profiles_keep_their_own_enrolment(self):
+        environment=TestEnvironment({'servers':{
+            'native':{'address':'192.0.2.26','core_mcp_token':'native-test-only'},
+            'wsl':{'alias':'linux-wsl','address':'192.0.2.26','core_mcp_token':'wsl-test-only'},
+            'other':{'address':'192.0.2.27','core_mcp_token':'other-test-only'}}})
+        self.assertEqual(environment.server_for_address('192.0.2.26'),{})
+        with patch.dict(os.environ,SAGETV_TEST_SERVER_ALIAS='linux-wsl'):
+            self.assertEqual(environment.server_for_address('192.0.2.26')['core_mcp_token'],'wsl-test-only')
+            self.assertEqual(environment.server_for_address('192.0.2.27')['core_mcp_token'],'other-test-only')
+        with patch.dict(os.environ,SAGETV_TEST_SERVER_ALIAS='native'):
+            self.assertEqual(environment.server_for_address('192.0.2.26')['core_mcp_token'],'native-test-only')
+        with patch.dict(os.environ,SAGETV_TEST_SERVER_ALIAS='missing'):
+            self.assertEqual(environment.server_for_address('192.0.2.26'),{})
+
     def test_optional_fixture_rate_is_finite_positive_and_bounded(self):
         case={'id':'cadence','enabled':True,'path_type':'server_path','path':'/var/media/test.ts',
               'modes':{'cadence':True}}

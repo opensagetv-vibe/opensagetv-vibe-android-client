@@ -84,7 +84,8 @@ class DirectQualityBoundaries(unittest.TestCase):
             # Burst production must not make HLS choose its default live edge
             # and silently skip the scheduled/bookmarked beginning.
             branch=source.split('if(directJoin>0)',1)[1].split('player.prepare();',1)[0]
-            self.assertIn('player.setMediaSource(mediaSource, 0L)',branch)
+            self.assertIn('HlsPlaybackPolicy.initialPositionMs(',branch)
+            self.assertIn('mimDirectController().ownsHls(this), 0L)',branch)
             self.assertLess(branch.index('player.setMediaSource(mediaSource,directJoin)'),branch.index('mimDirectController().owns(this)'))
             self.assertIn('else player.setMediaSource(mediaSource, true)',branch)
         gate=(ROOT/'scripts/mcp_direct_quality_gate.py').read_text()

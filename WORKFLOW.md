@@ -1,5 +1,197 @@
 # Common project workflow
 
+Runtime-controller override tests must enable adaptive playback, not only the
+in-place hardware capability. The latter may correctly remain ready without
+an eligible adaptive controller. Keep explicit site-Off tests separate and
+retain bounded eligibility observations on failure. For generated-fixture
+from-zero timing, clear its bookmark after the previous owned UI teardown and
+the new exact context are ready; an early clear can be overwritten during
+teardown. Verify the stock raw file clock near zero, not just a decoder epoch.
+Never clear user recordings' bookmarks to make a timing test pass.
+When an installed-test harness already owns an authenticated Core MCP client
+and exact registered UI, bind that verified endpoint/context to the existing
+stock-clock verifier using its public ui.list ownership check. Avoid redundant
+health discovery in the timed playback phase. A connection failure is still
+surfaced, never a reason to replay an uncertain Watch/Seek. Preserve failed
+control-connection evidence separately from playback qualification.
+
+Growing-file acceptance must prove content position as well as clocks. Inspect
+actual owned MIM argv: positive active-follow seeks use an aligned byte window
+and bounded equal primary/caption trim, not an ignored input -ss. Require an
+independent source-frame reference and newly decoded A/V beyond the pre-seek
+write head. A clock-only PASS is insufficient; preserve original failed
+evidence and do not replay Watch/Seek to hide it. Client cannot rewrite MIM's
+server-owned FFmpeg follow flag; a proven owning-runtime fix stays optional.
+
+For cold optional-provider discovery (TRANSPORT-043), distinguish a metadata
+GET timeout from HTTP refusal and from an ordered playback request. Only the
+read-only capability GET may receive its single bounded timeout retry; never
+replay create/reservation/Watch/Seek. Record requested versus actual rate
+control: successful fixed fallback does not qualify in-place changes. Use
+JDK17 for the focused JVM gates, test both HLS and Push callers, preserve213
+preferences, and retain the exact wrapper/compiler provenance of each matrix.
+An identical-source compiler/package correction requires affected installed
+smoke/output, not replaying every unchanged player/delegate matrix.
+
+For owned quality replacement (TRANSPORT-041), retain the exact active caption
+owner, bridge and pause state under the lifecycle lock; serialize source-token
+validation with the replacement claim. Never carry the old tap clock into a
+new encoder epoch: wait for the actual player's new clock. A selected CC track
+or an attached flag is not caption output proof. Require fresh tap packets,
+advancing poll clock and forwarded caption events after handoff, plus physical
+captions where available. Test detached/stale owners and paused replacement;
+run only affected player delegates rather than replaying unrelated matrices.
+
+WSL226 hardware qualification uses MCP's typed hardware settings and normal
+plugin manager, never raw INI edits or STV clicks for missing test controls.
+Every failed affected gate requires actual diagnostics before retry/closure:
+distinguish requested/negotiated encoder, provider preflight, output failure,
+unsupported driver profile and faulty test oracle. The explicit test-only
+LATENCY_GPU_BACKEND=vaapi / LATENCY_EXPECT_SOFTWARE_DECODE=1 gate must prove
+Software decode and VAAPI encode; it cannot weaken default NVDEC qualification.
+Restore every borrowed preference, server option and power lease afterward.
+
+TRANSPORT-034: a real media-only outage must outlast the buffer and recover
+actual decoded audio/video, not merely HTTP200 or a running encoder. Use
+`py -3.12 scripts/direct_network_reverse_gate.py --run-non-pro-ubuntu225
+--task TRANSPORT-034 --outage-test --player media3` (then legacy Exo for its
+separate loader). The exact225/Non-Pro31911 proxy refuses other origins,
+expires automatically and leaves host qdisc/device proxy unchanged. Temporary
+503/timeout failures retry inside the current owned HLS loader; retain finite
+error limits and short auth/missing/stale/parser handling. GSY inherits the
+chosen delegate policy. Never repair a network outage by guessing a file
+offset, switching to original Pull or replacing an otherwise healthy encoder.
+For concurrent clients use LATENCY_NVENC_EXTENDED=1 with034 and runtime
+control: the parent owns device settings/power, the browser child only its
+two disposable identities, and actual Android A/V plus encoder identity must
+still advance after the child. Its --concurrent-only rate/seek rows retain
+the separately passed40s delivery/reconnect evidence instead of repeating an
+unrelated full matrix. Stock GetConnectedClients may omit software clients:
+guard exact UI identity and a fresh parent's real decoded-A/V/encoder receipt,
+not an invented extender count. Wait read-only for the owned disconnected UI
+to retire; never call client0 alone an idle result. Retain failure observations before retiring
+corrected raw sessions; no Pro or unrelated live tuner is implicit.
+
+TRANSPORT-030 / ADAPT-006: successful exact-frame/commit handoffs retire the
+consecutive-attempt budget, never its cooldown timestamp. Run the full healthy
+seven-step2000-to-8000 JVM case plus failure/ambiguous-commit/seek/cancellation
+negatives and qualify actual provider/client output separately. Normal native
+Windows dev.cmd routes to the bundled Android JDK17. If issuing a focused
+docker-exec Gradle command directly, explicitly use JAVA_HOME=/opt/java/jdk17
+and SAGETV_WORKSPACE=/workspace/android-client; default Java11 is the server
+plugin toolchain, while Java25 is not the qualified Android Gradle toolchain.
+Physical gates must end a keep-awake lease with the same explicit scope used
+at begin and require `restored=true`. Absence of an `active` field is not proof
+of restoration: `owned_by_other_scope` is a refusal. Keep the original power
+checkpoint until real restore/readback, not a false boolean success.
+
+Installed APK verification is portable: resolve the development package's exact
+`pm path`, pull it through the configured SDK/AdbClient, and calculate SHA256 on
+the PC/container. Older Fire OS need not provide a shell `sha256sum` command.
+An unavailable shell utility is a verification-tool failure, not a changed APK
+or broken ADB authorization; preserve that result and verify without reinstalling.
+
+TRANSPORT-017/018: profile the existing current-epoch callbacks before changing
+decoder lifetime. Keep actual FLUSH/payload/frame deltas separate from verifier
+wall times; capture server startup phases before attributing a long payload gap
+to the encoder. Existing Push may already retain its video decoder. New source
+timelines and old-byte flushing remain necessary. Never eliminate those merely
+to improve a benchmark. External libav experiments are not an installed engine,
+client first-frame measurement or permission to orphan Core-owned producers.
+Use absolute Windows capture output paths: the helper resolves relative outputs
+against the Android project, not the caller's workspace current directory.
+
+Serialize Gradle operations sharing `source/dev` outputs. In particular,
+`dev.cmd build` performs a clean and must not overlap JVM test compilation;
+otherwise one process removes class files still used by the other. Independent
+read-only/source checks may run concurrently. A missing intermediate class
+during such an overlap is a harness race, not a reason to change playback code.
+Wait for the owned build to finish, then rerun the affected tests serially.
+
+Targeted direct Gradle calls inside the reusable container must use the same
+Android environment as its canonical wrapper: JAVA_HOME/JDK_HOME=/opt/java/jdk17
+and GRADLE_USER_HOME=/work/.gradle/android. The container-wide default Java11
+and /work/.gradle belong to other components; arbitrary cache overrides can
+produce false missing-wrapper/dependency errors. Prefer dev.cmd/dev.sh, or
+preserve those exact Android values for a focused Gradle test selection. Never
+download/upgrade dependencies merely to bypass a wrong-cache failure.
+
+For cross-client streaming investigations, assign every useful finding a stable
+task/reference and separate Web/Android implementation and qualification status.
+Record already-present or inapplicable behavior with reasons; never inherit a
+browser PASS as Android device evidence. Prefer shared FFmpeg/MIM code over
+duplicated controllers, and keep negotiated stock/missing-plugin fallback.
+
+TRANSPORT-009/015/016 comparison controls: `LATENCY_MATCHED_QSV=1` requires
+MATCHED/RUNTIME/ADAPTIVE/SKIP_OVERRIDES all1 and checkpoints min=max4000.
+Verify actual h264_qsv plus hardware decode/encode; a VAAPI/QSV comparison is
+not an encoder-matched benchmark. Direct20s versus stock Push50s reserve is
+intrinsic to these qualified paths, not a controlled equal-reserve experiment.
+The90s caption fixture's30s hold proves Direct producer-EOF/tail/seek custody.
+Push uses8s there so observation/control overhead does not overrun natural
+recording EOF. `LATENCY_PUSH_EOF_RACE=1` retains the intentional30s diagnostic
+case; label its terminal-file boundary, never silently call it normal seeking.
+On stock/SageMC a completed MediaFile may already be cleared when a late Seek
+arrives. New Watch/restart is distinct from Seek; do not repeat Seek, guess an
+anchor or reconnect the closed file. Rejected1212 reconnect and its stock
+ReloadMF(file=null) evidence remain documented, not a shipped recovery fix.
+Ordinary Push capacity still clears a prior decoder EOS only on authoritative
+FLUSH, with pause intent preserved and Pull/DVD/error terminals excluded.
+
+For plugin installation/update, use the stock Core MCP general catalog/inspect/
+asynchronous install/status tools qualified by MCP-PLUGIN-INSTALL-001. Any
+compatible repository or administrator-registered local-catalog plugin is
+eligible; the old fixed-ID restriction no longer requires STV navigation for
+FFmpeg. Keep confirmation, exact version/checkpoint, independent recording/client
+guards and separate restart/runtime-byte verification. Use legacy UI bootstrap
+only when upgrading a server that lacks these controls, never as the default
+installer. No raw JAR copying/installed-registry editing or Core modification.
+
+TRANSPORT-002 profiles nonblocking public Watch separately from exact-context
+discovery, bookmark/fullscreen helpers and stable-output verification. A seek
+verifier's total wall time is NOT remote-key-to-picture latency. Use the action
+phase markers and a new actual first-frame callback; preserve server/private
+basic Fixed clock ownership. Never infer a slow server from harness discovery.
+For retained HLS forward seeks require a completed responsive owned source,
+actual window offset and buffered edge, no pending quality/seek, future-caption
+retention and a new frame. Backward/out-of-buffer/live/unknown stays replacement.
+Qualify repeated forward targets, backward fallback, paused seek/resume, captions
+and the affected Media3/legacy/GSY delegates on Non-Pro only. No Pro mutation.
+Use `scripts/mcp_transcoded_latency_test.py` inside the reusable SDK container
+with explicit non_pro/vibe aliases, the configured TOML and paired workspace
+environment. LATENCY_LOCAL=1 exercises three buffer-qualified forward seeks;
+LATENCY_CAPTURE=1 holds the corresponding verified live stage. Select backend
+with LATENCY_PLAYER and LATENCY_GSY_ENGINE. Keep each LATENCY_LABEL unique.
+The runner uses transcoded_latency_evidence for exact buffered target/current-
+frame witnesses. A late control/debug snapshot can miss the landing window;
+do not manufacture a playback stall from that, or accept continuing playback
+without its requested-action/new-frame proof. Preserve a failure trace before
+teardown. Optional LATENCY_START_THREADS performs one read-only server thread/
+device TCP probe; mark its observer overhead separately from actual frame time.
+For unthrottled timing, verify the effective modern proxy fields as well as
+legacy http_proxy. Use android_test_network_proxy for any owned external-shaper
+lease and restore it on failure too. A missing legacy key is NOT proof of a
+direct connection. Refuse unknown/PAC/exclusion state; never bypass a user's
+proxy or ship reduced HTTP timeouts to conceal a stale test route.
+
+TRANSPORT-001's separate `transcoded_push` choice is stock Fixed/Always/basic
+continuous MPEG-TS, not an owned HLS alias. Qualification must observe actual
+Push, no Direct/HLS ownership, actual server encoder, decoded A/V, real reserve,
+and one ordered stock-server file-relative seek plus FLUSH. Do not compare a
+zero-based basic Fixed decoder to a file target. Main/long-press menus retain
+saved HLS choices while disabling unqualified runtime controls. A short fill
+observation below the decoder ceiling is not proof of a smaller buffer; measure
+the growing reserve with a bounded sufficient window. Source changes require
+only affected gates, not every prior device matrix. See owning compact result.
+
+HLS-008 uses real stock Skip Bkwd#2 (`rew_2`) for SageMC Comskip. Android7's
+synthetic keyevent --longpress did not trigger it and is not a valid skip PASS.
+Record pending wire marker separately from real decoder/first-frame evidence.
+Resource409 retention is a different gate from successful seek; an external
+user freeing a caption slot invalidates an expected-refusal setup, not playback.
+Keep resource failures/uncertain startup evidence honest. Latest explicit
+device scope is Non-Pro only; user changed/stopped Pro after approved resume.
+
 HLS-007 uses the same exact Non-Pro/stock232 gate with --task-id HLS-007,
 --phase fixed-routes --route-set hls-stats and the reported completed source.
 It selects only the four affected HLS delegates, retaining actual output/seek/
@@ -152,6 +344,9 @@ gates, then affected stock232/Non-Pro rows. Never call a manual reduction a
 buffer-policy or physical WAN pass. Dynamic remains Push.
 
 Serialize Gradle build/clean/test operations against the same source tree.
+Freeze packaged source while a Gradle compile/test is active. Queue new format
+requests, apply producer/consumer/test edits together after completion, then
+rerun the affected build before installing; never deploy an obsolete snapshot.
 Do not launch focused Gradle tests while `dev.cmd build`/`dev.sh build` is
 still running: its deterministic clean can remove another task's outputs,
 even when both use the same Gradle cache. Wait for actual completion, then
@@ -226,6 +421,33 @@ finally; never kill the shared ADB server or another client's process.
 Never edit a running harness file; finish/cancel its owned session first so
 traceback line references remain trustworthy. Normal playback never needs this
 external test helper, MCP, or a device proxy setting.
+
+For actual Transcoded Push pressure use `scripts/push_network_gate.py
+--run-non-pro-stock232 --kbps 800` (and separately2000). It owns only a temporary
+232-namespace31913 listener and accepts the exact Non-Pro's eight-byte stock
+handshake. Only media/type1 server bytes are paced; UI/type0 and reconnect/type5
+remain untouched. The driver temporarily connects that client to31913 while
+normal plugin controls/captions keep their normal endpoint. No qdisc, global
+proxy, Core patch, media mutation or manual bitrate override is used. The800
+row requires real automatic reduction and sustained output before restoring
+capacity, then same-producer recovery and one ordered stock-owned safe seek.
+The2000 row expects a healthy conservative seed, not a fabricated downshift on
+a link that already fits it. Record paced-byte budgets separately from actual
+delivered bytes, restore settings/power/site policy and verify listener/stock
+retirement. These are bandwidth-shaped LAN tests, not latency/physical VPN
+certification. The remote owner expires at420s and closes its sockets on stdin
+shutdown; never leave an unowned forwarding listener running.
+
+Native continuous refusal gates use `scripts/mcp_native_delivery_refusal.py`.
+Check actual unsupported-player/missing-provider rejection plus a positive HLS
+connection, not only a disconnected socket. Configuration rejection must use
+the connection's IOException/error-screen path rather than an unobserved Future
+exception. Preserve strict output policy: IJK with saved nondefault strict
+output is not an ordinary-default fallback control. Compare actual preference
+values, not XML order; listener `client_diagnostics_web/status` is a runtime
+observation that may change on Stop, and is the only separately reported status
+exception. All user preference differences remain failures. Stop the owned
+Activity before restoration so its teardown cannot race the checkpoint.
 
 STARTUP-001's bounded driver uses existing public nonblocking Watch and optional
 callback-ring reads, never a production polling loop or a server Core change.
@@ -441,6 +663,16 @@ The sibling build environment's `WORKFLOW.md` defines the common contract.
 
 ## Capture and artifact retirement
 
+An explicit-provider connection can fail before the stock MiniClient socket
+opens. Inspect the displayed rejection and the provider metadata timing first;
+healthy MCP/ports do not prove successful capability negotiation. A single
+timeout-only read retry is limited to GET /v1/capabilities. Never apply that
+policy to create, Watch, Seek, rate, teardown or another ordered action. Retain
+warm/missing/refused-provider and cold-response tests when changing this path.
+Use that same metadata-only policy for ContinuousPushClient. Verify a delayed
+capability response produces at most two GETs and exactly one reservation;
+never extend discovery retry to a Push reservation, Watch or ordered control.
+
 Serialize Gradle work that shares this checkout: do not overlap `dev build`
 (which cleans generated module outputs) with focused Gradle compile/unit tasks.
 That race removes classes/resources while the other compiler reads them and
@@ -532,6 +764,9 @@ the entrypoint: use the Android Python environment, PYTHONPATH pointing to
 docker-exec Python omits the entrypoint exports and cannot restore the lease.
 Verify end --scope automated reports restored and status reports active=false;
 never mistake an import failure for restored device power settings.
+Programmatic callers using a stable task ID as their scope must pass that same
+scope explicitly to both begin and end (end defaults to manual). Check the
+returned restored/borrowed state: owned_by_other_scope is not cleanup success.
 For debug broadcasts use `-f 0x10000000` for Intent.FLAG_RECEIVER_FOREGROUND:
 Android6's Am CLI rejects the newer `--receiver-foreground` option. Preserve
 the same foreground semantics without probing/replaying a runtime command.

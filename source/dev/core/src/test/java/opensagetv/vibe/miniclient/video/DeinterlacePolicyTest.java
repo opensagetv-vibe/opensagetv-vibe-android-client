@@ -57,7 +57,10 @@ public class DeinterlacePolicyTest
     @Test public void automaticPolicyAndUnknownValueFailSafe()
     {
         assertTrue(DeinterlacePolicy.clientSoftwareEnabled("auto", "off"));
-        assertEquals("auto", DeinterlacePolicy.serverFilter("auto", "on"));
+        assertEquals("on", DeinterlacePolicy.serverFilter("auto", "on"));
+        assertEquals("off", DeinterlacePolicy.serverFilter("auto", "off"));
+        assertEquals("auto", DeinterlacePolicy.serverFilter("auto", "auto"));
+        assertEquals("auto", DeinterlacePolicy.serverFilter("auto", "unexpected"));
         assertEquals("auto", DeinterlacePolicy.normalize("unexpected"));
     }
 }

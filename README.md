@@ -1,5 +1,141 @@
 # OpenSageTV Vibe Android Client
 
+Development1251 makes generated font atlases connection-local rather than
+reusing unversioned rasterizer pixels from disk. Stock glyphmap IDs cannot
+distinguish a server JVM/font change; artwork, font streams and user settings
+retain their caches. GFX-003 physical caption/graphics acceptance passes actual
+OpenGL/GDX on Non-Pro/native185 with settings preserved; see results/GFX-003.
+
+Development1231 corrects the lifetime two-switch limit in adaptive HLS custody.
+Successful exact-frame/provider commits replenish only the consecutive-failure
+budget, retaining cooldown and one pending replacement. Requires matching
+shared ADAPT-006 provider support; saved min/max stay unchanged. Non-Pro Media3
+actually reaches8000 from2000 in seven automatic steps; other affected rows
+and precise qualification are recorded in results/TRANSPORT-030/RESULT.md.
+
+Development1230 adds shared Transport settings for Buffer Profile, Startup
+Segments (responsive HLS only), and Buffer Target (30s default). Larger targets
+and saved profile choices remain selectable; startup is not the full reserve.
+Media3/legacy Exo/GSY use captured settings; native IJK/DVD retain their own
+buffering. New choices do not mutate current playback. Unified Graphics stays
+On by default, preserving explicitly saved Off. See docs/PLAYBACK_SETTINGS.md.
+
+Current audio-selection follow-up synchronizes long-press choices with stock
+SageTV's language state instead of applying an independent decoder override.
+Native Pull can learn its omitted initial selector from a real stock reply;
+IJK exposes its existing audio inventory. Optional Transcoded Push source
+choices use the negotiated Client Extension/FFmpeg menu while encoding only
+the selected track. Non-Pro/stock232 qualification passes to its recorded
+per-build scope, including final129 Copy/normal EOF; see
+artifacts/results/AUDIO-009/FIELD_FOLLOWUP.md. Pro124/175 remains unchanged.
+No stock Core replacement or normal-playback MCP dependency is required.
+
+Development1219 removes an unnecessary750ms source-classification wait from
+ordinary Pull and SMB using the stock MediaServer's existing available/total
+size reply. Unknown/old replies keep the established probe; buffering, clocks
+and seek flushing are unchanged. Non-Pro/stock232 affected Exo/GSY checks pass;
+repeated Media3 Pull starts are0.70–0.78s versus a1.56s clean baseline, with a
+1.32s first-candidate outlier retained. SMB still has file-access/preparation
+costs. No Pro or server update/publication; exact scope and other-path comparison
+are in artifacts/results/TRANSPORT-027/RESULT.md.
+
+Current unreleased development includes optional native continuous HTTP/WS TS,
+shared conservative adaptive startup/short-underrun feedback and selected-only
+audio encoding through a negotiated FFmpeg/MIM provider. Android/source-track
+IDs are kept separate from the single encoded output track. Selected-only
+audio is qualified on affected Non-Pro HLS/HTTP/WS delegates and independent
+host Web engines, including seek and in-place retention. Requested native
+transport/cache/feedback/remote-parity batch007-016 is now scoped complete on
+Non-Pro1213/f09e302d and stock232 Linux:869 Core/shared tests, actual affected
+Exo/GSY/negative/tail/seek/EOF rows and two QSV comparison rounds pass. See
+artifacts/results/TRANSPORT-009/RESULT.md for exact evidence, intrinsic buffer
+differences, rejected terminal reconnect and platform/network limits. HLS stays
+the delivery default; supported stock playback remains with old/missing plugins.
+No Pro operation, public release or physical-VPN/all-vendor claim.
+
+Development1197 adds caption-safe Linux GPU processing to continuous
+Transcoded Push, including stock-owned seek replacement, using an optional
+negotiated pipeline lease. No HLS transport, Core/stock FFmpeg change or global
+hardware override. Graphs show bitrate and compact Health; info Buffer Rate
+is signed net reserve change, negative while draining. Three affected Non-Pro
+Push rows and HLS control pass; requested Pro APK is installed. Its full settings
+checksum comparison is unqualified during overlapping activity, not a claimed
+preservation pass. See artifacts/results/TRANSPORT-005/RESULT.md for exact
+measurements, stock/fallback boundaries and deployment limits. Unreleased.
+
+Development1195 qualifies optional **Transcoded Push** in-place bitrate control
+for Linux H.264 QSV completed-file playback. This remains continuous MPEG-TS,
+not HLS: stock SageTV owns the socket/clock/seeks, while the optional provider
+uses an exact-generation control profile. Off or unavailable control retains
+fixed-rate Push. Six affected Non-Pro/stock232 rows pass, including both GSY
+delegates and disabled-provider fallback; settings/natives/power restore.
+Fresh Push seek frames606–1097ms after FLUSH, measured same-process output
+changes, captions/HDMI and51.268s reserve pass. No live/WAN/all-vendor/Pro claim
+or publication. See artifacts/results/TRANSPORT-003/RESULT.md for exact limits.
+
+Development1190 improves transcoded startup and completed-HLS forward skipping.
+Both Exo families/GSY delegates retain a buffered forward target without
+restarting its encoder; backward/far/live/unknown/raw-Teletext cases keep the
+established replacement path. Explicit Transcoded Push starts with a shorter
+reserve while retaining its50s buffer ceiling. Non-Pro/stock232 actual-frame
+HLS seeks199–275ms, Push FLUSH-to-frame587–648ms, captions/HDMI/pause pass.
+The measured eight-second HTTP wait was our retired external test proxy, not
+an HLS requirement: its modern Android fields survived old cleanup. Exact
+restoration is fixed; no reduced timeout or network-stack replacement is used.
+Settings/natives preserved, Pro untouched, no release or universal WAN claim.
+See artifacts/results/TRANSPORT-002/RESULT.md for measurements and limits.
+
+Development1184 adds an independent **Transcoded Push (Experimental)** transport.
+It requests stock Fixed/Always continuous MPEG-TS/basic Push, rather than an HLS
+playlist. Existing Push and Fixed/HLS choices/defaults are unchanged; settings
+are not migrated. It uses the shared maximum bitrate/output defaults where the
+stock protocol supports them. The server launcher chooses its encoder; owned
+MIM hardware pins and adaptive controls were unqualified at this initial stage;
+TRANSPORT-003 above supersedes only its optional QSV control boundary.
+Non-Pro/stock232 qualification confirms
+actual VAAPI/MPEG-TS continuous Push,45.169s reserve, stock-owned seeks, pause/
+resume, menus and HDMI. This is not adaptive Push or all-device certification.
+See artifacts/results/TRANSPORT-001/RESULT.md for exact scope and limitations.
+
+The same build fixes the reproduced HLS backward-Comskip marker bounce by
+holding requested/accepted pending intent separately from real frame evidence.
+Initial/seek buffer warmup no longer counts as adaptive pressure. The bitrate
+graph uses accepted target/ceiling, e.g. `Bitrate: 3750/4000kbps`, with no
+`(presented)` suffix. Scoped Non-Pro checks hold4000kbps over actual seek/recovery;
+this does not certify every historical LAN downshift or initial-startup delay.
+
+Development1182 corrects the ordinary-Push buffer-health graph: Media3/legacy
+Exo and GSY delegates report their existing load-control ceiling rather than
+an unavailable target. Free labels protocol capacity separately from
+buffered duration. The original three graph rows use short Network, Buffer and
+CPU labels, monospace rows and four-character padded values with anchored units.
+Vibe: label/value is blue and Other: orange; space-bullet-space separators,
+time s through99.9s then minutes/m and decimal KB/MB/GB Free capacity. Graphs
+fit their reserved-column text plus24dp breathing room, stable across readings.
+No playback buffering policy or server change is involved.
+DIAG-017 was qualified/installed on Pro29 with stock175;270preferences preserved,
+advancing A/V and all six captured CPU/Free column anchors verified. See TASKS.md
+and artifacts/results/DIAG-017/PADDING_RESULT.md; no broad matrix/public release.
+
+Development0.5.117 adds default-off **Automatically upload abnormal playback
+reports** in Diagnostics. Existing detected Push stalls and reported player
+errors/timeouts/fatal events produce redacted AUTO reports through the optional
+Client Extension0.1.30 receiver. A bounded durable outbox retries only to the
+original server. This is independent of periodic/manual/SMB export; it neither
+changes playback nor detects every possible fault. See docs/PLAYBACK_DIAGNOSTICS.md.
+Earlier development1172/b4436623 qualified the automatic uploads on Pro; healthy
+timeout-relaxed startup policy notices are excluded from incident reports.
+Optional paired server evidence is separate Client Extension0.1.31 work,
+requiring its own enabled setting. It is installed/enabled on stock175 and
+qualified with Pro uploads; see artifacts/results/DIAG-016/RESULT.md for scope.
+
+Development0.5.116 adds bounded automatic Push-freeze evidence (STALL-003):
+incident-time socket queues/TCP_INFO on safely supported devices, network/power
+state and thread/output progress. Capture is diagnostic-only; buffering,
+seeking and recovery behavior are unchanged. No Core changes or normal-playback
+MCP dependency. Qualified development116 is installed on Pro; optional server
+correlation uses MCP0.1.23 on stock175. See docs/PLAYBACK_DIAGNOSTICS.md for limits.
+
 Development HLS-007 aligns graph/information icons and refills confirmed
 completed HLS near80% of the existing maximum without increasing memory or
 startup/rebuffer requirements. Owned HLS recording/caption clocks now account
@@ -197,8 +333,10 @@ negotiated MIM Direct Transcode handoff/atomic-seek support (FFmpeg Plugin20),
 not Web Client or MCP. Unsupported providers retain existing playback. One
 temporary candidate is prepared ahead while old playback continues; old is
 retired only after an exact new-renderer frame. Failure retains old playback.
-Physical Android handoff qualification remains in progress; this is not yet a
-released all-device or two-way adaptation claim. Copy/Push/Pull are unchanged.
+That initial milestone did not establish physical handoff parity. Later scoped
+Non-Pro qualification is recorded in the current results/TRANSPORT-009 and
+earlier owning results; no released all-device/all-vendor claim follows.
+Copy/ordinary Push/Pull remain separate paths.
 The Tab S6 Lite/API33 qualification is complete with explicit limitations:
 its original UK IJK hardware picture and CPU175500ms CEA stress readability
 remain NOT_WORKING; native MPEG-2 DVD is safely unsupported. Selected owned

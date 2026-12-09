@@ -14,6 +14,10 @@
     <string-array name="values_playback_boolean"><item>false</item><item>true</item></string-array>
     <string-array name="entries_playback_buffer_preset"><item>Low latency</item><item>Balanced</item><item>Resilient</item></string-array>
     <string-array name="values_playback_buffer_preset"><item>low_latency</item><item>balanced</item><item>resilient</item></string-array>
+    <string-array name="entries_playback_buffer_target"><item>30 seconds (Default)</item><item>50 seconds</item><item>60 seconds</item><item>90 seconds</item><item>180 seconds</item><item>300 seconds</item><item>600 seconds</item></string-array>
+    <string-array name="values_playback_buffer_target"><item>30</item><item>50</item><item>60</item><item>90</item><item>180</item><item>300</item><item>600</item></string-array>
+    <string-array name="entries_playback_startup_segments"><item>Auto (Profile)</item><item>1 segment</item><item>2 segments</item><item>3 segments</item><item>4 segments</item><item>5 segments</item><item>6 segments</item><item>7 segments</item><item>8 segments</item><item>9 segments</item><item>10 segments</item></string-array>
+    <string-array name="values_playback_startup_segments"><item>0</item><item>1</item><item>2</item><item>3</item><item>4</item><item>5</item><item>6</item><item>7</item><item>8</item><item>9</item><item>10</item></string-array>
     <string-array name="entries_playback_ijk_filter"><item>Auto (fast HD / YADIF SD)</item><item>Fast (lower vertical detail)</item><item>YADIF (temporal; HD may be slow)</item></string-array>
     <string-array name="values_playback_ijk_filter"><item>auto</item><item>fast</item><item>yadif</item></string-array>
     <string-array name="entries_playback_gpu_filter"><item>Fast (field interpolation)</item><item>Motion-adaptive (preserve static detail)</item></string-array>

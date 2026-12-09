@@ -58,7 +58,9 @@ public final class PlaybackSettingCatalog {
     public static final Definition GSY_ENGINE=choice(PrefStore.Keys.gsy_player_engine,"GSY Engine","auto","engine",R.array.entries_gsy_player_engine,R.array.entryvalues_gsy_player_engine,Timing.RESTART,Capability.ANY,true);
     public static final Definition DECODING=choice(PrefStore.Keys.decoding_method,"Decoding Method","hardware","video",R.array.entries_list_decoding_method,R.array.entryvalues_list_decoding_method,Timing.RESTART,Capability.ANY,true);
     public static final Definition DEINTERLACE=choice(PrefStore.Keys.video_deinterlace_mode,"Player Deinterlace","auto","video",R.array.entries_video_deinterlace_mode,R.array.entryvalues_video_deinterlace_mode,Timing.RESTART,Capability.ANY,true);
-    public static final Definition BUFFER=choice(PrefStore.Keys.playback_buffer_preset,"Source Buffering","balanced","transport",R.array.entries_playback_buffer_preset,R.array.values_playback_buffer_preset,Timing.RESTART,Capability.EXO,true);
+    public static final Definition BUFFER=choice(PrefStore.Keys.playback_buffer_preset,"Buffer Profile","balanced","transport",R.array.entries_playback_buffer_preset,R.array.values_playback_buffer_preset,Timing.RESTART,Capability.EXO,true);
+    public static final Definition BUFFER_TARGET=choice(PrefStore.Keys.playback_buffer_target_seconds,"Buffer Target","30","transport",R.array.entries_playback_buffer_target,R.array.values_playback_buffer_target,Timing.NEXT,Capability.EXO,false);
+    public static final Definition STARTUP_SEGMENTS=choice(PrefStore.Keys.playback_startup_segments,"Startup Segments (HLS)","0","transport",R.array.entries_playback_startup_segments,R.array.values_playback_startup_segments,Timing.NEXT,Capability.EXO,false);
     public static final Definition MEDIA3_QUEUE=choice(PrefStore.Keys.media3_codec_mode,"Decoder Queueing Mode","sync","advanced",R.array.entries_codec_queueing_mode,R.array.entryvalues_codec_queueing_mode,Timing.RESTART,Capability.EXO,true);
     public static final Definition EXO_QUEUE=choice(PrefStore.Keys.exo2_codec_mode,"Decoder Queueing Mode","sync","advanced",R.array.entries_codec_queueing_mode,R.array.entryvalues_codec_queueing_mode,Timing.RESTART,Capability.EXO,true);
     public static final Definition IJK_FILTER=choice(PrefStore.Keys.ijk_deinterlace_filter,"Software Deinterlace Filter","auto","filters",R.array.entries_playback_ijk_filter,R.array.values_playback_ijk_filter,Timing.RESTART,Capability.IJK_FILTER,true);
@@ -77,6 +79,7 @@ public final class PlaybackSettingCatalog {
     public static final Definition SUBTITLE_SCALE=number(PrefStore.Keys.playback_subtitle_text_scale_percent,"Text Size (%)",100,"captions",75,150,Timing.IMMEDIATE,Capability.TEXT,true);
     public static final Definition SUBTITLE_STYLE=choice(PrefStore.Keys.playback_subtitle_text_style,"Subtitle Style","system","captions",R.array.entries_playback_subtitle_style,R.array.values_playback_subtitle_style,Timing.IMMEDIATE,Capability.TEXT,true);
     public static final Definition PROCESSING=choice(PrefStore.Keys.mim_direct_mode,"Processing Method","off","fixed",R.array.entries_mim_direct_mode,R.array.entryvalues_mim_direct_mode,Timing.RECONNECT,Capability.FIXED,false);
+    public static final Definition DELIVERY=choice(PrefStore.Keys.mim_direct_delivery,"Transcode Delivery","hls","fixed",R.array.entries_mim_direct_delivery,R.array.values_mim_direct_delivery,Timing.RECONNECT,Capability.FIXED,false);
     public static final Definition ADJUSTMENT=new Definition("mim_direct/adjustment_method","Automatic Bitrate Adjustment","off","fixed",R.array.entries_fixed_adjustment_method,R.array.entryvalues_fixed_adjustment_method,Kind.ADJUSTMENT,0,0,Timing.NEXT,Capability.FIXED,false);
     public static final Definition MINIMUM=new Definition(PrefStore.Keys.mim_direct_minimum_kbps,"Minimum Video Bitrate (kbps)","250","fixed",0,0,Kind.STRING,250,50000,Timing.NEXT,Capability.FIXED,false);
     public static final Definition MAXIMUM=choice(AndroidPrefStore.FIXED_ENCODING_VIDEO_BITRATE_KBPS,"Maximum Video Bitrate (kbps)","4000","fixed",R.array.entries_list_video_bitrate_preference,R.array.entryvalues_list_video_bitrate_preference,Timing.NEXT,Capability.FIXED,false);
@@ -93,12 +96,32 @@ public final class PlaybackSettingCatalog {
     public static final Definition REMUX_CONTAINER=choice(AndroidPrefStore.FIXED_REMUXING_FORMAT,"Remux Container Format","matroska","fixed",R.array.entries_list_remuxing_formats_preference,R.array.entryvalues_list_remuxing_formats_preference,Timing.NEXT,Capability.FIXED,false);
     public static final List<Definition> FIXED_OUTPUT=Collections.unmodifiableList(Arrays.asList(ENCODER,HARDWARE_ENCODER,VIDEO_CODEC,CONTAINER,REMUX,REMUX_CONTAINER,RESOLUTION,FPS,AUDIO_CODEC,AUDIO_BITRATE,CHANNELS));
     public static final List<Definition> ALL;
-    static {java.util.ArrayList<Definition> definitions=new java.util.ArrayList<>(Arrays.asList(PLAYER,GSY_ENGINE,DECODING,DEINTERLACE,BUFFER,MEDIA3_QUEUE,EXO_QUEUE,IJK_FILTER,GPU_FILTER,GPU_ORDER,GPU_RATE,REFRESH,SETTLE,DVD_REPAIR,AUDIO_OUTPUT,PASSTHROUGH_OFFSET,AUDIO_OFFSET,SUBTITLE_OFFSET,SUBTITLE_SAFE,SUBTITLE_SCALE,SUBTITLE_STYLE,PROCESSING,ADJUSTMENT,MINIMUM,MAXIMUM));definitions.addAll(FIXED_OUTPUT);ALL=Collections.unmodifiableList(definitions);}
+    static {java.util.ArrayList<Definition> definitions=new java.util.ArrayList<>(Arrays.asList(PLAYER,GSY_ENGINE,DECODING,DEINTERLACE,BUFFER,BUFFER_TARGET,STARTUP_SEGMENTS,MEDIA3_QUEUE,EXO_QUEUE,IJK_FILTER,GPU_FILTER,GPU_ORDER,GPU_RATE,REFRESH,SETTLE,DVD_REPAIR,AUDIO_OUTPUT,PASSTHROUGH_OFFSET,AUDIO_OFFSET,SUBTITLE_OFFSET,SUBTITLE_SAFE,SUBTITLE_SCALE,SUBTITLE_STYLE,PROCESSING,DELIVERY,ADJUSTMENT,MINIMUM,MAXIMUM));definitions.addAll(FIXED_OUTPUT);ALL=Collections.unmodifiableList(definitions);}
     public static String fixedUnavailable(Definition d,String mode,boolean adjusted,String remux){
         return fixedUnavailable(d,mode,adjusted,remux,"server");
     }
+    /** New transport uses stock Fixed/Always/basic Push, never the HLS owner. */
+    public static String transportUnavailable(Definition d,String transport){
+        if(!opensagetv.vibe.miniclient.StreamingModePolicy.isTranscodedPush(transport))return null;
+        if(d==PROCESSING||d==DELIVERY)return "Transcoded Push uses the stock continuous Push pipeline; saved Fixed processing retained";
+        if(d==CONTAINER||d==REMUX||d==REMUX_CONTAINER)return "Transcoded Push requires encoded MPEG-TS, not remux/copy; saved Fixed choice retained";
+        if(d==ENCODER||d==HARDWARE_ENCODER||d==VIDEO_CODEC)return "Stock launcher selects the server encoder; per-client MIM output controls require Fixed";
+        return null;
+    }
+    public static String fixedUnavailable(Definition d,String mode,boolean adjusted,String remux,String encoderPolicy,String transport){
+        if(opensagetv.vibe.miniclient.StreamingModePolicy.isTranscodedPush(transport)){
+            if(d==ADJUSTMENT)return null;
+            if(d==MINIMUM)return adjusted?null:"Enable in-place adjustment first; compatible Linux QSV/NVENC plugin required";
+            if(adjusted&&(d==ENCODER||d==HARDWARE_ENCODER||d==VIDEO_CODEC))return "In-place Push uses the server's qualified H.264 QSV/NVENC encoder; saved Fixed encoder choices retained";
+            return transportUnavailable(d,transport);
+        }
+        return fixedUnavailable(d,mode,adjusted,remux,encoderPolicy);
+    }
+    public static String[] pushAdjustmentLabels(){return new String[]{"Off","In-place Bitrate (Hardware)"};}
+    public static String[] pushAdjustmentValues(){return new String[]{"off","in_place"};}
     public static String fixedUnavailable(Definition d,String mode,boolean adjusted,String remux,String encoderPolicy){
         boolean copy="copy".equals(mode),stock="off".equals(mode),hls="hls".equals(mode);
+        if(d==DELIVERY)return hls?null:"Delivery applies to the MIM HLS Transcode processing choice; saved choice retained";
         if(d==HARDWARE_ENCODER&&"software".equals(encoderPolicy))return "Software Only does not use a hardware encoder; saved choice retained";
         if(d==ENCODER||d==HARDWARE_ENCODER||d==VIDEO_CODEC)return stock||copy?"Video encoding selection applies to MIM Transcode / HLS only":null;
         if(d==ADJUSTMENT||d==MINIMUM)return !hls?"Automatic adjustment and Minimum apply to HLS only":d==MINIMUM&&!adjusted?"Enable Automatic Bitrate Adjustment first":null;

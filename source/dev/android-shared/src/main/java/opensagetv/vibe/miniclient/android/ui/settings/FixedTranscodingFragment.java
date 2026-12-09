@@ -98,24 +98,33 @@ public class FixedTranscodingFragment extends PreferenceFragmentCompat {
     private void refreshApplicability(){
         if(!isAdded())return;
         String mode=saved.getString(PrefStore.Keys.mim_direct_mode,"off");
+        String transport=saved.getString(AndroidPrefStore.STREAMING_MODE,AndroidPrefStore.STREAMING_MODE_DEFAULT);
+        boolean continuous=opensagetv.vibe.miniclient.StreamingModePolicy.isTranscodedPush(transport);
+        if(continuous)mode="off";
         boolean stock="off".equals(mode),transcode="hls".equals(mode)||"transcode".equals(mode);
         ListPreference processing=findPreference(PrefStore.Keys.mim_direct_mode);
         processing.setSummaryProvider(preference->((ListPreference)preference).getEntry()+" · Reconnect required");
+        option(processing.getKey(),!continuous,PlaybackSettingCatalog.transportUnavailable(PlaybackSettingCatalog.PROCESSING,transport));
+        option(PlaybackSettingCatalog.DELIVERY.key,!continuous&&"hls".equals(mode),"MIM HLS Transcode processing required; saved choice retained");
         ListPreference adjustment=findPreference("mim_direct/adjustment_method");
         adjustment.setValue(AndroidPrefStore.adjustmentMethod(saved));
+        if(continuous){adjustment.setEntries(PlaybackSettingCatalog.pushAdjustmentLabels());adjustment.setEntryValues(PlaybackSettingCatalog.pushAdjustmentValues());}
+        else{adjustment.setEntries(R.array.entries_fixed_adjustment_method);adjustment.setEntryValues(R.array.entryvalues_fixed_adjustment_method);}
         for(String key:new String[]{AndroidPrefStore.FIXED_ENCODING_PREFERENCE})
             option(key,stock,"Used by Stock SageTV Pipeline; MIM manages its own packaging");
+        if(continuous)option(AndroidPrefStore.FIXED_ENCODING_PREFERENCE,false,"Transcoded Push always encodes; saved Fixed preference retained");
         java.util.List<PlaybackSettingCatalog.Definition> output=new java.util.ArrayList<>(PlaybackSettingCatalog.FIXED_OUTPUT);
         output.add(PlaybackSettingCatalog.ADJUSTMENT);output.add(PlaybackSettingCatalog.MINIMUM);output.add(PlaybackSettingCatalog.MAXIMUM);
         for(PlaybackSettingCatalog.Definition d:output){
-            String reason=PlaybackSettingCatalog.fixedUnavailable(d,mode,!"off".equals(AndroidPrefStore.adjustmentMethod(saved)),saved.getString(AndroidPrefStore.FIXED_REMUXING_PREFERENCE,"needed"),saved.getString(PlaybackSettingCatalog.ENCODER.key,"server"));
+            String reason=PlaybackSettingCatalog.fixedUnavailable(d,mode,!"off".equals(AndroidPrefStore.adjustmentMethod(saved)),saved.getString(AndroidPrefStore.FIXED_REMUXING_PREFERENCE,"needed"),saved.getString(PlaybackSettingCatalog.ENCODER.key,"server"),transport);
             option(d.key,reason==null,reason);
             Preference row=findPreference(d.key);
             if(reason==null&&row instanceof ListPreference)((ListPreference)row).setSummaryProvider(p->
                 ((ListPreference)p).getEntry()+" · Next playback"+(d==PlaybackSettingCatalog.HARDWARE_ENCODER?"; explicit choice requires compatible MIM and never changes encoder on failure":"")+(!stock&&(d==PlaybackSettingCatalog.CONTAINER||d==PlaybackSettingCatalog.REMUX_CONTAINER)?"; current MIM segment transport requires MPEG-TS":""));
         }
         if("hls".equals(mode)){adjustment.setSummaryProvider(null);adjustment.setSummary(adjustment.getEntry()+" · Next playback; buffer fill/trend; compatible provider required; resolution stays fixed");}
-        option(PrefStore.Keys.mim_direct_deinterlace,transcode,"Requires MIM Transcode; Player Deinterlace is separate");
+        if(continuous){adjustment.setSummaryProvider(null);adjustment.setSummary((adjustment.getEntry()==null?"Saved switching unavailable":adjustment.getEntry())+" · Reconnect required; Linux QSV/NVENC and server opt-in required; otherwise fixed bitrate");}
+        option(PrefStore.Keys.mim_direct_deinterlace,transcode,"Requires MIM Transcode; applies with Player Deinterlace Auto");
         boolean adaptive="hls".equals(mode)&&saved.getBoolean(PrefStore.Keys.mim_direct_adaptive_quality,false);
         if(adaptive)findPreference(PrefStore.Keys.mim_direct_minimum_kbps).setSummary(minimum()+" kbps · Next playback; adjustment only");
     }

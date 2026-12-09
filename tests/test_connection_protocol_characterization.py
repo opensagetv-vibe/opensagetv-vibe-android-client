@@ -243,6 +243,16 @@ class ConnectionProtocolCharacterizationTests(unittest.TestCase):
         self.assertIn("eventChannel.write(IMAGE_UNLOAD_REPLY_TYPE)", self.connection)
         self.assertIn("eventChannel.write(UI_REPAINT_EVENT_REPLY_TYPE)", self.connection)
 
+    def test_glyph_atlas_is_excluded_from_every_persistent_cache_boundary(self):
+        for start,end in (("public java.io.File getCachedImageFile(String resourceID, boolean verify)","public void saveCacheData"),
+                          ("public void saveCacheData", "public String getOfflineCacheList"),
+                          ("public String getOfflineCacheList", "public void cleanupOfflineCache")):
+            body=self.image_cache.split(start,1)[1].split(end,1)[0]
+            self.assertIn("OfflineImageCachePolicy.mayPersist(",body)
+        gfx=GFX_IMAGE.read_text(encoding='utf-8')
+        self.assertIn('java.io.File.createTempFile("stv", "img")',gfx)
+        self.assertIn("renderer.registerTexture(img)",gfx)
+
     def test_resume_repaint_uses_ordered_event_router(self):
         repaint = self.connection[
             self.connection.index("public void postRepaintEvent") :

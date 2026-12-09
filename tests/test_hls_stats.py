@@ -16,24 +16,36 @@ class HlsStatsTests(unittest.TestCase):
         for folder,name in [('media3','Media3'),('exoplayer2','Exo2')]:
             text=(JAVA/f'video/{folder}/{name}MimDirectHttpDataSource.java').read_text()
             self.assertIn('final opensagetv.vibe.miniclient.android.video.HttpMediaCounters counters',text)
-            self.assertIn('upstream.createDataSource(), counters',text)
+            self.assertIn('OwnedTsDataSource(upstream.createDataSource()',text)
+            self.assertIn('}), counters)',text)
             self.assertIn('counters.read(observeTransportStream, read)',text)
             self.assertIn('public long getNetworkReadBytes()',text)
     def test_graphs_show_actual_target_and_do_not_call_loading_a_stall(self):
         stats=(JAVA/'ActivePlayerStatsSnapshot.java').read_text()
-        overlay=(JAVA/'ActivePlayerProcessOverlay.java').read_text()
+        overlay=(JAVA/'ActivePlayerProcessOverlay.java').read_text(encoding='utf-8')
         self.assertIn('if (backendPlaybackState == 2)',stats)
         self.assertIn('else if (loading) value.append(" / Loading ahead")',stats)
         self.assertIn('out.positionMs = media.getMediaTimeMillis()',stats)
         self.assertIn('snapshot.bufferTargetMs',overlay)
         self.assertNotIn('snapshot.dvd ? 8_000L : 30_000L',overlay)
-        self.assertIn('Video target ',overlay)
+        self.assertIn('value.append(" • Bitrate: ")',overlay)
+        self.assertIn('else if (snapshot.requestedVideoKbps > 0)',overlay)
+        self.assertIn('value.append(" • Bitrate: Set ")',overlay)
+        self.assertIn('PlaybackStatsColumns.durationPair(snapshot.bufferedAheadMs,targetMs)',overlay)
+        self.assertNotIn('value.append(" • Free: ")',overlay)
+        self.assertIn('"Buffer Rate: "',stats)
+        self.assertIn('out.requestedVideoKbps=client.properties().getFixedEncodingVideoBitrateKBPS()',stats)
         self.assertIn('if(graphsOnly)details.setVisibility(View.GONE)',overlay)
-        self.assertIn('dp(graphsOnly ? 360 : 900)',overlay)
-    def test_seek_only_holds_previously_confirmed_clock(self):
+        self.assertIn('android.text.Layout.getDesiredWidth',overlay)
+        self.assertIn('root.getPaddingRight() + dp(24)',overlay)
+    def test_seek_holds_authoritative_pending_marker_not_stale_clock(self):
         base=(JAVA/'video/BaseMediaPlayerImpl.java').read_text()
-        self.assertIn('holdConfirmedPosition(hasStableMediaTime ? lastMediaTime : -1L)',base)
-        self.assertNotIn('holdConfirmedPosition(timeInMS)',base)
+        self.assertIn('holdRequestedPosition(timeInMS)',base)
+        self.assertIn('acceptedPosition(mimDirectController().adjustPosition(this,0L))',base)
+        self.assertNotIn('holdConfirmedPosition(hasStableMediaTime',base)
+        self.assertIn('";presented=false"',base)
+        self.assertIn('mimQualityBuffering.presented(SystemClock.elapsedRealtime())',base)
+        self.assertIn('!mimQualityBuffering.adaptationReady(SystemClock.elapsedRealtime())',base)
         self.assertLess(base.index('if (heldDirectPosition >= 0L)'),base.index('if (loadTransitionToken != null)',base.index('public long getMediaTimeMillis')))
     def test_seek_suspends_old_output_before_background_request(self):
         base=(JAVA/'video/BaseMediaPlayerImpl.java').read_text()
@@ -78,18 +90,18 @@ class HlsStatsTests(unittest.TestCase):
         choices=(JAVA/'ActivePlayerAdjustmentsDialog.java').read_text(encoding='utf-8')
         self.assertNotIn('Graphs only',overlay)
         self.assertNotIn('graphs only',choices)
-        self.assertIn('current.mediaBytes - priorMediaBytes',overlay)
-        self.assertIn('current.capturedMs - priorCapturedMs',overlay)
+        self.assertIn('networkRate.sample(current.bufferEpoch, current.capturedMs,',overlay)
+        self.assertIn('current.mediaBytes >= 0 ? recent : current.reportedActivityKbps',overlay)
     def test_both_delegates_apply_refill_only_to_negotiated_hls(self):
         for folder,name in [('media3','Media3'),('exoplayer2','Exo2')]:
             text=(JAVA/f'video/{folder}/{name}MediaPlayerImpl.java').read_text()
             call=text.split('HlsPlaybackPolicy.refillBufferMs(',1)[1].split('.setPrioritizeTimeOverSizeThresholds',1)[0]
             self.assertIn('runtimeConfig.getPullMinBufferMs()',call)
-            self.assertIn('runtimeConfig.getPullMaxBufferMs()',call)
+            self.assertIn('bufferTargetMs',call)
             self.assertIn('ownsCompletedResponsiveHls(this)',call)
     def test_refill_requires_completed_source_and_exact_owner(self):
         text=(JAVA/'video/MimDirectSessionClient.java').read_text()
-        accepted=text.split('completedResponsiveHlsActive = HlsPlaybackPolicy.confirmedCompleted(',1)[1].split(';',1)[0]
+        accepted=text.split('completedResponsiveHlsActive = "hls".equals(delivery)&&HlsPlaybackPolicy.confirmedCompleted(',1)[1].split(';',1)[0]
         self.assertIn('responsive, longValue(response.body,"startupBurstSeconds",0)',accepted)
         self.assertNotIn('!active',accepted) # Fixed timeshifted hint is not writer proof
         body=text.split('public boolean ownsCompletedResponsiveHls(',1)[1].split('public ',1)[0]

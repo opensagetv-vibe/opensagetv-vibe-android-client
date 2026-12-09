@@ -19,6 +19,27 @@ import static org.junit.Assert.*;
 
 /** Exact legacy reader boundary: the first PCE can precede presentation zero. */
 public class LegacyAacPcePrerollTest {
+    @Test public void progressiveWrapperReusesActualPceAndForwardsLifecycle() throws Exception {
+        ExtractorOutput[] input={null};int[] calls=new int[4];
+        com.google.android.exoplayer2.extractor.Extractor source=new com.google.android.exoplayer2.extractor.Extractor(){
+            public boolean sniff(com.google.android.exoplayer2.extractor.ExtractorInput in){calls[0]++;return true;}
+            public void init(ExtractorOutput out){input[0]=out;}
+            public int read(com.google.android.exoplayer2.extractor.ExtractorInput in,com.google.android.exoplayer2.extractor.PositionHolder holder){calls[1]++;holder.position=17;return -1;}
+            public void seek(long position,long time){assertEquals(17,position);assertEquals(123,time);calls[2]++;}
+            public void release(){calls[3]++;}
+        };
+        com.google.android.exoplayer2.extractor.ExtractorsFactory factory=AacPceHlsExtractorFactory.progressive(
+            ()->new com.google.android.exoplayer2.extractor.Extractor[]{source},new AacProgramConfig.Store());
+        assertEquals(1,factory.createExtractors().length);
+        com.google.android.exoplayer2.extractor.Extractor wrapped=factory.createExtractors(null,java.util.Collections.emptyMap())[0];
+        assertTrue(wrapped.sniff(null));Capture target=new Capture();wrapped.init(target);
+        feed(input[0]);assertEquals(6,target.format.channelCount);
+        assertTrue(target.formatsAtMetadata.get(0).initializationData.get(0).length>2);
+        assertArrayEquals(pce(),target.payloads.get(0));assertEquals(Long.valueOf(-21333),target.times.get(0));
+        com.google.android.exoplayer2.extractor.PositionHolder seek=new com.google.android.exoplayer2.extractor.PositionHolder();
+        assertEquals(-1,wrapped.read(null,seek));assertEquals(17,seek.position);wrapped.seek(17,123);wrapped.release();
+        assertArrayEquals(new int[]{1,1,1,1},calls);
+    }
     @Test public void completeFormatIsAvailableBeforePrerollCanBeDiscarded() throws Exception {
         Capture capture=new Capture();
         AacProgramConfig.Store store=new AacProgramConfig.Store();

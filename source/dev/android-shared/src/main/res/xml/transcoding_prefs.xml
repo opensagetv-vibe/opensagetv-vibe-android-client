@@ -8,6 +8,7 @@
             android:key="mim_direct/mode"
             android:summary="Optional FFmpeg/MIM-owned stream, including HLS Transcode. Off or unavailable support preserves ordinary SageTV Fixed playback. No Web Client plugin is required."
             android:title="Processing Method"/>
+<ListPreference android:key="mim_direct/delivery" android:defaultValue="hls" android:title="Transcode Delivery" android:entries="@array/entries_mim_direct_delivery" android:entryValues="@array/values_mim_direct_delivery"/>
 <ListPreference android:key="mim_direct/adjustment_method" android:persistent="false" android:defaultValue="off" android:title="Automatic Bitrate Adjustment" android:entries="@array/entries_fixed_adjustment_method" android:entryValues="@array/entryvalues_fixed_adjustment_method" android:summary="Shared MIM uses buffer fill and trend between Minimum and Maximum. Resolution stays fixed. Requires a compatible provider; ordinary Fixed remains available."/>
 <ListPreference android:key="mim_direct/encoder_policy" android:defaultValue="server" android:title="Video Encoder" android:entries="@array/entries_transcode_encoder" android:entryValues="@array/values_transcode_encoder"/>
 <ListPreference android:key="mim_direct/hardware_backend" android:defaultValue="auto" android:title="Hardware Encoder" android:entries="@array/entries_hardware_encoder" android:entryValues="@array/values_hardware_encoder"/>

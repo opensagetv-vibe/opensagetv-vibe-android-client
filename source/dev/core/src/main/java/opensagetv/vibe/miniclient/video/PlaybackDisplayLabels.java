@@ -9,6 +9,8 @@ public final class PlaybackDisplayLabels
     {
         if (owned) return "Direct";
         if (!push) return "Pull";
+        if (opensagetv.vibe.miniclient.StreamingModePolicy.isTranscodedPush(configured))
+            return "Transcoded Push";
         return "fixed".equalsIgnoreCase(configured) ? "Fixed" : "Push";
     }
     public static String decoderKind(String kind)

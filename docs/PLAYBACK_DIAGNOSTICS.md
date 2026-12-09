@@ -1,5 +1,346 @@
 # Android playback diagnostic standard
 
+External MCP native Push seek verification can use a fresh actually rendered
+first frame tied to exactly one new FLUSH, committed timestamp-anchor event
+and epoch payload. This applies only to selected Push (`dynamic`), detailed
+Push statistics and an unchanged connection, never basic Fixed, Transcoded
+Push, DVD, HLS, source changes or stale/unknown evidence. The actual observed
+anchor plus the frame's local position identifies the presented point; the
+requested target is not an input to that witness. Existing2s tolerance and
+independent subsequent A/V health remain. This is test-tooling only: it does
+not modify playback clocks, retry Seek or require a new APK/server feature.
+
+TRANSPORT-035: an HLS seek can start ahead even when the provider correctly
+publishes segment0 at the requested source position. Compare burned-in source
+time, actual decoder time, provider segment0 and the bounded
+`direct_source_initial_position` event; API200/zero setup alone is not proof.
+Upstream [MaskingMediaSource](https://github.com/androidx/media/blob/1.11.0/libraries/exoplayer/src/main/java/androidx/media3/exoplayer/source/MaskingMediaSource.java)
+documents substitution of a placeholder zero with a new live default. Only
+owned-HLS zero initialization uses the1ms disambiguator. Do not add a guessed
+recording offset, replay Seek, shift timestamps or change an actual positive
+quality join to mask this. HTTP/WS and ordinary live defaults are unchanged.
+
+TRANSPORT-032 GPU field startup: retain `videoGpuFailureWitness`, including
+input/output counts, oldest-field lateness and source/metadata cadence. A first
+rendered field does not end decoder/GL startup. Candidate1232 uses the existing
+two-second epoch deadline to discard expired original fields even after a few
+initial outputs; the deadline is never renewed by a discard. It does not shift
+timestamps or synthesize fields. Candidate1241 separately tests <=1.5s total
+expired-field lateness per fixed10s window after measured >=90% field cadence
+and1.5s worth of real outputs. It does not renew the window on each discard.
+The first unpublished window uses outputs-1 intervals since the first actual
+swap, not pre-first-output queue age; subsequent omissions/stalls still count.
+Never infer healthy cadence from nominal track FPS. Only expired fields are dropped, with a separate
+`lateFieldsDiscarded` counter; the sustained budget is never reset by recovery.
+Unknown/slow/exhausted-budget/long stalls retain fallback. This is not yet a physical
+acceptance claim; see TRANSPORT-032 evidence.
+Verify startup AND post-seek/resume HDMI with original field IDs. Encoded60fps,
+GPU submission counts or a30fps capture alone do not prove full field retention.
+Use `scripts/analyze_field_id_capture.py` only with the explicit commissioned
+fixed fixture/TV rectangle and an independently owned HDMI receipt. It does
+not auto-crop/rescale/interpolate. Pair it with a native60Hz control; Frame mode
+intentionally selects one parity, Field needs distinct consecutive original
+fields before and after seek/pause. Retain malformed/frozen results honestly.
+The explicit `720-pal` preset is narrower than the NTSC preset. PAL BFF fixture
+pairs are[1,0],[3,2], so chronological bottom-first IDs are even; do not reuse
+the TFF fixture's bottom/odd expectation on BFF.
+
+## Stock Pull growth metadata (TRANSPORT-027)
+
+Stock MediaServer `SIZE` supplies available bytes and a total: equal nonnegative
+values identify a completed file; a larger total preserves the growing source.
+Use only an immutable matching pair from the current OPEN/refresh, never a
+cross-source cache or a new main-thread query. The client formerly discarded
+the total and waited750ms even for completed files. `legacy_growth_declared`
+now records an unambiguous pair with probeMs=0. Unknown, malformed, old single-
+number or mismatched pairs retain `legacy_growth_classified` and the750ms
+probe. Explicit OPENURL metadata still wins. No buffer/seek/clock change or
+server plugin is required. See upstream [MediaServer.sizeFile](https://github.com/google/sagetv/blob/master/java/sage/MediaServer.java).
+
+SMB consumes its existing shadow connection's pair only if it matches the
+independently opened SMB length. SMB length alone is not completion proof;
+release clears the declaration and fallback uses its own MediaServer metadata.
+There are no extra shadow probes, new byte caches or changed decoder flushing.
+
+`mcp_other_path_latency_test.py` uses exact Non-Pro/stock232 identity, current
+trace-clock fences and actual new frame callbacks for native/optional paths.
+Request bracket/verifier wall is not frame latency. Clear only the canonical
+fixture bookmark after the previous connection has retired, immediately before
+Watch; an earlier clear can be overwritten by the previous Stop's bookmark.
+Copy without remux deliberately uses original SageTV Pull, not an optional-
+provider failure. Preserve disconnected foreign UI state; zero connected clients
+is not server-idle/restart proof. A rejected caption reservation is a real
+failed seek, never a successful old-stream recovery or an inferred codec fault.
+
+## Exact initial-startup fence (TRANSPORT-024)
+
+Take `playback_trace_status.traceCapturedMonotonicMs` immediately before the
+one public Watch. This uses the trace's `System.nanoTime` clock even when no
+player exists. A health snapshot uses elapsedRealtime and can be zero without
+a player: neither is an interchangeable startup fence. The snapshot-to-OPENURL
+delta is an upper request bracket, not an exact server invocation timestamp.
+
+`push_startup_phases` sorts bounded asynchronous events and binds ownership at
+new payload/render callbacks, not an OPENURL's possibly absent/old player.
+Allow one initial stock FLUSH before payload; refuse subsequent seek/FLUSH,
+supersession, duplicate payloads and cross-owner/unrendered frames. Report
+OPENURL-to-payload, payload-to-picture, creation/load and decoder-init intervals.
+`audio_position_advancing` is the owned SDK callback arrival on this same trace
+clock, not measured loudspeaker sound. Do not subtract its SDK wall-clock
+argument or another machine's timestamps. These hooks add no periodic polling,
+playback waits or release-build instrumentation. Sustained health-verifier wall
+time is a separate witness and must not be labeled first-picture startup.
+
+## Transcoded Push phase analysis (TRANSPORT-017)
+
+`scripts/summarize_seek_phases.py <latency-receipt> --output <active-report>`
+uses identity-fenced device callbacks to separate FLUSH-to-first-payload,
+source-preparation and first-payload-to-frame. Reject duplicate/superseded
+payloads, absent ownership and cross-generation frames. Missing preparation is
+unknown, not zero. No new video-decoder initialization event means none was
+observed in that interval; do not claim a hardware API reuse guarantee from it.
+RPC/verifier wall time includes discovery and stable-clock observation and is
+not the seek latency. Keep slow outliers and explicit terminal-file boundaries.
+
+Optional MIM logs additionally provide bounded per-job `startup-phase` records:
+caption-reservation wait, argument rewrite, and observed input/output stderr
+headers. Header observation is NOT first encoded byte/frame. MIM elapsed clocks
+are local to that producer; do not subtract them from Android's monotonic clock.
+There is no stdout proxy, packet polling, buffer reduction or extra encoder.
+
+## Transcoded startup and seek phases (TRANSPORT-002)
+
+Action-only debug events distinguish `transcode_open_provider_begin/return`,
+`direct_seek_provider_begin/return`, `direct_seek_backend_begin/return`, actual
+first video frame and `video_decoder_initialized` with initialization duration.
+They add no polling timer and contain no URL/token. A diagnostic verifier also
+does discovery, round trips and stable-output checks; its total/recoveryMs must
+not be reported as exact user-visible recovery. Cross-device wall clocks have
+unknown skew; within-device monotonic phase deltas are the preferred evidence.
+`direct_http_startup` observes only the first eight real media requests per
+factory/source, separating headers/open, first byte and total time. Its closed
+playlist/segment vocabulary contains no path; UI snapshots are posted, never
+waited on by the HTTP loader. It does not change timeouts or retry traffic.
+
+An approximately8000ms open is a timeout clue, not proof of HLS segment latency.
+TRANSPORT-002 found the Non-Pro attempting TCP connects to a retired external
+test proxy at PC66:31911 while all eight server HTTP workers were idle. The
+deprecated `http_proxy` key was absent, but `global_http_proxy_host/port` still
+selected that route. Clearing the exact owned stale proxy on the same1188 APK
+removed the wait: three initial first-frame deltas3165/3295/3432ms from provider
+begin, with first playlist opens21/21/42ms. This corrects the test environment,
+not an encoder/decoder defect or all-device latency guarantee. The JSON-only
+Connection-close experiment did not fix it and was removed; normal media and
+control keep-alive remain. Keep timeouts unchanged rather than masking it.
+
+`direct_hls_buffered_forward_seek` means the confirmed completed responsive HLS
+source retained its producer, epoch, backend and future caption packets. The
+target must be forward and at least250ms inside the actual buffered edge, mapped
+using the real playlist-window offset. Requested marker is still pending intent,
+not a frame witness. A current first-frame callback ends the hold and restarts
+adaptive warmup. Backward/out-of-buffer/live/unknown and quality-in-progress
+retain the provider replacement path. Discovered raw Teletext also retains
+replacement: its independent framing/cue queue is not replayed by Exo's buffer.
+No cache-seek claim applies to basic Push.
+
+Explicit Transcoded Push uses250ms start/1000ms rebuffer reserves in the supported
+Exo families while retaining their ordinary50s buffer ceiling/refill behavior.
+Other Push/Pull/DVD modes remain unchanged. Lower reserve is not a guarantee
+against producer, network or cold-codec delay; do not manufacture a zero clock.
+
+## Buffer-health graph target (DIAG-017)
+
+TRANSPORT-005 development1197 removes the graph's Free receive-capacity field.
+Health uses one shared unit, e.g. `Health: 49.9/50.0s`. Graph-only mode shows
+the accepted bitrate/ceiling when negotiated; otherwise explicit Transcoded
+Push says `Bitrate: Set 4000kbps`, not a measured encoder rate. Information
+adds signed **Buffer Rate**: reserve gained/lost per wall second (`+0.5x`,
+`0.0x`, `-1.0x`). Thus draining is negative, not zero. It is neither incoming
+network throughput nor FFmpeg speed. Existing visible-only samples own this
+calculation; seek/FLUSH, owner changes and invalid clocks reset it to unknown.
+No playback/background poll or buffering-policy change is introduced. Older
+Free-field descriptions below document the superseded DIAG-017 build.
+
+Development1184's owned-transcode label is **Bitrate: active/ceiling**, e.g.
+`Bitrate: 3750/4000kbps`. Values are the accepted encoder target and session
+ceiling, not measured wire throughput; omit `(presented)` from this graph.
+Shared four-character fields/common-unit scaling retain fixed-column padding.
+Transcoded Push reports its actual Push/basic Fixed state; it does not invent
+an owned MIM bitrate/controller merely because a maximum preference is saved.
+
+For an owned HLS seek, STV wire media time temporarily holds server-requested,
+then provider-accepted/clamped pending intent. That is NOT a presented frame.
+Compare raw backend/frame evidence and `direct_seek_first_frame_complete`;
+old/duplicate frames cannot complete another generation. Rejection cancels the
+pending marker and retains the old source. Ordinary basic Fixed still uses
+Core's private file epoch; never add this pending HLS intent to its decoder.
+Adaptive reports exclude ten seconds after a new initial/seek/quality frame,
+so expected warmup is not a network-pressure signal. Existing callback-only
+observation, real starvation afterward and per-load handoff limits remain.
+
+Ordinary Push in Media3/legacy Exo (including GSY delegates) uses its library's
+existing DefaultLoadControl maximum as the graph ceiling. Pull/responsive HLS
+keeps the configured maximum and Media3 native DVD keeps its DVD-specific
+maximum. This is reporting only; it does not increase the buffer or change
+startup, refill, byte thresholds or transport. Previously a valid50-second
+Push reserve could display an empty bar because the target getter returned-1.
+The separate Free byte label is unused receive-buffer capacity, not queued media
+or another measure of buffered duration. Omit missing target text rather than
+displaying "target unavailable". Video bitrate target is shown only for the
+owned transcoding session, never native Push/Pull/Copy. The same buffer-target
+query covers Push, Pull, ordinary Fixed, owned HLS/Direct and SMB delegates.
+Unsupported targets remain unknown internally;
+never substitute the saved Pull maximum for ordinary Push.
+Graphs fit the longest visible fixed-column row plus a modest24dp margin
+(minimum240dp); information remains900dp, both capped at65% of screen width.
+Fixed-width numeric/unit slots prevent width changes with readings; adding
+longer semantic fields can expand the graph panel when needed.
+All title/label/detail text is start-aligned. Actual viewport changes may
+resize the panel; changing a bitrate/percentage cannot.
+Keep the original three single-line graph rows (Network, Buffer and CPU),
+their inline separators and CPU colour breakdown. Headings use a dash.
+Vibe: and its value are blue; Other: and its value are orange. Keep the CPU
+heading, separators and Total neutral; colour must not change typeface/padding.
+Network metrics are labelled Active: and Peak:, buffered time Health:.
+Show current / ceiling times, omitting only the redundant Target: label.
+Separate metrics with bullets, not vertical bars. Do not add rows.
+Use space-bullet-space separators and one delimiter space after each colon,
+followed by a right-aligned four-character numeric field. Leading digit padding
+is intentional: `: 99.9%` and `:  9.9%`. Never insert space between number/unit.
+Unit slots are fixed:4characters for rates,2for bytes,1for percentages/time.
+All graph-row text uses a fixed-width monospace font. Both units and following
+labels stay anchored across digits/unit changes. Free capacity starts in decimal
+KB (1,000bytes) and scales to MB/GB as needed, never binary KiB relabelled KB.
+Unknowns reserve their full slots with an em dash and no invented unit.
+Buffer time uses one decimal, s through99.9s then m for minutes; larger times
+can rescale to h rather than widening. CPU100.0% becomes truthful100% so the
+percent column stays put, not clamped99.9%. Larger rates/bytes rescale similarly.
+This implements the user's clarified padding requirement, superseding1180's
+unpadded fields. The original three-row layout is retained.
+
+## Automatic incident uploads (DIAG-015, development117)
+
+In main Settings > Diagnostics enable **Automatically upload abnormal playback
+reports**. This is a separate default-off opt-in, with its own status, from
+**Send diagnostic logs to server** (periodic/session checkpoints), SMB and the
+client web server. Updates preserve the prior settings; missing new preferences
+default off. Client Extension0.1.30+ must have **Receive Client Diagnostic Reports**
+enabled on the connected server. No MCP or running PC is needed for uploads.
+
+Client ZIPs contain client evidence and any available MIM status. The0.1.30
+receiver does not automatically collect server conditions. Development
+Extension0.1.31 adds optional **Attach Server Evidence to Automatic Reports**:
+a separate paired -server.zip, same base timestamp/incident ID/parent SHA, with
+bounded redacted server-log tails, JVM threads, CPU/memory/disk and public
+activity. It runs independently after client storage and never makes receipt
+success depend on server capture. See Extension docs/DIAGNOSTIC_SERVER.md for
+limits and qualification. Physical175/Pro installation/enablement is qualified
+in artifacts/results/DIAG-016/RESULT.md; other servers still require their own
+enabled setting, not implied by the presence of Android's upload switch.
+
+Paired metadata separates client-bundle createdUtc from actual serverCaptureUtc.
+Queued uploads cannot reconstruct historical CPU/threads; clock skew is unknown.
+Incident-time server TCP/source-growth correlation can still use the separate
+optional PC observer below. No claim of guaranteed complete crash/fault evidence.
+
+Existing completed Push-stall captures and reported player error/timeout/fatal
+events request a bounded redacted report. Healthy frames, normal stop/pause,
+ordinary startup and periodic callbacks do not create incident-only reports.
+The existing healthy Push/growing-Pull timeout-relaxed startup policy notices
+are excluded explicitly; a message containing "timeout" need not be a failure.
+This is not new detection of every silent video/audio fault or a freeze fix.
+Save useful file logging separately; the incident records are included even
+when file logging is off. Group repeated callbacks within30s to avoid flooding.
+
+An app-private durable outbox retains8reports/32MiB; oldest owned queued reports
+expire at that bound. Queue writes/upload work use the existing I/O executor,
+never a playback wait. Reattempt pending reports on foreground housekeeping
+(at most once/minute) and when the opt-in is enabled. Preserve the original
+server and upload port: do not send a previous server's evidence after a switch.
+Disable stops new incident capture/transfer and retains pending copies; local
+stall capture has its separate switch. Retry after reconnect/restart while the
+app is running; force-stop/power loss cannot guarantee a final pre-crash capture.
+
+The server advertises automaticIncidents before accepting typed incident
+metadata. Old/absent/off services leave reports pending instead of silently
+uploading a misleading generic name. Accepted files are named, for example,
+`AUTO-push-stall-20261127-163000Z-<diagnostic-id>-<incident-id>.zip` under
+SageTV's `vibe-client-logs`. UTC in the filename is server receipt time; actual
+incident/capture time remains inside the report. AUTO-test identifies a DEBUG
+commissioning request, not a real player failure. The server assigns paths;
+client headers accept only closed reason/ID fields, never a filename/path.
+Lost-receipt retries of the same retained incident return the existing filename
+and require identical bytes. Server retention remains64reports/256MiB, not an
+indefinite archive. Receipt confirmation removes only the outbox copy; ordinary
+local diagnostic retention and existing manual/SMB options are unchanged.
+
+Bundle entries are bounded after redaction/UTF-8 encoding, since replacing
+addresses with redaction labels can expand a512KiB source tail. Truncate only
+at valid UTF-8 boundaries and calculate checksums over those final bytes; do
+not increase the receiver's512KiB per-entry safety limit to hide that defect.
+
+`scripts/commission_automatic_incident_upload.py --enable-on-pro --output
+<unique-active-DIAG-015-file>` uses the real MCP client tools to qualify opt-out,
+AUTO-test upload, receiver-unavailable retention and reenable/retry while A/V
+advances. It induces no player fault and restores receiver/periodic settings.
+It leaves the requested Pro incident option on, never restarts SageTV, and
+requires the exact commissioned Pro/stock175 identities.
+
+## Automatic Push-freeze evidence (STALL-003, development116)
+
+The existing automatic Push-stall setting now records schema3. There is no
+new healthy-playback timer. Once previously playing ordinary Push buffers,
+capture at onset,1.5/4/8/16s and once on recovery, with a maximum of six
+off-main environment probes within the existing30s/140sample/fourfile budget.
+Missed timer intervals do not produce catch-up bursts. The existing local
+buffer/media-stage samples add scheduler gaps and shared renderer progress.
+
+On API29+ a public ParcelFileDescriptor duplicate of the exact owned socket
+allows read-only TCP_INFO, receive/send queues and buffer-option inspection.
+Never read/write the descriptor, change options, or close the original socket.
+Pre29's borrowed-descriptor behavior is deliberately unsupported; native/kernel
+failures and absent tail fields are reported, never inferred as zero loss.
+Every probe is tied to its connection/socket generation. TCP counters are for
+the client's side: they cannot directly measure server-side retransmissions.
+Compare incident-time deltas rather than attributing lifetime totals to a freeze.
+
+Network capability/signal, app-wide traffic, power state, bounded main/media
+stacks and memory counters help separate a scheduling stall from delivery loss.
+App-wide counters are not media-only throughput; power/interactive state does
+not prove ownership of Media3's private wake locks. No addresses, SSID/BSSID/MAC,
+payloads, media paths or credentials are added to the incident. Existing ZIP,
+SMB, server upload and Web diagnostic exports include it automatically.
+
+The debug-only `dev_push_stall_evidence` MCP tool runs one off-main read-only
+probe without manufacturing a stall. Optional PC script
+`scripts/mcp_push_stall_watch.py --output <unique-active-task-file> --seconds 120`
+reuses the existing stock MCP `diagnostics.threads` action on a detected stall.
+One read-only capabilities preflight labels old/absent plugins explicitly;
+it does not repeatedly call an unsupported action. At most four server thread
+requests, at least3s apart, follow a previously ready Push stream's empty-buffer
+rebuffer. The server snapshot is limited to128threads/24frames; truncation can
+omit the current producer, so verify actual Pusher/PusherReply presence.
+Its optional commissioned `--ssh --source-path /var/media/tv/<exact-current.ts>`
+adds synchronized server TCP/source-length observations. Run in the SDK
+container with the commissioned device/server aliases and persistent keys.
+Optional SSH needs `scripts/requirements-stall-observer.txt` in an isolated
+test virtual environment and an existing verified `--known-hosts` file. Do not
+install it into the persistent SDK Python or auto-enroll an SSH host key.
+It never sends Play/Pause/Seek/Watch, changes settings or restarts a server.
+This external observer is finite/optional; ordinary playback and local incident
+capture have no MCP/Extension/SSH dependency. Replaced source paths must be
+updated explicitly; a fixed-path growth witness does not follow another show.
+Development116 and manager MCP0.1.23 are qualified on Pro/stock175 in
+artifacts/results/STALL-003/RESULT.md. The optional PC observer is not left
+running automatically. Automatic local reports still record the next incident
+without it; server-side incident correlation requires starting that observer.
+
+Reference: Android's public ParcelFileDescriptor.fromSocket documents its
+[API29 duplication boundary](https://developer.android.com/reference/android/os/ParcelFileDescriptor#fromSocket(java.net.Socket));
+[Linux TCP_INFO](https://man7.org/linux/man-pages/man7/tcp.7.html) is not a
+portable Java or a remote-server acknowledgement API. These are diagnostic
+observations, not a guarantee of root-cause attribution or a stall fix.
+
 DIAG-014: Server video encoding and Server decoding describe only the exact
 owned MIM producer, not the Android decoder or selected preference. Effective
 Transcoding Output uses observed stream metadata; absent declared bitrate is
@@ -1712,6 +2053,27 @@ the proven Transcode output. The client therefore reports
 combination. Media3, legacy Exo, and the GSY Media3/legacy-Exo delegates are
 physically proven in both Direct modes on the non-Pro reference device. Do not
 classify the IJK fallback as a server or device-profile failure.
+
+## Source audio versus copied HLS decoder tracks
+
+Stock STV audio commands name source tracks, not necessarily decoder groups.
+Native Push identifiers257/258 map to source ordinals0/1; native Pull keeps its
+ordinal contract. An owned encoded output has one decoder track even when the
+source has two languages. Queue its negotiated source selection for Core's one
+subsequent Seek; do not issue a duplicate client Seek or select decoder group1.
+
+Copy/remux can also expose only one audio group through the HLS extractor even
+when FFmpeg maps both original AC-3 tracks. Retaining decoder selection alone
+was insufficient in the reproduced Non-Pro case. When the existing provider
+advertises audioSelectionRevision1 and output settings, request that source
+inventory for Copy too: replacing the selected remux uses `-c:v copy -c:a copy`,
+not an extra audio/video encode. Without that optional revision, Copy retains
+decoder selection where its inventory permits it; never manufacture a missing
+group or claim that a stock menu acknowledgement proves audible selection.
+IJK's unavailable decoder inventory requires physical tone/output evidence.
+
+Encoded IJK Direct/HLS remains independently unsupported by its existing guard;
+successful IJK Copy audio is not permission to enable that disabled route.
 
 ## Timeline fields
 

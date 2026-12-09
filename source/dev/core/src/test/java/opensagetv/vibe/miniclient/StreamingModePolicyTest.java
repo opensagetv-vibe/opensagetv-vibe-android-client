@@ -31,6 +31,25 @@ public class StreamingModePolicyTest
         assertFalse(StreamingModePolicy.isForcedPull(null));
     }
 
+    @Test public void transcodedPushIsAnIndependentFixedAndForcedPushSelection()
+    {
+        assertTrue(StreamingModePolicy.isTranscodedPush("transcoded_push"));
+        assertTrue(StreamingModePolicy.isFixed("TRANSCODED_PUSH"));
+        assertTrue(StreamingModePolicy.isForcedPush("transcoded_push"));
+        assertFalse(StreamingModePolicy.isForcedPull("transcoded_push"));
+        assertTrue(StreamingModePolicy.isFixed("fixed"));
+        assertFalse(StreamingModePolicy.isTranscodedPush("fixed"));
+        assertFalse(StreamingModePolicy.isFixed("dynamic"));
+        assertFalse(StreamingModePolicy.isFixed(null));
+        assertEqualsOffForEveryOwnedMode();
+    }
+
+    private void assertEqualsOffForEveryOwnedMode()
+    {
+        for(String mode:new String[]{"hls","transcode","copy","off"})
+            org.junit.Assert.assertEquals("",MimDirectTransportPolicy.activeMode("transcoded_push",mode,true));
+    }
+
     @Test
     public void explicitPushAndPullRemainMutuallyExclusiveForEveryPersistedMode()
     {
@@ -39,7 +58,7 @@ public class StreamingModePolicyTest
         // not silently migrated to Push; MIM's outer capability override stays
         // independently covered by the negotiation source contract.
         for (String mode : new String[] { "dynamic", "push", "pull", "smb_direct",
-                "smb_auto", "fixed", "auto", "", null })
+                "smb_auto", "fixed", "transcoded_push", "auto", "", null })
         {
             assertFalse(StreamingModePolicy.isForcedPush(mode)
                     && StreamingModePolicy.isForcedPull(mode));

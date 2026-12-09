@@ -1,11 +1,94 @@
 # Shared startup and playback settings
 
+TRANSPORT-032 candidate1232: with Player Deinterlace Auto, the separate Fixed
+Server Deinterlace Auto/On/Off value is honored. Explicit Player, Player GPU
+or Off still suppress server field filtering to preserve the existing
+processing-location priority. Transcoded Push does not expose that separate
+server selector; its existing automatic server pipeline is unchanged. These
+choices cannot force a vendor MediaCodec decoder's internal deinterlacer off.
+Physical qualification of the candidate is recorded separately in TASKS.md.
+
+SETTINGS-006 shares Buffer Profile, Startup Segments (HLS) and Buffer Target
+between startup Transport Settings and the long-press transport panel. New
+target defaults30s, with30/50/60/90/180/300/600 choices; startup defaults Auto.
+Profiles retain their existing key/values (Balanced, Low latency, Resilient).
+An explicit1–10 startup count applies only to negotiated responsive1s HLS;
+Auto retains short startup, with three-segment reserve for Resilient. It never
+waits for the full steady target. Saved target/count apply on next playback,
+not by mutating the current decoder. Source Buffering is now titled Buffer
+Profile without migrating its saved value. Media3/legacy Exo and GSY delegates
+honor the target on ordinary Push/Pull/SMB/Fixed/continuous/HLS. DVD retains
+its interactive policy, native IJK is unavailable, and source/provider/byte or
+device-memory limits can prevent a full reserve; large choices use more RAM.
+Existing Unified Graphics On default remains; explicit saved Off survives.
+MIM's existing completed-source startup-ahead negotiation remains capped20s:
+the target does not assert that the server has published that much playable data.
+
 Startup settings retain the six light-blue collapsible headings. The added
 long-press gear opens a playback hub with Playback Settings, Transport Settings,
 Diagnostics and Recovery. Video, Audio, Captions and diagnostics icons remain
 shortcuts; they enter the same panels, not independent copies of each setting.
 
 ## Menu organization
+
+Audio source selection uses SageTV's source state, not an independent decoder
+override: otherwise the STV can still show Spanish while English actually
+plays, and a repeated STV choice is a stock no-op. Native Push uses its supplied
+source-format inventory, including IJK. The client sends bounded acknowledged
+stock Audio Change commands; Core supplies the one following seek/FLUSH.
+If stock Pull omitted its initial selector, the first real server reply seeds
+the bounded selection cycle; the client does not assume its decoder equals
+Core's language. IJK now exposes its native audio inventory as audio ordinals
+(excluding video/subtitle indices), so its native Pull menu can use this route.
+For owned MIM output, a newer stock selector supersedes an older pending source
+choice. Replacement completion clears only its matching revision, not a later
+choice. Core still supplies every Seek; no extra client Seek or retry is added.
+IJK pauses its old owned Copy output during replacement. EOF from that output
+cannot stop a pending owned seek; ordinary EOF and native Push/Pull retain
+their existing handling. A rejected replacement resumes only requested Play,
+not a paused recording.
+True DVD retains its physical stream controls. Owned MIM source choices remain
+distinct from its one output decoder track.
+
+For Transcoded Push, the optional FFmpeg/MIM audio-menu capability plus Client
+Extension's **STV Audio Selection for Transcoded Push** and selected-UI TS hook
+are required to expose omitted source tracks. The long-press menu queries only
+on opening, applies an exact load-scoped source choice and keeps one encoded
+audio track. Missing/old/disabled providers report unavailable and retain stock
+playback; they do not guess an output index or silently enable server hooks.
+
+TRANSPORT-005 development1197 automatically negotiates the existing optional
+caption tap for explicit Transcoded Push, without changing its saved opt-in.
+A supporting provider advertises `pushPipelineRevision=1` independently of
+bitrate adaptation. Its public named-quality profile permits a bounded native
+wait for the next tap reservation during stock-owned encoder replacement;
+stock creates that encoder before Android receives FLUSH. No source/PID guess,
+new Core command, HLS producer or shared INI edit is used. Old providers and
+missing taps retain the caption-safe conservative path; Linux completed-file
+hardware processing does not imply Windows/live/all-vendor qualification.
+
+Transport Method also includes **Transcoded Push (Experimental)** as a separate
+saved value (`transcoded_push`). Unlike Fixed/HLS, it uses stock continuous
+Push with forced encoded MPEG-TS and basic Fixed seek replies. Maximum bitrate,
+resolution/frame rate and explicit audio settings use the stock format contract;
+the shared server launcher owns actual encoding. It does not create an owned
+HLS session, use HLS adaptation or reserve a Direct producer. Main and long-press
+share transport-specific Off / In-place Bitrate (QSV) controls and min/max.
+With a supporting provider/runtime and enabled site policy, optional exact-
+generation control is qualified for Linux H.264 QSV completed files. Disabled,
+missing or unsupported capability honestly retains fixed-rate Push. Other saved
+Fixed/HLS encoder/backend/remux choices remain retained and inactive here; they
+do not secretly select this encoder. Use explicit audio codec/bitrate, not Source;
+blank/Source channels retain stock stereo default. No live/raw-pipe/all-vendor
+control qualification or WAN performance guarantee is implied. Actual Pull is
+reported as Pull, not counted as a successful requested Push transport.
+
+The explicit Transcoded Push route uses a short250ms start/1000ms rebuffer
+reserve in Media3/legacy Exo and their delegates; its50s ceiling remains intact.
+This does not alter ordinary Push or increase storage. Completed responsive HLS
+can reuse an already-buffered forward target without restarting its producer;
+other seeks and discovered raw Teletext retain ordinary replacement. These are client policies, not another
+saved transport or a promise of instantaneous startup on every encoder/device.
 
 ```text
 Playback Settings
@@ -133,7 +216,19 @@ silent Stock/software fallback. Scaling preserves aspect ratio without automatic
 upscaling. Encoder/output options are immutable within a source and retained by
 seek/quality replacement; saved changes apply at the next original OPENURL.
 
-Current MIM delivery is segmented MPEG-TS for both Legacy and HLS. MKV/DVD
+Ordinary MIM delivery is segmented MPEG-TS for both Legacy and HLS. The optional
+Native Delivery setting also offers continuous HTTP TS and experimental
+WebSocket TS for Media3, legacy Exo and their explicit GSY delegates. It feeds
+the existing native players, not a WebView. HLS remains the default. An explicit
+unsupported player, unavailable provider or unavailable adjustment capability
+is refused with an actionable explanation, never silently called native TS
+while playing a different transport. Ordinary HLS retains its established
+stock Fixed fallback. Native TS requires the optional FFmpeg provider; normal
+stock playback does not. A consumed WS failure can use only its exact next
+byte in the same producer's bounded HTTP window, not a second encode or a
+guessed source position. Requested and actual delivery remain distinct.
+
+MKV/DVD
 choices remain saved but are explicitly refused on this transport, not silently
 converted to TS. Source audio codec/rate need the negotiated MIM output API;
 the original stock Fixed handshake cannot resolve them safely and requires an
@@ -143,8 +238,8 @@ No Core/stock FFmpeg or shared live INI modification is allowed.
 
 After an explicit Transcode/HLS producer startup fails, playback stops with a
 bounded explanation instead of silently opening the original file through
-Pull. Absent/older provider negotiation still retains the ordinary stock Fixed
-compatibility path. Non-strict Copy retains its existing Pull fallback; Copy
+Pull. Absent/older provider negotiation still retains the ordinary HLS/stock
+Fixed compatibility path; explicit native TS instead refuses. Non-strict Copy retains its existing Pull fallback; Copy
 with Remuxing Off deliberately opens the original source without encoding.
 
 Effective Transcoding Output and statistics/export distinguish server encoding,

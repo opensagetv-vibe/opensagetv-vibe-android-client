@@ -42,6 +42,10 @@ public final class DevTestReceiver extends BroadcastReceiver
             {
                 ok(DebugStateProvider.snapshot(context, MAX_RECOVERY_WATCHDOG_MS));
             }
+            else if ("push_stall_probe".equals(op))
+            {
+                DebugStallEvidenceProbe.run(this, context);
+            }
             else if ("events".equals(op))
             {
                 ok(PlaybackEventTraps.compactWire());

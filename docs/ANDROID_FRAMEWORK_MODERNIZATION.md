@@ -16,6 +16,7 @@ for raw threads, timers, sleeps, handlers, and delayed callbacks. It fails when
 a scheduling owner is not listed here.
 
 | Owner | Current work and affinity | Cancellation / lifecycle today | Risk and migration boundary |
+| `source/dev/android-shared/src/main/java/opensagetv/vibe/miniclient/android/video/ContinuousPushClient.java` | Serialized optional provider requests and explicit selected-audio menu work | Lifecycle, token, generation and exact player ownership reject stale callbacks; release retires the current profile | Negotiated Transcoded Push only; no ordinary-playback MCP requirement or background audio inventory poll |
 | --- | --- | --- | --- |
 | `source/dev/android-shared/src/main/java/opensagetv/vibe/miniclient/android/video/MimDirectQualityClient.java` | Bounded Direct/HLS quality HTTP work and renderer-owned handoff | Exact source/session/revision, cancellation and stale-completion guards; observed rendered output acknowledges replacement | Optional provider negotiation and buffer reports, no guessed clock or new normal-playback polling loop |
 | `source/dev/core/src/main/java/opensagetv/vibe/miniclient/DvdCompanionCapabilities.java` | Optional DVD handshake daemon, one worker/two queued advertisements; bounded HTTP calls | Per-load server challenge refuses stale acknowledgements; no ordered command retry or decoder callback | Representation acknowledgement only, not playback control or MCP |

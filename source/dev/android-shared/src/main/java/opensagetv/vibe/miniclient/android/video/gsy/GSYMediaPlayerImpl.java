@@ -241,6 +241,7 @@ public final class GSYMediaPlayerImpl implements MiniPlayerPlugin, TransientPush
     @Override public int getVolume() { return d() == null ? 0 : d().getVolume(); }
     @Override public int setVolume(float v) { return d() == null ? 0 : d().setVolume(v); }
     @Override public void setAudioTrack(int streamPos) { if (d() != null) d().setAudioTrack(streamPos); }
+    @Override public void setServerAudioTrack(int ordinal) { if (d() != null) d().setServerAudioTrack(ordinal); }
     @Override public int[] getAudioTrackIds() { return d() == null ? new int[0] : d().getAudioTrackIds(); }
     @Override public String[] getAudioTrackLabels() { return d() == null ? new String[0] : d().getAudioTrackLabels(); }
     @Override public int getSelectedAudioTrack() { return d() == null ? -1 : d().getSelectedAudioTrack(); }

@@ -80,6 +80,11 @@ public class MiniclientApplication extends Application
         super.onCreate();
 
         MiniclientApplication.INSTANCE = this;
+        final android.content.SharedPreferences captionPending=getSharedPreferences("vibe_caption_pending",MODE_PRIVATE);
+        fixedCaptionSideChannel.setPendingReservationStore(new opensagetv.vibe.miniclient.android.video.PendingCaptionReservationRecovery.Store(){
+            public String read(){return captionPending.getString("pending","");}
+            public void write(String value){captionPending.edit().putString("pending",value).commit();}
+        });
         registerActivityLifecycleCallbacks(backgroundSessionOwner);
         DiagnosticSessionSpool.start(this);
         ServerDiagnosticExporter.start(this);

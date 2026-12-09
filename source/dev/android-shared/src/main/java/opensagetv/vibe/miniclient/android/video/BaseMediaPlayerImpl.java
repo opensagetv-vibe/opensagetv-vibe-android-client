@@ -482,7 +482,9 @@ public abstract class BaseMediaPlayerImpl<TPlayer, TDataSource> implements MiniP
         // transport boundary. MIM uses it for follow/probe/live decode policy;
         // omitting it can let a newly tuned TS hit its current edge during GPU
         // startup and expose a short undecodable segment.
+        PlaybackDebugTrap.record("transcode_open_provider_begin", this);
         String directUrl = mimDirectController().open(this, urlString, timeshifted);
+        PlaybackDebugTrap.record("transcode_open_provider_return", this);
         String outputFailure=mimDirectController().blockingOutputFailure();
         if(directUrl==null&&!outputFailure.isEmpty()){
             fixedCaptionController().detach(this,true);fixedCaptionAttached=false;
@@ -1302,7 +1304,9 @@ public abstract class BaseMediaPlayerImpl<TPlayer, TDataSource> implements MiniP
     public long getMediaTimeMillis(long lastServerTime)
     {
         // An owned same-source replacement has no presented new clock yet.
-        // Hold only a previously confirmed position, never the requested seek.
+        // Keep the server-requested pending marker stable until this exact
+        // replacement presents. Raw backend/frame diagnostics stay separate;
+        // this pending marker is not a claim of decoded output at the target.
         // OPENURL/free cancel this gate before a different source is exposed.
         long heldDirectPosition = mimDirectSeekPresentation.heldPosition();
         if (heldDirectPosition >= 0L) return heldDirectPosition;
@@ -1553,6 +1557,52 @@ public abstract class BaseMediaPlayerImpl<TPlayer, TDataSource> implements MiniP
         mimDirectSeekHandled = rebindMimDirectForSeek(timeInMS, seekOperation);
     }
 
+    protected final boolean canRetainBufferedHlsSeek()
+    {
+        return !mimDirectController().audioSelectionPending(this)
+                && !seekPending && (state == PLAY_STATE || state == PAUSE_STATE)
+                  // Raw Teletext framing is not replayed by an Exo buffer seek.
+                  // Keep its established producer replacement/decoder reset.
+                  && TeletextSubtitleEngine.services().length == 0
+                && mimDirectController().ownsCompletedResponsiveHls(this)
+                && !mimDirectController().qualityPending(this)
+                && !mimDirectController().qualityClockHeld(this);
+    }
+
+    protected final long mimDirectSourceOriginMs()
+    {
+        return mimDirectController().adjustPosition(this, 0L);
+    }
+
+    /** Affinity-thread action for an already-buffered forward seek. Preserve
+     * producer/tap/epoch and caption look-ahead; never run HTTP or release(). */
+    protected final void beginRetainedHlsSeek(long fileTargetMs)
+    {
+        PlaybackSessionController.Token operation = beginPlaybackOperation(PlaybackSessionController.Operation.SEEK);
+        playbackExperience.requested(operation, fileTargetMs);
+        mimDirectSeekWork.cancelPending();
+        long generation = ++mimDirectRebindGeneration;
+        seekPending = true;
+        mimDirectSeekPresentation.cancel();
+        mimDirectSeekPresentation.holdRequestedPosition(fileTargetMs);
+        mimDirectSeekPresentation.arm(generation);
+        mimDirectController().suspendQualityBuffer(this);
+        mimQualityHasFrame = false;
+        mimQualityBuffering.reset();
+        TeletextSubtitleEngine.setPlaybackAnchor(fileTargetMs);
+        teletextLegacyBridge.clearPending();
+        postTeletextFlush();
+        if (fixedCaptionAttached) {
+            fixedCaptionController().bufferedForwardSeek(this,
+                    mimDirectController().captionClockPosition(this, fileTargetMs));
+            try {
+                context.getClient().getBackgroundService().execute(() -> fixedCaptionBridge.postFlush());
+            } catch (RuntimeException ignored) { /* Connection shutdown owns delivery. */ }
+        }
+        PlaybackDebugTrap.recordDetailed("direct_hls_buffered_forward_seek", this,
+                "requestedMs=" + fileTargetMs + ";presented=false");
+    }
+
     protected final boolean consumeMimDirectSeekHandled()
     {
         boolean handled = mimDirectSeekHandled;
@@ -1570,14 +1620,19 @@ public abstract class BaseMediaPlayerImpl<TPlayer, TDataSource> implements MiniP
         }
         if(!mimDirectController().owns(this))return false;
         final long requestGeneration=++mimDirectRebindGeneration;
-        mimDirectSeekPresentation.holdConfirmedPosition(hasStableMediaTime ? lastMediaTime : -1L);
+        mimDirectSeekPresentation.holdRequestedPosition(timeInMS);
+        mimDirectController().suspendQualityBuffer(this);
+        PlaybackDebugTrap.recordDetailed("direct_seek_marker_pending",this,
+                "requestedMs="+Math.max(0,timeInMS)+";presented=false");
         context.runOnUiThread(() -> {
             if(isCurrentPlaybackSession(seekOperation)&&requestGeneration==mimDirectRebindGeneration)
                 suspendMimDirectSeekOutput(true);
         });
         mimDirectSeekWork.submit(() -> {
             if(!isCurrentPlaybackSession(seekOperation)||requestGeneration!=mimDirectRebindGeneration)return;
+            PlaybackDebugTrap.record("direct_seek_provider_begin",this);
             final String replacementUrl=mimDirectController().restart(this,timeInMS);
+            PlaybackDebugTrap.record("direct_seek_provider_return",this);
             context.runOnUiThread(() -> {
                 if(!isCurrentPlaybackSession(seekOperation)||requestGeneration!=mimDirectRebindGeneration
                         ||state==STOPPED_STATE||state==EOS_STATE)return;
@@ -1611,6 +1666,7 @@ public abstract class BaseMediaPlayerImpl<TPlayer, TDataSource> implements MiniP
         }
         if (mimDirectController().lastRestartWasClamped(this))
             PlaybackDebugTrap.record("seek_clamped_live_edge", this);
+        mimDirectSeekPresentation.acceptedPosition(mimDirectController().adjustPosition(this,0L));
         playbackExperience.producerPrepared(seekOperation,mimDirectController().adjustPosition(this,0L));
         fixedCaptionAttached = fixedCaptionController().attach(
                 this, fixedCaptionBridge);
@@ -1630,6 +1686,8 @@ public abstract class BaseMediaPlayerImpl<TPlayer, TDataSource> implements MiniP
                     // Preserve a PLAY/PAUSE that followed SEEK while the
                     // plugin prepared the replacement representation.
                     final int requestedState = state;
+                    mimQualityHasFrame=false;
+                    mimQualityBuffering.reset();
                     releasePlayer();
                     suspendMimDirectSeekOutput(false);
                     eos = false;
@@ -1637,7 +1695,9 @@ public abstract class BaseMediaPlayerImpl<TPlayer, TDataSource> implements MiniP
                     playerReady = false;
                     context.setupVideoFrame();
                     mimDirectSeekPresentation.arm(rebindGeneration);
+                    PlaybackDebugTrap.record("direct_seek_backend_begin",BaseMediaPlayerImpl.this);
                     setupPlayer(replacementUrl);
+                    PlaybackDebugTrap.record("direct_seek_backend_return",BaseMediaPlayerImpl.this);
                     startTeletextSession();
                 }
                 finally { finishLoadTransition(seekOperation); }
@@ -1846,6 +1906,9 @@ public abstract class BaseMediaPlayerImpl<TPlayer, TDataSource> implements MiniP
     /** Backend callback: the current post-FLUSH epoch rendered video. */
     protected final void notifyPostSeekPushFirstFrame()
     {
+        mimDirectController().continuousPush.presented(this);
+        if(!mimQualityHasFrame&&isMimDirectMediaUrlActive())
+            mimQualityBuffering.presented(SystemClock.elapsedRealtime());
         mimQualityHasFrame=true;
         if(isMimDirectMediaUrlActive()&&mimDirectController().owns(this)
                 &&mimDirectSeekPresentation.presented(mimDirectRebindGeneration)){
@@ -1861,6 +1924,9 @@ public abstract class BaseMediaPlayerImpl<TPlayer, TDataSource> implements MiniP
     protected final void notifyPostSeekPushBuffering(boolean buffering)
     {
         mimQualityBuffering.observe(buffering,SystemClock.elapsedRealtime());
+        mimDirectController().observeBuffering(this,buffering,
+            mimQualityHasFrame&&!seekPending&&state==PLAY_STATE,
+            mimQualityBuffering.adaptationReady(SystemClock.elapsedRealtime()));
         PushBufferDataSource pushSource = dataSource instanceof PushBufferDataSource
                 ? (PushBufferDataSource) dataSource : null;
         pushStallDiagnostics.onBufferingChanged(buffering, pushSource,
@@ -1888,12 +1954,18 @@ public abstract class BaseMediaPlayerImpl<TPlayer, TDataSource> implements MiniP
         if(!isMimDirectAdaptiveQualityEnabled())return;
         mimQualityReserveMs=position>=0&&buffered>=position?buffered-position:-1;
         mimQualityReserveAt=SystemClock.elapsedRealtime();
-        if(!mimQualityHasFrame||seekPending||state!=PLAY_STATE||mimQualityPosition<0){mimDirectController().suspendQualityBuffer(this);return;}
+        if(!mimQualityHasFrame||seekPending||state!=PLAY_STATE||mimQualityPosition<0
+                ||!mimQualityBuffering.adaptationReady(SystemClock.elapsedRealtime())){mimDirectController().suspendQualityBuffer(this);return;}
         int minimum=250;
         try{minimum=Integer.parseInt(context.getClient().properties().getString(PrefStore.Keys.mim_direct_minimum_kbps,"250"));}
         catch(NumberFormatException ignored){}
         mimDirectController().observeQualityBuffer(this,mimQualityPosition,
             mimQualityBuffering.recent(SystemClock.elapsedRealtime()),mimQualityReserveMs,minimum,qualityRenderer());
+    }
+    protected final void recordContinuousPushBuffer(boolean push,boolean dvd,long position,long buffered,boolean buffering){
+        if(!push||dvd||!mimDirectController().continuousPush.active())return;
+        mimDirectController().continuousPush.observe(this,position>=0&&buffered>=position?buffered-position:-1,
+            buffering,playerReady&&mimQualityHasFrame&&!seekPending&&state==PLAY_STATE);
     }
     /** Explicit user action uses the same bounded owner as adaptation, without
      * pretending a manual reduction is evidence of measured WAN limitation. */

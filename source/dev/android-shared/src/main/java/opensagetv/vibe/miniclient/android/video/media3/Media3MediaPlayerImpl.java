@@ -571,6 +571,9 @@ public class Media3MediaPlayerImpl extends BaseMediaPlayerImpl<ExoPlayer, DataSo
     private final PullSeekRecoveryMonitor pullSeekRecoveryMonitor = new PullSeekRecoveryMonitor();
     private final PlaybackMediaContext mediaContext = new PlaybackMediaContext();
     private PlayerRuntimeConfig runtimeConfig = PlayerRuntimeConfig.capture(PlayerRuntimeConfig.Backend.MEDIA3);
+    private int bufferTargetMs = opensagetv.vibe.miniclient.android.video.PlaybackBufferPolicy.DEFAULT_TARGET_MS;
+    private int startupSegments;
+    private String bufferProfile = "balanced";
     private boolean mediaContextInitialized;
     private volatile boolean fastSwitchRequested;
     private volatile boolean fastSwitchAwaitingFirstFrame;
@@ -619,11 +622,20 @@ public class Media3MediaPlayerImpl extends BaseMediaPlayerImpl<ExoPlayer, DataSo
 
     public long getBufferTargetMillis()
     {
-        return dvdPushMode ? DvdPushLoadControl.MAX_BUFFER_MS
-                : MiniclientApplication.get().getMimDirectSession().ownsResponsiveHls(this)
-                    || (!pushMode && !httpls) ? runtimeConfig.getPullMaxBufferMs() : -1L;
+        return dvdPushMode ? DvdPushLoadControl.MAX_BUFFER_MS : bufferTargetMs;
     }
-    public long getConfiguredHttpBufferTargetMillis() { return runtimeConfig.getPullMaxBufferMs(); }
+    public long getConfiguredHttpBufferTargetMillis() {
+        return opensagetv.vibe.miniclient.android.video.PlaybackBufferPolicy.targetMs(
+                MiniclientApplication.get().getClient().properties().getString(
+                    opensagetv.vibe.miniclient.prefs.PrefStore.Keys.playback_buffer_target_seconds, "30"));
+    }
+    private int configuredStartBufferMs() {
+        int existing = opensagetv.vibe.miniclient.android.video.HlsPlaybackPolicy.startBufferMs(
+                runtimeConfig.getPullPlaybackBufferMs(),
+                MiniclientApplication.get().getMimDirectSession().ownsResponsiveDelivery(this));
+        return opensagetv.vibe.miniclient.android.video.PlaybackBufferPolicy.startMs(existing,
+                MiniclientApplication.get().getMimDirectSession().ownsResponsiveHls(this), bufferProfile, startupSegments);
+    }
 
 
     @Override
@@ -1986,9 +1998,31 @@ public class Media3MediaPlayerImpl extends BaseMediaPlayerImpl<ExoPlayer, DataSo
             // getter cannot prevent an ANR when that callback blocks first.
             // Ownership/session fencing remains in the shared controller;
             // a concurrent STOP must not fall through to the retired epoch.
-            resetLegacyCaptionsForDiscontinuity();
-            super.seek(timeInMS);
-            if (!consumeMimDirectSeekHandled()) seekPending = false;
+            final PlaybackSessionController.Token session = currentPlaybackSession();
+            final ExoPlayer expected = player;
+            context.runOnUiThread(() -> {
+                if (!isCurrentPlaybackSession(session) || player != expected
+                        || !mimDirectController().owns(this)) return;
+                if (canRetainBufferedHlsSeek() && !errorState && firstVideoFrameRendered
+                        && expected != null && expected.getPlaybackState() == Player.STATE_READY) {
+                    long windowOffset = directHlsPeriodPosition(expected, 0L);
+                    long local = opensagetv.vibe.miniclient.android.video.HlsBufferedSeekPolicy.localForwardTarget(
+                            timeInMS, mimDirectSourceOriginMs(), windowOffset,
+                            expected.getCurrentPosition(), expected.getBufferedPosition());
+                    if (local >= 0) {
+                        legacyCaptionBridge.retainAfterForwardSeek((windowOffset + local) * 1000L);
+                        try { context.getClient().getBackgroundService().execute(() -> legacyCaptionBridge.postFlush()); }
+                        catch (RuntimeException ignored) { /* Connection shutdown. */ }
+                        beginRetainedHlsSeek(timeInMS);
+                        firstVideoFrameRendered = false;
+                        expected.seekTo(local);
+                        return;
+                    }
+                }
+                resetLegacyCaptionsForDiscontinuity();
+                Media3MediaPlayerImpl.super.seek(timeInMS);
+                if (!consumeMimDirectSeekHandled()) seekPending = false;
+            });
             return;
         }
         try
@@ -2141,6 +2175,11 @@ public class Media3MediaPlayerImpl extends BaseMediaPlayerImpl<ExoPlayer, DataSo
     public int getSubtitleTrackCount()
     {
         return getTrackCount(C.TRACK_TYPE_TEXT) + teletextTrackCount();
+    }
+
+    @Override
+    public void setServerAudioTrack(int ordinal) {
+        opensagetv.vibe.miniclient.android.video.ServerAudioSelection.select(this, ordinal);
     }
 
     @Override
@@ -2394,6 +2433,18 @@ public class Media3MediaPlayerImpl extends BaseMediaPlayerImpl<ExoPlayer, DataSo
             dvdSegmentReaderEnded = false;
             return;
         }
+        if (!dvdPushMode && player != null && !errorState
+                && (eos || state == EOS_STATE))
+        {
+            // A stock FLUSH starts a new server-owned byte epoch, including
+            // a seek racing the old decoder's EOF. Retaining EOS makes
+            // getBufferLeft() return -1 and prevents the replacement bytes
+            // needed to prepare this source from ever reaching the decoder.
+            // This is capacity, not a guessed file-clock/seek acknowledgement.
+            eos = false;
+            state = playRequested ? PLAY_STATE : PAUSE_STATE;
+            PlaybackDebugTrap.record("push_flush_reopen_ended_capacity", this);
+        }
         super.flush();
         final PlaybackSessionController.Token session = currentPlaybackSession();
         final ExoPlayer flushPlayer = player;
@@ -2532,6 +2583,13 @@ public class Media3MediaPlayerImpl extends BaseMediaPlayerImpl<ExoPlayer, DataSo
         PlayerRuntimeTuning.applyMedia3CodecPreference(prefs.getString(
                 PrefStore.Keys.media3_codec_mode, PlayerRuntimeTuning.DEFAULT_CODEC_MODE));
         runtimeConfig = PlayerRuntimeConfig.capture(PlayerRuntimeConfig.Backend.MEDIA3);
+        bufferTargetMs = opensagetv.vibe.miniclient.android.video.PlaybackBufferPolicy.targetMs(
+                prefs.getString(opensagetv.vibe.miniclient.prefs.PrefStore.Keys.playback_buffer_target_seconds, "30"));
+        startupSegments = opensagetv.vibe.miniclient.android.video.PlaybackBufferPolicy.startupSegments(
+                prefs.getString(opensagetv.vibe.miniclient.prefs.PrefStore.Keys.playback_startup_segments, "0"));
+        bufferProfile = ActivePlayerSessionOverrides.getBufferPreset();
+        if (bufferProfile == null) bufferProfile = prefs.getString(
+                opensagetv.vibe.miniclient.prefs.PrefStore.Keys.playback_buffer_preset, "balanced");
         log.logDebug("Runtime configuration: " + runtimeConfig.compactLog());
 
         if (retainedAudioRebuildDataSource != null)
@@ -2780,26 +2838,43 @@ public class Media3MediaPlayerImpl extends BaseMediaPlayerImpl<ExoPlayer, DataSo
             log.logDebug("DVD Push load control enabled: min=2000ms max=8000ms "
                     + "playback=750ms rebuffer=2000ms with segment-drain bypass");
         }
-        else if (MiniclientApplication.get().getMimDirectSession().ownsResponsiveHls(this)
+        else if (opensagetv.vibe.miniclient.android.video.TranscodedStartupPolicy.applies(
+                prefs.getStreamingMode(), pushMode, dvdPushMode))
+        {
+            builder.setLoadControl(new DefaultLoadControl.Builder()
+                    .setBufferDurationsMs(Math.min(DefaultLoadControl.DEFAULT_MIN_BUFFER_MS, bufferTargetMs),
+                            bufferTargetMs,
+                            opensagetv.vibe.miniclient.android.video.TranscodedStartupPolicy.playbackMs(),
+                            opensagetv.vibe.miniclient.android.video.TranscodedStartupPolicy.rebufferMs())
+                    .build());
+        }
+        else if (MiniclientApplication.get().getMimDirectSession().ownsResponsiveDelivery(this)
                 || (!pushMode && !httpls))
         {
             DefaultLoadControl pullLoadControl = new DefaultLoadControl.Builder()
                     .setBufferDurationsMs(
-                            opensagetv.vibe.miniclient.android.video.HlsPlaybackPolicy.refillBufferMs(
-                                    runtimeConfig.getPullMinBufferMs(), runtimeConfig.getPullMaxBufferMs(),
-                                    MiniclientApplication.get().getMimDirectSession().ownsCompletedResponsiveHls(this)),
-                            runtimeConfig.getPullMaxBufferMs(),
-                            opensagetv.vibe.miniclient.android.video.HlsPlaybackPolicy.startBufferMs(
-                                    runtimeConfig.getPullPlaybackBufferMs(),
-                                    MiniclientApplication.get().getMimDirectSession().ownsResponsiveHls(this)),
+                            Math.max(configuredStartBufferMs(),
+                                opensagetv.vibe.miniclient.android.video.PlaybackBufferPolicy.minMs(
+                                    opensagetv.vibe.miniclient.android.video.HlsPlaybackPolicy.refillBufferMs(
+                                        runtimeConfig.getPullMinBufferMs(), bufferTargetMs,
+                                        MiniclientApplication.get().getMimDirectSession().ownsCompletedResponsiveHls(this)), bufferTargetMs)),
+                            bufferTargetMs,
+                            configuredStartBufferMs(),
                             runtimeConfig.getPullRebufferMs())
                     .setPrioritizeTimeOverSizeThresholds(true)
                     .build();
             builder.setLoadControl(pullLoadControl);
             log.logDebug("Pull load control enabled: min=" + runtimeConfig.getPullMinBufferMs()
-                    + "ms max=" + runtimeConfig.getPullMaxBufferMs()
+                    + "ms max=" + bufferTargetMs
                     + "ms seek=" + runtimeConfig.getPullPlaybackBufferMs()
                     + "ms rebuffer=" + runtimeConfig.getPullRebufferMs() + "ms");
+        }
+
+        else {
+            builder.setLoadControl(new DefaultLoadControl.Builder()
+                    .setBufferDurationsMs(Math.min(DefaultLoadControl.DEFAULT_MIN_BUFFER_MS, bufferTargetMs),
+                            bufferTargetMs, DefaultLoadControl.DEFAULT_BUFFER_FOR_PLAYBACK_MS,
+                            DefaultLoadControl.DEFAULT_BUFFER_FOR_PLAYBACK_AFTER_REBUFFER_MS).build());
         }
 
         builder.setTrackSelector(trackSelector);
@@ -2933,8 +3008,11 @@ public class Media3MediaPlayerImpl extends BaseMediaPlayerImpl<ExoPlayer, DataSo
             public void onVideoDecoderInitialized(EventTime eventTime, String decoderName,
                     long initializedTimestampMs, long initializationDurationMs)
             {
-                if (isCurrentPlaybackSession(listenerSession) && player == listenerPlayer)
+                if (isCurrentPlaybackSession(listenerSession) && player == listenerPlayer) {
                     decoderAttemptTelemetry.recordSelectedVideo(decoderName);
+                    PlaybackDebugTrap.recordDetailed("video_decoder_initialized", Media3MediaPlayerImpl.this,
+                            "initializationMs=" + initializationDurationMs);
+                }
             }
 
             @Override
@@ -2943,6 +3021,13 @@ public class Media3MediaPlayerImpl extends BaseMediaPlayerImpl<ExoPlayer, DataSo
             {
                 if (isCurrentPlaybackSession(listenerSession) && player == listenerPlayer)
                     decoderAttemptTelemetry.recordSelectedAudio(decoderName);
+            }
+
+            @Override
+            public void onAudioPositionAdvancing(EventTime eventTime, long playoutStartSystemTimeMs)
+            {
+                if (isCurrentPlaybackSession(listenerSession) && player == listenerPlayer)
+                    PlaybackDebugTrap.record("audio_position_advancing", Media3MediaPlayerImpl.this);
             }
 
             @Override
@@ -3587,6 +3672,7 @@ public class Media3MediaPlayerImpl extends BaseMediaPlayerImpl<ExoPlayer, DataSo
                     new DefaultExtractorsFactory());
             if (isMimDirectMediaUrlActive())
             {
+                final String deliveryOwner=sageTVurl;
                 DataSource.Factory directHttp =
                         Media3MimDirectHttpDataSource.factory(
                                 new Media3MimDirectHttpDataSource.CreationListener()
@@ -3596,15 +3682,21 @@ public class Media3MediaPlayerImpl extends BaseMediaPlayerImpl<ExoPlayer, DataSo
                                         mimDirectDiagnosticDataSource = created;
                                     }
                                     @Override public long bufferingStamp(){return mimDirectBufferingStamp();}
+                                    @Override public void onContinuousTransport(String mode){mimDirectController().observeDelivery(Media3MediaPlayerImpl.this,deliveryOwner,mode);}
                                     @Override public void onBodyTransfer(String uri,long bytes,long readMs,long stamp){onMimDirectBodyTransfer(uri,bytes,readMs,stamp);}
                                     @Override public boolean measureBody(){return isMimDirectAdaptiveQualityEnabled();}
+                                    @Override public void onStartupTransfer(String detail){context.runOnUiThread(() -> PlaybackDebugTrap.recordDetailed("direct_http_startup",Media3MediaPlayerImpl.this,detail));}
                                 });
                 Uri directUri=Uri.parse(sageTVurl);
                 if(directUri.getPath()!=null&&directUri.getPath().endsWith(".m3u8"))
                     mediaSource = new androidx.media3.exoplayer.hls.HlsMediaSource.Factory(directHttp)
+                            .setLoadErrorHandlingPolicy(new Media3DirectHlsRetryPolicy(uri ->
+                                    deliveryOwner.equals(sageTVurl) && mimDirectController().owns(Media3MediaPlayerImpl.this)
+                                    && "current".equals(mimDirectController().mediaUriStateForDiagnostics(uri))))
                             .setExtractorFactory(new AacPceHlsExtractorFactory(aacProgramConfigStore))
                             .createMediaSource(MediaItem.fromUri(directUri));
-                else mediaSource = new DefaultMediaSourceFactory(directHttp, httpExtractors)
+                else mediaSource = new DefaultMediaSourceFactory(directHttp,
+                            AacPceHlsExtractorFactory.progressive(httpExtractors,aacProgramConfigStore))
                             .createMediaSource(MediaItem.fromUri(directUri));
             }
             else
@@ -3614,12 +3706,17 @@ public class Media3MediaPlayerImpl extends BaseMediaPlayerImpl<ExoPlayer, DataSo
                         .createMediaSource(MediaItem.fromUri(Uri.parse(sageTVurl)));
             }
             long directJoin=isMimDirectMediaUrlActive()?mimDirectController().consumeQualityInitialPosition(this):0;
+            if (isMimDirectMediaUrlActive())
+                PlaybackDebugTrap.recordDetailed("direct_source_initial_position", this,
+                        "joinMs=" + directJoin + ";owned=" + mimDirectController().owns(this));
             if(directJoin>0)player.setMediaSource(mediaSource,directJoin);
             // Every owned producer already starts at the requested file/live
-            // offset. Its EVENT playlist is not a broadcast live edge: using
-            // that default skips the origin and its initial AAC PCE/header.
+            // offset. Its accumulating playlist is not a broadcast live edge.
+            // Disambiguate HLS placeholder zero, retaining the initial segment
+            // and AAC PCE/header; progressive/continuous epochs keep zero.
             else if (isMimDirectMediaUrlActive() && mimDirectController().owns(this))
-                player.setMediaSource(mediaSource, 0L);
+                player.setMediaSource(mediaSource, opensagetv.vibe.miniclient.android.video.HlsPlaybackPolicy.initialPositionMs(
+                        mimDirectController().ownsHls(this), 0L));
             else player.setMediaSource(mediaSource, true);
             player.prepare();
         }
@@ -3700,6 +3797,8 @@ public class Media3MediaPlayerImpl extends BaseMediaPlayerImpl<ExoPlayer, DataSo
                     }
                     currentBufferedPosition = directHlsPeriodPosition(listenerPlayer, listenerPlayer.getBufferedPosition());
                     recordMimDirectBufferReserve(currentPositionMs,currentBufferedPosition);
+                    recordContinuousPushBuffer(pushMode,dvdPushMode,currentPositionMs,currentBufferedPosition,
+                        listenerPlayer.getPlaybackState()==Player.STATE_BUFFERING);
                     promoteConfirmedPullTailToEos();
                     progressHandler.postDelayed(sessionProgress[0], dvdPreviewDrainPending ? 50 : 500);
                 }

@@ -17,7 +17,7 @@ import opensagetv.vibe.miniclient.util.VerboseLogging;
 /**
  * Created by seans on 20/12/15.
  */
-public class SimplePullDataSource implements ISageTVDataSource, GrowingDataSource {
+public class SimplePullDataSource implements ISageTVDataSource, GrowingDataSource, MediaServerSizeSource {
     Logger log = LoggerFactory.getLogger(SimplePullDataSource.class);
 
     Socket remoteServer;
@@ -30,6 +30,7 @@ public class SimplePullDataSource implements ISageTVDataSource, GrowingDataSourc
 
     boolean opened = false;
     long size = 0;
+    private volatile MediaServerSizeSnapshot sizeSnapshot = MediaServerSizeSnapshot.UNKNOWN;
 
     // Diagnostic-only counters for synchronous SageTV READ traffic. These do not
     // change the pull protocol; they let debug builds distinguish network READ
@@ -59,6 +60,7 @@ public class SimplePullDataSource implements ISageTVDataSource, GrowingDataSourc
         if (opened) {
             throw new IOException("Attempting to re-open an OPENED datasource for uri " + uri);
         }
+        sizeSnapshot = MediaServerSizeSnapshot.UNKNOWN;
         try {
             String host = getHost(uri);
             this.uri = uri;
@@ -74,10 +76,12 @@ public class SimplePullDataSource implements ISageTVDataSource, GrowingDataSourc
             String strSize = sendStringCommandWithReply("SIZE");
             if (strSize != null) {
                 try {
-                    size = Long.parseLong(strSize.split(" ")[0]);
+                    sizeSnapshot = MediaServerSizeSnapshot.parse(strSize);
+                    size = sizeSnapshot.availableBytes;
                 } catch (Throwable t) {
                     log.error("Failed to get Size", t);
                     size = -1;
+                    sizeSnapshot = MediaServerSizeSnapshot.UNKNOWN;
                 }
             }
             log.debug("SIZE got {} for {}", size, uri);
@@ -135,6 +139,7 @@ public class SimplePullDataSource implements ISageTVDataSource, GrowingDataSourc
         Socket server = remoteServer;
         OutputStream writer = remoteWriter;
         opened = false;
+        sizeSnapshot = MediaServerSizeSnapshot.UNKNOWN;
         remoteServer = null;
         remoteReader = null;
         remoteWriter = null;
@@ -163,15 +168,23 @@ public class SimplePullDataSource implements ISageTVDataSource, GrowingDataSourc
         return size;
     }
 
+    @Override public MediaServerSizeSnapshot getMediaServerSizeSnapshot() {
+        return sizeSnapshot;
+    }
+
     /** Refresh the exact MediaServer SIZE on an already-open file session. */
     public synchronized long refreshSize() throws IOException {
         if (!opened) return size;
+        sizeSnapshot = MediaServerSizeSnapshot.UNKNOWN;
         String strSize = sendStringCommandWithReply("SIZE");
         if (strSize == null) return size;
         try {
-            size = Long.parseLong(strSize.split(" ")[0]);
+            sizeSnapshot = MediaServerSizeSnapshot.UNKNOWN;
+            MediaServerSizeSnapshot received = MediaServerSizeSnapshot.parse(strSize);
+            size = received.availableBytes;
+            sizeSnapshot = received;
             return size;
-        } catch (NumberFormatException e) {
+        } catch (IOException e) {
             throw new IOException("Invalid SIZE reply: " + strSize, e);
         }
     }

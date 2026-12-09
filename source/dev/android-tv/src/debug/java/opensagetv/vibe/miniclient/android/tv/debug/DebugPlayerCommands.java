@@ -177,18 +177,27 @@ final class DebugPlayerCommands
         if (indexText.isEmpty())
             throw new IllegalArgumentException("index is required");
         int index = Integer.parseInt(indexText);
-        int[] trackIds = player.getAudioTrackIds();
+        opensagetv.vibe.miniclient.android.video.MimDirectSessionClient direct=opensagetv.vibe.miniclient.android.MiniclientApplication.get().getMimDirectSession();
+        opensagetv.vibe.miniclient.android.video.MimAudioTracks source=direct.sourceAudioTracks(player);
+        int[] trackIds = source==null?player.getAudioTrackIds():source.ids;
+        MediaCmd media=requireMediaCmd(client);
+        if(source==null&&!media.isDvdSessionPending()){
+            String[] stockLabels=media.getServerAudioTrackLabels();
+            if(stockLabels.length>0){trackIds=new int[stockLabels.length];for(int i=0;i<trackIds.length;i++)trackIds[i]=i;}
+        }
         int trackCount = trackIds == null ? 0 : trackIds.length;
         if (index < 0 || index >= trackCount)
             throw new IllegalArgumentException("audio index must identify a present track");
         int playerIndex = trackIds[index];
-        int before = player.getSelectedAudioTrack();
-        player.setAudioTrack(playerIndex);
+        int before = source==null?player.getSelectedAudioTrack():source.selected;
+        boolean accepted=true;
+        if(media.isDvdSessionPending())player.setAudioTrack(playerIndex);
+        else accepted=media.requestServerAudioTrack(player,index,trackCount);
         return "op=audio_track_control;index=" + index
                 + ";beforeIndex=" + before
                 + ";trackCount=" + trackCount
                 + ";playerIndex=" + playerIndex
-                + ";accepted=true;inputPath=android_debug_direct_player_api";
+                + ";accepted="+accepted+";selectionDomain="+(source==null?"decoder":"source")+";inputPath=android_debug_direct_player_api";
     }
 
     /** Exercise the same caption-authority path used by the long-press menu. */

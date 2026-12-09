@@ -10,6 +10,23 @@ import static org.junit.Assert.*;
 
 public class MediaTransportDiagnosticsTest
 {
+    @Test public void diagnosticSocketCannotCrossAnEpochOrSurviveClose() throws Exception
+    {
+        java.net.Socket first = new java.net.Socket(), second = new java.net.Socket();
+        try
+        {
+            trace.setEnabled(true); trace.socketOpened(first);
+            long generation = trace.diagnosticSocketGeneration();
+            assertSame(first, trace.diagnosticSocket(generation));
+            trace.socketClosed(); assertNull(trace.diagnosticSocket(generation));
+            trace.socketOpened(second);
+            assertNull(trace.diagnosticSocket(generation));
+            assertSame(second, trace.diagnosticSocket(trace.diagnosticSocketGeneration()));
+            trace.setEnabled(false);
+            assertNull(trace.diagnosticSocket(trace.diagnosticSocketGeneration()));
+        }
+        finally { first.close(); second.close(); }
+    }
     private final AtomicLong now = new AtomicLong(1_000_000L);
     private final MediaTransportDiagnostics trace = new MediaTransportDiagnostics(now::get);
     private void advance(long ms) { now.addAndGet(ms * 1_000_000L); }

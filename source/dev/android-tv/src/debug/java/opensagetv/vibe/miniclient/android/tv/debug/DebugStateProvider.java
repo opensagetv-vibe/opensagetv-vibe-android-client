@@ -243,6 +243,10 @@ final class DebugStateProvider
         out.append(";mimDirectSessionState=").append(safe(
                 MiniclientApplication.get().getMimDirectSession()
                         .stateForDiagnostics()));
+        out.append(";mimDirectStartupFailure=").append(safe(
+                MiniclientApplication.get().getMimDirectSession().startupFailureForDiagnostics()));
+        out.append(";captionPendingRecovery=").append(safe(
+                MiniclientApplication.get().getFixedCaptionSideChannel().pendingRecoveryForDiagnostics()));
         out.append(";mimDirectQualityState=").append(safe(MiniclientApplication.get().getMimDirectSession().qualityStateForDiagnostics()));
         out.append(";mimDirectQualityFailure=").append(safe(MiniclientApplication.get().getMimDirectSession().qualityFailureForDiagnostics()));
         out.append(";mimDirectQualityObservation=").append(safe(MiniclientApplication.get().getMimDirectSession().qualityObservationForDiagnostics()));
@@ -300,6 +304,10 @@ final class DebugStateProvider
                             ? (BaseMediaPlayerImpl<?, ?>) transportPlayer : null;
             out.append(";mimHlsOwned=").append(MiniclientApplication.get()
                     .getMimDirectSession().ownsHls(transportPlayer));
+            opensagetv.vibe.miniclient.android.video.MimAudioTracks sourceAudio=MiniclientApplication.get().getMimDirectSession().sourceAudioTracks(transportPlayer);
+            out.append(";mimDirectSourceAudioSelected=").append(sourceAudio==null?-1:sourceAudio.selected);
+            out.append(";mimDirectSourceAudioCount=").append(sourceAudio==null?0:sourceAudio.ids.length);
+            out.append(";mimDirectSourceAudioPending=").append(MiniclientApplication.get().getMimDirectSession().audioSelectionPending(transportPlayer));
             boolean transformedTransport = dvdPlayer != null
                     && dvdPlayer.isDvdTransformedTransportForDebug();
             String ownedDvdMode = dvdPlayer == null ? ""

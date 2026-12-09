@@ -83,7 +83,7 @@ public class MimDirectQualityClientTest {
         assertTrue(f.request());assertFalse(f.request());f.io.drain();f.client.cancel(true);assertFalse(f.request());
         f.now.addAndGet(60001);assertTrue(f.request());f.io.drain();f.client.cancel(true);f.now.addAndGet(60001);assertFalse(f.request());
     }
-    @Test public void providerConfirmedSeekKeepsCooldownAndTotalBudget(){
+    @Test public void providerConfirmedSeekKeepsCooldownAndUnconfirmedBudget(){
         Fixture f=new Fixture();assertTrue(f.request());f.io.drain();
         assertTrue(f.client.bind(f.lease,6250));f.client.presented(f.lease,6251);f.io.drain();
         MimDirectQualityClient.Source sought=new MimDirectQualityClient.Source(f.owner,"http://server:31910",NEW,"new","",42000,700,1000,true);
@@ -91,9 +91,25 @@ public class MimDirectQualityClientTest {
         assertFalse(f.client.request(f.owner,43000,875,f));
         f.now.addAndGet(60001);assertTrue(f.client.request(f.owner,43000,875,f));
         f.client.cancel(false);f.client.seekSource(sought,true);f.now.addAndGet(60001);
+        assertTrue(f.client.request(f.owner,43000,500,f));f.client.cancel(false);f.now.addAndGet(60001);
         assertFalse(f.client.request(f.owner,43000,500,f));
         // A genuine source load, unlike a seek, gets its own bounded budget.
         f.source(true);assertTrue(f.request());
+    }
+    @Test public void sevenConfirmedChangesReachCeilingWithoutBypassingCooldown(){
+        Fixture f=new Fixture();
+        f.client.source(new MimDirectQualityClient.Source(f.owner,"http://server:31910",OLD,"old","",0,2000,8000,true),true);
+        for(int rate:new int[]{2500,3100,3850,4800,6000,7500,8000}){
+            assertTrue("Confirmed ramp blocked at "+rate,f.client.request(f.owner,4000,rate,f));
+            assertFalse(f.client.request(f.owner,4000,rate,f)); // one pending
+            f.io.drain();assertTrue(f.client.bind(f.lease,6250));
+            f.client.presented(f.lease,6251);f.io.drain();
+            assertEquals(rate,f.lease.candidate.kbps);
+            assertFalse("Success bypassed cooldown",f.client.request(f.owner,4000,rate==8000?6000:rate+50,f));
+            f.now.addAndGet(60001);
+        }
+        assertEquals(7,f.committed);
+        assertFalse(f.client.request(f.owner,4000,8001,f));
     }
     @Test public void seekRebaseCannotEnableAnUnrelatedOwnerOrCeiling(){
         Fixture f=new Fixture();f.client.seekSource(new MimDirectQualityClient.Source(new Object(),"http://server:31910",NEW,"new","",42000,700,1000,true),true);

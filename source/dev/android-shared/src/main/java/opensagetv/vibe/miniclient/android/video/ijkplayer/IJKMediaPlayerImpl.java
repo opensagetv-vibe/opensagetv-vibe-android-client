@@ -48,6 +48,15 @@ public class IJKMediaPlayerImpl extends BaseMediaPlayerImpl<IMediaPlayer, IMedia
     private boolean serverMediaMetadataExplicit;
     private boolean stoppedForResume;
     private volatile boolean firstVideoFrameRendered;
+    private volatile boolean mimSeekOutputSuspended;
+
+    @Override protected void suspendMimDirectSeekOutput(boolean suspended)
+    {
+        mimSeekOutputSuspended = suspended;
+        if (player == null || !playerReady) return;
+        if (suspended && player.isPlaying()) player.pause();
+        else if (!suspended && state == PLAY_STATE && !player.isPlaying()) player.start();
+    }
     private volatile boolean softwareDeinterlaceActive;
     private volatile String activeDeinterlaceFilter = "";
     public boolean isSoftwareDeinterlaceActive()
@@ -422,7 +431,7 @@ public class IJKMediaPlayerImpl extends BaseMediaPlayerImpl<IMediaPlayer, IMedia
                 }
             });
         }
-        else if (!player.isPlaying())
+        else if (!mimSeekOutputSuspended && !player.isPlaying())
         {
             PlaybackDebugTrap.record("backend_play_invoke", IJKMediaPlayerImpl.this);
             player.start();
@@ -690,6 +699,15 @@ public class IJKMediaPlayerImpl extends BaseMediaPlayerImpl<IMediaPlayer, IMedia
                 public void onCompletion(IMediaPlayer iMediaPlayer)
                 {
                     if (!isCurrentPlaybackSession(listenerSession) || player != listenerPlayer) return;
+                    // An owned Copy/source-audio seek retires the old producer
+                    // before the replacement URL returns. Its EOF is not the
+                    // recording's EOF and must not cancel that exact seek.
+                    if (mimSeekOutputSuspended && seekPending
+                            && mimDirectController().owns(IJKMediaPlayerImpl.this))
+                    {
+                        PlaybackDebugTrap.record("ijk_direct_seek_old_output_ended", IJKMediaPlayerImpl.this);
+                        return;
+                    }
                     PlaybackDebugTrap.record("playback_complete", IJKMediaPlayerImpl.this);
                     if (VerboseLogging.DETAILED_PLAYER_LOGGING) log.debug("MEDIA COMPLETE");
                     log.debug("OnCompletionListener fired.  Stoping playback and setting state to EOS");
@@ -942,6 +960,23 @@ public class IJKMediaPlayerImpl extends BaseMediaPlayerImpl<IMediaPlayer, IMedia
     }
 
     @Override
+    public void setServerAudioTrack(int ordinal) {
+        opensagetv.vibe.miniclient.android.video.ServerAudioSelection.select(this, ordinal);
+    }
+
+    private IjkAudioInventory.Snapshot audioInventory() {
+        IMediaPlayer current=player;
+        if(current==null||!playerReady)return IjkAudioInventory.empty();
+        try {
+            return IjkAudioInventory.read(current.getTrackInfo(),current instanceof IjkMediaPlayer
+                    ?((IjkMediaPlayer)current).getSelectedTrack(ITrackInfo.MEDIA_TRACK_TYPE_AUDIO):-1);
+        }catch(IllegalStateException retired){return IjkAudioInventory.empty();}
+    }
+    @Override public int[] getAudioTrackIds(){return audioInventory().ids;}
+    @Override public String[] getAudioTrackLabels(){return audioInventory().labels;}
+    @Override public int getSelectedAudioTrack(){return audioInventory().selected;}
+
+    @Override
     public void setAudioTrack(int streamPos)
     {
         //NOTE: Do not try to set the track position to a currently selected audio track. IJKPlayer really does not like that, and will crash.
@@ -1171,6 +1206,7 @@ public class IJKMediaPlayerImpl extends BaseMediaPlayerImpl<IMediaPlayer, IMedia
 
     protected void releasePlayer()
     {
+        mimSeekOutputSuspended = false;
         nativeOutputPresented = false;
         nativeOutputEpoch.incrementAndGet();
         nativeFreshClockPending = false;

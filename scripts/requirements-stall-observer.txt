@@ -1,0 +1,2 @@
+# Optional PC-side SSH correlation only; never an APK/MCP runtime dependency.
+paramiko==5.0.0

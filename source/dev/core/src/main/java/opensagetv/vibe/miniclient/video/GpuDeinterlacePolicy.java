@@ -9,6 +9,52 @@ public final class GpuDeinterlacePolicy {
     public static String parity(String value) {
         return "top".equals(value) || "bottom".equals(value) ? value : "auto";
     }
+    /** Decoder/GL startup may briefly stall AFTER its first original fields.
+     * Keep the existing two-second epoch budget, not a zero-output-only grace
+     * or a deadline renewed by every discarded field. Never move field/audio
+     * timestamps or excuse sustained lateness after startup.
+     */
+    public static boolean startupFieldDiscardAllowed(long startedNs,long nowNs) {
+        return startedNs>0 && nowNs>=startedNs && nowNs-startedNs<=2_000_000_000L;
+    }
+    /** Short scheduling hiccups after measured healthy field output may
+     * discard expired original fields, not disable processing permanently.
+     * Never shift deadlines, count a discard as output, forgive slow startup
+     * or reset the independent sustained-presentation budget. At most1.5s
+     * cumulative lateness in a fixed ten-second window is recoverable;
+     * unknown/slow cadence or an exhausted window still fails. Counting one
+     * short hiccup as the entire budget prematurely disabled a healthy legacy
+     * delegate on its second151ms acquisition hiccup after470 actual fields.
+     * The measured case has1576 healthy fields then a1.2s scheduling/acquisition
+     * stall; discarding stale images is not permission to play them late.
+     */
+    public static final class LateFieldRecovery {
+        private long windowStartedNs=-1,lastRecoveryNs=-1,usedLateNs;
+        public void reset() {windowStartedNs=lastRecoveryNs=-1;usedLateNs=0;}
+        /** The first completed window may not yet have been published when a
+         * late callback runs. Measure completed output intervals from the
+         * first real presentation, not time spent waiting before that first
+         * output. Include subsequent omissions and stalls; never infer rate
+         * from nominal track FPS or queued work. Caller supplies outputs-1.
+         */
+        public static double observedRate(double lastRate,long startedNs,long nowNs,long outputs) {
+            if(lastRate>0 && !Double.isInfinite(lastRate))return lastRate;
+            if(startedNs<=0 || nowNs<=startedNs || nowNs-startedNs<1_500_000_000L || outputs<1)return 0;
+            return outputs*1_000_000_000.0/(nowNs-startedNs);
+        }
+        public boolean allow(long nowNs,long lateNs,long outputs,double measuredFps,float requiredFps) {
+            if(nowNs<=0 || lateNs<=0 || lateNs>1_500_000_000L
+                    || Double.isNaN(measuredFps) || Double.isInfinite(measuredFps)
+                    || Float.isNaN(requiredFps) || Float.isInfinite(requiredFps) || requiredFps<=0
+                    || outputs<Math.ceil(requiredFps*1.5) || measuredFps<requiredFps*.9)return false;
+            if(lastRecoveryNs>=0 && nowNs<lastRecoveryNs)return false;
+            if(windowStartedNs<0 || nowNs-windowStartedNs>=10_000_000_000L) {
+                windowStartedNs=nowNs;usedLateNs=0;
+            }
+            if(lateNs>1_500_000_000L-usedLateNs)return false;
+            usedLateNs+=lateNs;lastRecoveryNs=nowNs;return true;
+        }
+    }
     public static boolean requested(String mode, boolean serverFiltered) {
         return "client_gpu".equals(mode) && !serverFiltered;
     }

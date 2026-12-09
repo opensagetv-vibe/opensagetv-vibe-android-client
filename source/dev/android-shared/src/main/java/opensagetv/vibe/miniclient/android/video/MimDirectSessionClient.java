@@ -38,7 +38,11 @@ public final class MimDirectSessionClient
             "\\\"%s\\\"\\s*:\\s*(-?[0-9]+)");
 
     private final Object lock = new Object();
+    public final ContinuousPushClient continuousPush=new ContinuousPushClient();
     private boolean hlsSelected;
+    private String delivery="hls";
+    private String actualDelivery="off";
+    private int continuousPort;
     private boolean responsiveHlsNegotiated;
     private boolean responsiveHlsActive;
     private boolean completedResponsiveHlsActive;
@@ -92,10 +96,12 @@ public final class MimDirectSessionClient
         ()->System.nanoTime()/1000000L);
     private boolean bufferAdaptiveNegotiated,bufferReportBusy;
     private boolean bufferAdaptiveAvailable,runtimeAvailable;
+    private boolean adaptiveStartupAvailable;
     private int adaptiveMinimumKbps=250;
     private long bufferReportAt=-1,bufferReportId;
     private String bufferObservation="inactive";
     private boolean bufferNeedsReset;
+    private final BufferPressureWindow bufferPressure=new BufferPressureWindow();
     private boolean runtimeNegotiated,runtimeActive,runtimeBusy;
     private long runtimeRequestId;
     private String runtimeState="off";
@@ -116,11 +122,55 @@ public final class MimDirectSessionClient
     private final MimDirectWatchRecoveryClient watchRecovery=new MimDirectWatchRecoveryClient(
             teardownExecutor,(base,path) -> request("POST",base,path,1500,3000),System::nanoTime);
     private volatile String state = "off";
+    private volatile String startupFailureTag = "";
+    public String startupFailureForDiagnostics() { return startupFailureTag; }
     private MimOutputSettings outputSettings;
     private boolean outputNegotiated;
     private boolean encoderPoliciesNegotiated;
     private boolean hardwareBackendsNegotiated;
     private boolean hlsBufferNegotiated;
+    private boolean audioSelectionNegotiated;
+    private String preferredAudioLanguage="";
+    private int pendingAudioIndex=-2;
+    private long pendingAudioRevision;
+    public boolean audioSelectionPending(Object playbackOwner){synchronized(lock){return owner==playbackOwner&&pendingAudioIndex>=-1;}}
+    private boolean matchesAudioOwner(Object playbackOwner){return owner==playbackOwner||playbackOwner instanceof opensagetv.vibe.miniclient.android.video.gsy.GSYMediaPlayerImpl
+        &&((opensagetv.vibe.miniclient.android.video.gsy.GSYMediaPlayerImpl)playbackOwner).isPlaybackOwner(owner);}
+    public MimAudioTracks sourceAudioTracks(Object playbackOwner){synchronized(lock){
+        return audioSelectionNegotiated&&matchesAudioOwner(playbackOwner)&&owner!=null&&!sessionToken.isEmpty()&&sessionToken.equals(outputToken)
+            ?MimAudioTracks.parse(outputStatus):null;
+    }}
+    /** Reuse the player's normal fenced replacement path, not a decoder group ID. */
+    public boolean selectSourceAudio(opensagetv.vibe.miniclient.MiniPlayerPlugin player,int index){
+        if(!queueSourceAudio(player,index))return false;
+        final long revision;
+        synchronized(lock){if(pendingAudioIndex < -1)return true;revision=pendingAudioRevision;}
+        try{player.seek(Math.max(0L,player.getMediaTimeMillis(0L)));return true;}
+        catch(RuntimeException failed){synchronized(lock){if(matchesAudioOwner(player))completePendingAudio(revision);}return false;}
+    }
+    /** Stock MiniPlayer sends its own ordered Seek immediately after DVDStream.
+     * Queue only here; a second client-generated seek races that replacement. */
+    public boolean queueSourceAudio(opensagetv.vibe.miniclient.MiniPlayerPlugin player,int index){
+        synchronized(lock){
+            MimAudioTracks tracks=sourceAudioTracks(player);boolean found=false;
+            if(tracks!=null)for(int id:tracks.ids)found|=id==index;
+            if(!found||quality.pending(owner))return false;
+            return queueSourceAudioIndex(tracks,index);
+        }
+    }
+    // Caller holds lock and has verified the current source/owner. A later
+    // authoritative stock selector supersedes an earlier pending choice; its
+    // following stock Seek already supplies the bounded replacement request.
+    private boolean queueSourceAudioIndex(MimAudioTracks tracks,int index){
+        if(tracks==null)return false;
+        boolean found=false;for(int id:tracks.ids)found|=id==index;
+        if(!found)return false;
+        if(pendingAudioIndex==index||pendingAudioIndex < -1&&tracks.selected==index)return true;
+        pendingAudioIndex=index;pendingAudioRevision++;return true;
+    }
+    private void completePendingAudio(long revision){
+        if(pendingAudioRevision==revision)pendingAudioIndex=-2;
+    }
     private volatile String configurationError="",outputFailure="";
     private String outputToken="",outputStatus="";
     private boolean outputReadBusy;
@@ -170,6 +220,18 @@ public final class MimDirectSessionClient
         }
         if (server == null || preferences == null || server.address == null)
             return MimDirectTransportPolicy.OFF;
+        if (opensagetv.vibe.miniclient.StreamingModePolicy.isTranscodedPush(preferences.getStreamingMode()))
+        {
+            // Stock owns the continuous socket and transcode epoch. Do not
+            // reserve an HLS producer, reuse its token or pretend its adaptive
+            // controller can identify this legacy launcher job.
+            state = "transcoded_push_stock_owned";
+            if ("source".equals(preferences.getFixedEncodingAudioCodec())
+                    || "source".equals(preferences.getString("fixed_encoding/audio_bitrate_kbps", "128")))
+                configurationError = "Transcoded Push requires an explicit audio codec and bitrate; Use Source needs the owned MIM output API.";
+            if(configurationError.isEmpty())continuousPush.prepare(server,preferences);
+            return MimDirectTransportPolicy.OFF;
+        }
         final String selection = preferences.getString(PrefStore.Keys.mim_direct_mode, "off");
         final boolean requestedHls = selection != null
                 && MimDirectTransportPolicy.HLS.equalsIgnoreCase(selection.trim());
@@ -183,6 +245,7 @@ public final class MimDirectSessionClient
             return MimDirectTransportPolicy.OFF;
         }
         outputSettings=new MimOutputSettings(preferences,requested);
+        preferredAudioLanguage=opensagetv.vibe.miniclient.media.TrackPreferencePolicy.normalizeLanguage(preferences.getString(PrefStore.Keys.preferred_audio_language,""));
         configurationError=outputSettings.validationError(MimDirectTransportPolicy.COPY.equals(requested));
         if(!configurationError.isEmpty())return MimDirectTransportPolicy.OFF;
         if(MimDirectTransportPolicy.COPY.equals(requested)&&"off".equals(outputSettings.remux)){
@@ -199,6 +262,15 @@ public final class MimDirectSessionClient
                 ActivePlayerSessionOverrides.resolveBackend(preferences.getString(
                         PrefStore.Keys.default_player,
                         PlayerBackend.DEFAULT_PREFERENCE)));
+        delivery=requestedHls?preferences.getString(PrefStore.Keys.mim_direct_delivery,"hls"):"hls";
+        if(!"hls".equals(delivery)&&!"http_ts".equals(delivery)&&!"websocket_ts".equals(delivery)){
+            configurationError="Unknown native delivery choice. Select HLS.";return MimDirectTransportPolicy.OFF;
+        }
+        if(!supportsDelivery(backend,preferences.getString(PrefStore.Keys.gsy_player_engine,"auto"),delivery)){
+            state="unsupported_native_delivery";
+            configurationError="Native continuous delivery requires Media3 or legacy Exo, including their explicit GSY delegates. Select HLS for the existing route.";
+            return MimDirectTransportPolicy.OFF;
+        }
         if (!supportsMode(backend, requested))
         {
             // IJK 0.8.8 Direct Copy is physically proven, but its MediaCodec
@@ -220,12 +292,26 @@ public final class MimDirectSessionClient
         String candidateBase = "http://" + host + ":" + port;
         try
         {
-            Response capabilities = request("GET", candidateBase,
-                    "/v1/capabilities", 750, 900);
+            Response capabilities = readCapabilities((connectMs, readMs) ->
+                    request("GET", candidateBase, "/v1/capabilities", connectMs, readMs));
             outputNegotiated=supportsOutputRevision(capabilities.body,"outputSettingsRevision");
             encoderPoliciesNegotiated=supportsOutputRevision(capabilities.body,"encoderPolicyRevision");
             hardwareBackendsNegotiated=supportsOutputRevision(capabilities.body,"hardwareBackendRevision");
             hlsBufferNegotiated=supportsOutputRevision(capabilities.body,"hlsBufferRevision");
+            audioSelectionNegotiated=supportsOutputRevision(capabilities.body,"audioSelectionRevision");
+            adaptiveStartupAvailable=supportsOutputRevision(capabilities.body,"adaptiveStartupRevision");
+            if(!"hls".equals(delivery)){
+                continuousPort=(int)longValue(capabilities.body,"continuousTsPort",0);
+                if(!supportsOutputRevision(capabilities.body,"continuousTsRevision")||continuousPort<1024||continuousPort>65535){
+                    configurationError="Native continuous delivery requires an updated available FFmpeg/MIM provider. Select HLS for the existing route.";
+                    return MimDirectTransportPolicy.OFF;
+                }
+                if(preferences.getBoolean(PrefStore.Keys.mim_direct_adaptive_quality,false)
+                    &&(!preferences.getBoolean(PrefStore.Keys.mim_direct_runtime_rate,false)||!supportsRuntimeBitrate(capabilities.body))){
+                    configurationError="Native continuous adjustment requires qualified in-place bitrate control. Select Off, Prefer In-place, or HLS.";
+                    return MimDirectTransportPolicy.OFF;
+                }
+            }
             if(!"auto".equals(outputSettings.hardwareBackend)&&!hardwareBackendsNegotiated){
                 configurationError="The selected Hardware Encoder requires an updated FFmpeg/MIM plugin and runtime. Choose Auto for the existing server path.";
                 return MimDirectTransportPolicy.OFF;
@@ -238,14 +324,14 @@ public final class MimDirectSessionClient
                     || (requestedHls && !supportsHls(capabilities.body)))
             {
                 state = "unavailable_stock_fixed";
-                if(outputSettings.strict())configurationError="The selected output requires an available compatible FFmpeg/MIM service.";
+                if(requiresExplicitProvider(delivery,outputSettings.strict()))configurationError="The selected output requires an available compatible FFmpeg/MIM service. Select HLS for the existing fallback route.";
                 return MimDirectTransportPolicy.OFF;
             }
             if (needsWatchRecovery && (!MimDirectTransportPolicy.supportsH264Output(nativeVideoCodecs)
                     || !MimDirectWatchRecoveryClient.supported(capabilities.body)))
             {
                 state="unsupported_video_stock_fixed";
-                if(outputSettings.strict())configurationError="This player cannot honor the selected output codec.";
+                if(requiresExplicitProvider(delivery,outputSettings.strict()))configurationError="This player cannot honor the selected output codec.";
                 return MimDirectTransportPolicy.OFF;
             }
             watchRecovery.configure(candidateBase,needsWatchRecovery);
@@ -266,6 +352,7 @@ public final class MimDirectSessionClient
                 bufferAdaptiveAvailable=requestedHls&&longValue(capabilities.body,"bufferAdaptationRevision",0)==1;
                 bufferAdaptiveNegotiated=bufferAdaptiveAvailable&&preferences.getBoolean(PrefStore.Keys.mim_direct_adaptive_quality,false);
                 if(requestedHls&&preferences.getBoolean(PrefStore.Keys.mim_direct_adaptive_quality,false)&&!bufferAdaptiveNegotiated){
+                    if(!"hls".equals(delivery))configurationError="Native continuous adjustment requires the provider's shared buffer controller. Select HLS or turn adjustment off.";
                     state="adjusted_unavailable_stock_fixed";return MimDirectTransportPolicy.OFF;
                 }
                 try{adaptiveMinimumKbps=Integer.parseInt(preferences.getString(PrefStore.Keys.mim_direct_minimum_kbps,"250"));}
@@ -277,10 +364,22 @@ public final class MimDirectSessionClient
         }
         catch (Exception unavailable)
         {
-            if(outputSettings!=null&&outputSettings.strict())configurationError="Selected transcoding output requires an available compatible FFmpeg/MIM provider.";
+            log.warn("Provider capability negotiation failed ({})", unavailable.getClass().getSimpleName());
+            if(requiresExplicitProvider(delivery,outputSettings!=null&&outputSettings.strict()))configurationError="Selected transcoding output requires an available compatible FFmpeg/MIM provider. Select HLS for the existing fallback route.";
             state = "unavailable_stock_fixed";
             return MimDirectTransportPolicy.OFF;
         }
+    }
+
+    static boolean requiresExplicitProvider(String delivery,boolean strictOutput)
+    {
+        return !"hls".equals(delivery)||strictOutput;
+    }
+
+    static boolean supportsDelivery(PlayerBackend backend,String delegate,String delivery)
+    {
+        return "hls".equals(delivery) || backend==PlayerBackend.MEDIA3 || backend==PlayerBackend.EXOPLAYER ||
+                backend==PlayerBackend.GSYPLAYER && ("media3".equals(delegate)||"legacy_exo".equals(delegate));
     }
 
     static boolean supportsMode(PlayerBackend backend, String mode)
@@ -298,6 +397,7 @@ public final class MimDirectSessionClient
     /** Create an owned stream and preserve SageTV's growing-file declaration. */
     public String open(Object playbackOwner, String sourceUrl, boolean active)
     {
+        continuousPush.source(playbackOwner);
         outputFailure="";
         String source = serverPath(sourceUrl);
         final String base;
@@ -372,6 +472,7 @@ public final class MimDirectSessionClient
             int requestedBufferAheadMs=0;
             String path = startRequestPath(source, mode, deinterlace, active);
             if (responsive) path += "&hlsProfile=responsive";
+            if(!"hls".equals(delivery))path+="&delivery=continuous-ts";
             if (responsive && hlsBufferNegotiated) {
                 long target = playbackOwner instanceof opensagetv.vibe.miniclient.android.video.media3.Media3MediaPlayerImpl
                         ? ((opensagetv.vibe.miniclient.android.video.media3.Media3MediaPlayerImpl)playbackOwner).getConfiguredHttpBufferTargetMillis()
@@ -384,24 +485,35 @@ public final class MimDirectSessionClient
             // providers keep their original start/default behavior unchanged.
             if(qualityRecoverySupported)path+="&videoKbps="+requestedVideoKbps;
             if(bufferAdaptiveNegotiated)path+="&adaptiveMinimumKbps="+adaptiveMinimumKbps;
+            final boolean adaptiveStartup=bufferAdaptiveNegotiated&&responsive&&adaptiveStartupAvailable;
+            if(adaptiveStartup)path+="&adaptiveStartup=true";
             if(outputNegotiated&&outputSettings!=null)path+=outputSettings.query(MimDirectTransportPolicy.COPY.equals(mode));
+            if(audioSelectionNegotiated&&outputNegotiated)
+                path+="&audioSelectionRevision=1&audioStreamIndex=-1&audioLanguage="+URLEncoder.encode(preferredAudioLanguage,"UTF-8");
+            startupFailureTag = "request_in_progress";
             Response response = request("POST", base, path, 1500, 20000);
+            startupFailureTag = startupResponseTag(response.status, response.body);
             if (response.status != 200) throw new IOException("direct start rejected");
             String token = token(response.body, "sessionToken");
             String media = stringValue(response.body, "mediaUrl", "");
             String captionToken = optionalToken(response.body,
                     "captionSessionToken");
             if (responsive && !acceptedResponsiveHls(response.body,requestedBufferAheadMs)) {
+                startupFailureTag = "responsive_policy_not_confirmed";
                 teardown(base, token);
                 throw new IOException("Responsive HLS policy not confirmed");
             }
-            if(qualityRecoverySupported&&(longValue(response.body,"videoTargetKbps",-1)!=requestedVideoKbps
-                    ||longValue(response.body,"videoCeilingKbps",-1)!=requestedVideoKbps)){
+            if(qualityRecoverySupported&&!acceptedInitialQuality(response.body,requestedVideoKbps,
+                    adaptiveMinimumKbps,adaptiveStartup)){
+                startupFailureTag = "initial_quality_not_confirmed";
                 teardown(base,token);
                 throw new IOException("Direct initial quality not confirmed");
             }
-            if (!media.startsWith("/v1/direct/media/"))
+            if (!media.startsWith("/v1/direct/media/")) {
+                startupFailureTag = "invalid_media_url";
                 throw new IOException("invalid direct media URL");
+            }
+            final String playable=ownedMediaUrl(base,media,response.body);
             boolean accepted;
             synchronized (lock)
             {
@@ -419,16 +531,16 @@ public final class MimDirectSessionClient
                     // transport for completed recordings. The provider corrects
                     // that hint only after proving no writer; its positive
                     // burst is the authoritative completed-source evidence.
-                    completedResponsiveHlsActive = HlsPlaybackPolicy.confirmedCompleted(
+                    completedResponsiveHlsActive = "hls".equals(delivery)&&HlsPlaybackPolicy.confirmedCompleted(
                             responsive, longValue(response.body,"startupBurstSeconds",0));
                     acceptedBufferAheadMs=requestedBufferAheadMs;
                     acceptedDeinterlace = deinterlace;
                     startOffsetMs = 0L;
                     openedAtNanos = System.nanoTime();
-                    activeMediaUrl=base+media;activeCaptionToken=captionToken;
+                    activeMediaUrl=playable;activeCaptionToken=captionToken;actualDelivery="opening";
                     acceptedVideoKbps=(int)longValue(response.body,"videoTargetKbps",6000);
                     qualityCeilingKbps=qualityRecoverySupported?(int)longValue(response.body,"videoCeilingKbps",acceptedVideoKbps):acceptedVideoKbps;
-                    qualityInitialPositionMs=0;qualityClockHoldMs=-1;bufferReportAt=-1;bufferReportId=0;bufferReportBusy=false;bufferObservation="warming-up";
+                    qualityInitialPositionMs=0;qualityClockHoldMs=-1;bufferReportAt=-1;bufferReportId=0;bufferReportBusy=false;bufferPressure.reset();bufferObservation="warming-up";
                     quality.source(new MimDirectQualityClient.Source(owner,base,token,activeMediaUrl,captionToken,0,acceptedVideoKbps,qualityCeilingKbps,qualityRecoverySupported),qualitySupported);
                 }
             }
@@ -440,8 +552,9 @@ public final class MimDirectSessionClient
             if (!captionToken.isEmpty())
                 MiniclientApplication.get().getFixedCaptionSideChannel()
                         .startClaimed(base, captionToken);
-            state = "active_" + mode;
-            return base + media;
+            state = "active_" + mode+("hls".equals(delivery)?"":"_"+delivery);
+            startupFailureTag = "";
+            return playable;
         }
         catch (Exception failure)
         {
@@ -456,8 +569,25 @@ public final class MimDirectSessionClient
             }
             log.debug("Optional MIM Direct start failed ({})",
                     failure.getClass().getSimpleName());
+            log.debug("Optional MIM Direct startup phase: {}", startupFailureTag);
             return null;
         }
+    }
+
+    /** Closed startup vocabulary: never expose response bodies, paths or tokens. */
+    static String startupResponseTag(int status, String body) {
+        String prefix = status >= 100 && status <= 599 ? "http_" + status : "http_unknown";
+        if (status == 200) return "response_validation";
+        String code = body != null && body.length() <= 4096 ? stringValue(body,"error","") : "";
+        for (String known : new String[]{"mim_direct_start_failed", "direct_session_limit",
+                "caption_side_channel_capacity", "caption_capacity", "runtime_rate_unavailable",
+                "source_not_authorized", "source_not_found", "direct_handoff_in_progress",
+                "invalid_direct_mode", "invalid_bitrate_range", "source_not_current",
+                "direct_caption_slot_unavailable", "direct_caption_tap_unavailable",
+                "mim_direct_disabled", "responsive_hls_unavailable", "encoder_policy_unavailable",
+                "hardware_backend_unavailable", "direct_handoff_cancelled"})
+            if (known.equals(code)) return prefix + "_" + known;
+        return prefix + "_unclassified";
     }
 
     static boolean blocksOriginalPullAfterStartFailure(String mode,boolean strictOutput){
@@ -649,6 +779,7 @@ public final class MimDirectSessionClient
 
     public void release(Object playbackOwner)
     {
+        continuousPush.releaseOwner(playbackOwner);
         // Player free/activity destruction normally runs on Android's main
         // thread. HttpURLConnection is forbidden there and used to fail with
         // NetworkOnMainThreadException, leaving an orphan server producer.
@@ -673,7 +804,7 @@ public final class MimDirectSessionClient
             quality.source(null,false);
             previews.source(null,"","",false);
             base = baseUrl; token = sessionToken;
-            owner = null; sessionToken = ""; startOffsetMs = 0L;acceptedBufferAheadMs=0;
+            owner = null; sessionToken = ""; startOffsetMs = 0L;acceptedBufferAheadMs=0;pendingAudioIndex=-2;pendingAudioRevision++;
             completedResponsiveHlsActive = false;
             outputToken="";outputStatus="";outputReadBusy=false;
             acceptedDeinterlace = "";
@@ -720,11 +851,15 @@ public final class MimDirectSessionClient
             final String base;
             final String token;
             final long requestGeneration;
+            final int audioIndex;
+            final long audioRevision;
             synchronized (lock)
             {
                 if (owner != playbackOwner || sessionToken.isEmpty()) return null;
                 base = baseUrl; token = sessionToken;
                 requestGeneration = lifecycleGeneration;
+                audioIndex=pendingAudioIndex;
+                audioRevision=pendingAudioRevision;
             }
             String failureTag = "";
             try
@@ -732,6 +867,10 @@ public final class MimDirectSessionClient
                 String deinterlace = currentDeinterlace();
                 String route=qualitySeek==null?"/v1/direct/restart?token="+token:
                     "/v1/direct/quality/seek?token="+qualitySeek.original.token+"&replacementToken="+qualitySeek.candidate.token;
+                if(audioIndex>=-1){
+                    if(qualitySeek!=null)throw new IOException("audio selection waits for quality replacement");
+                    route+="&audioSelectionRevision=1&audioStreamIndex="+audioIndex;
+                }
                 Response response = request("POST", base,
                         route + "&startMs=" +
                                 Math.max(0L, requestedStartMs) + "&deinterlace=" +
@@ -749,6 +888,7 @@ public final class MimDirectSessionClient
                         "captionSessionToken");
                 if (!media.startsWith("/v1/direct/media/"))
                     throw new IOException("invalid direct restart URL");
+                final String playable=ownedMediaUrl(base,media,response.body);
                 boolean accepted;
                 synchronized (lock)
                 {
@@ -756,13 +896,13 @@ public final class MimDirectSessionClient
                             owner == playbackOwner && sessionToken.equals(token);
                     if (accepted)
                     {
-                        sessionToken = replacementToken;
+                        sessionToken = replacementToken;completePendingAudio(audioRevision);
                         outputToken=replacementToken;outputStatus=response.body;
                         acceptedDeinterlace = deinterlace;
                         startOffsetMs = Math.max(0L, effectiveStartMs);
                         lastRestartClamped = startOffsetMs != Math.max(0L, requestedStartMs);
                         openedAtNanos = System.nanoTime();
-                        activeMediaUrl=base+media;activeCaptionToken=captionToken;qualityInitialPositionMs=0;qualityClockHoldMs=-1;
+                        activeMediaUrl=playable;activeCaptionToken=captionToken;actualDelivery="opening";qualityInitialPositionMs=0;qualityClockHoldMs=-1;
                         // An atomic seek can choose the original rather than
                         // an uncommitted candidate. Trust the returned owner,
                         // not the target cached while that candidate was bound.
@@ -773,7 +913,7 @@ public final class MimDirectSessionClient
                         completedResponsiveHlsActive = completedResponsiveHlsActive
                                 && responsiveHlsActive && longValue(response.body,"startupBurstSeconds",0)>0;
                         qualityCeilingKbps=(int)longValue(response.body,"videoCeilingKbps",qualityCeilingKbps);
-                        bufferReportAt=-1;bufferReportBusy=false;bufferObservation="seek-warming-up";
+                        bufferReportAt=-1;bufferReportBusy=false;bufferPressure.reset();bufferObservation="seek-warming-up";
                         quality.seekSource(new MimDirectQualityClient.Source(owner,base,replacementToken,activeMediaUrl,captionToken,startOffsetMs,acceptedVideoKbps,qualityCeilingKbps,qualityRecoverySupported),qualitySupported);
                     }
                 }
@@ -788,11 +928,12 @@ public final class MimDirectSessionClient
                 if (!captionToken.isEmpty())
                     MiniclientApplication.get().getFixedCaptionSideChannel()
                             .startClaimed(base, captionToken);
-                state = "active_" + activeMode;
-                return base + media;
+                state = "active_" + activeMode+("hls".equals(delivery)?"":"_"+delivery);
+                return playable;
             }
             catch (Exception failure)
             {
+                synchronized(lock){if(owner==playbackOwner&&lifecycleGeneration==requestGeneration)completePendingAudio(audioRevision);}
                 state = "restart_failed_session_retained_" +
                         (failureTag.isEmpty() ? failure.getClass().getSimpleName() : failureTag);
                 log.warn("MIM Direct restart failed; retaining the active session ({})",
@@ -834,18 +975,21 @@ public final class MimDirectSessionClient
 
     private void stopTransportOnly()
     {
+        continuousPush.stop();
         release(null);
         synchronized (lock)
         {
             baseUrl = "";
             activeMode = MimDirectTransportPolicy.OFF;
+            delivery="hls";actualDelivery="off";continuousPort=0;
             hlsSelected = false;
             responsiveHlsNegotiated = responsiveHlsActive = false;
             qualitySupported=false;
             previewSupported=false;
-            outputSettings=null;outputNegotiated=false;encoderPoliciesNegotiated=false;hardwareBackendsNegotiated=false;hlsBufferNegotiated=false;outputReadBusy=false;outputStatus="";outputToken="";
-            runtimeActive=runtimeNegotiated=runtimeBusy=false;runtimeState="off";bufferReportBusy=false;bufferReportAt=-1;bufferObservation="inactive";
+            outputSettings=null;outputNegotiated=false;encoderPoliciesNegotiated=false;hardwareBackendsNegotiated=false;hlsBufferNegotiated=false;audioSelectionNegotiated=false;pendingAudioIndex=-2;pendingAudioRevision++;outputReadBusy=false;outputStatus="";outputToken="";
+            runtimeActive=runtimeNegotiated=runtimeBusy=false;runtimeState="off";bufferReportBusy=false;bufferReportAt=-1;bufferPressure.reset();bufferObservation="inactive";
             runtimeAvailable=false;bufferAdaptiveAvailable=false;bufferAdaptiveNegotiated=false;
+            adaptiveStartupAvailable=false;
         }
         state = "off";
     }
@@ -863,7 +1007,7 @@ public final class MimDirectSessionClient
         {
             long ageNs = openedAtNanos == 0L ? Long.MAX_VALUE
                     : System.nanoTime() - openedAtNanos;
-            if (owner != playbackOwner || sessionToken.isEmpty() ||
+            if (owner != playbackOwner || sessionToken.isEmpty() || pendingAudioIndex>=-1 ||
                     requestedStartMs != startOffsetMs ||
                     !isStartupSeekAge(ageNs)) return false;
             state = "active_" + activeMode + "_startup_seek_suppressed";
@@ -887,18 +1031,37 @@ public final class MimDirectSessionClient
         synchronized (lock) { return owner == playbackOwner && !sessionToken.isEmpty(); }
     }
 
+    /** Older Copy providers may expose decoder tracks without source selection. */
+    public boolean usesDecoderAudioTracks(Object playbackOwner)
+    {
+        synchronized (lock) {
+            return owner != playbackOwner || sessionToken.isEmpty()
+                    || MimDirectTransportPolicy.COPY.equals(activeMode);
+        }
+    }
+
     /** Actual owned HLS output, not merely a saved preference or fallback. */
     public boolean ownsHls(Object playbackOwner)
     {
         synchronized (lock) {
-            return hlsSelected && owner == playbackOwner && !sessionToken.isEmpty();
+            return "hls".equals(delivery)&&hlsSelected && owner == playbackOwner && !sessionToken.isEmpty();
         }
     }
 
     public boolean ownsResponsiveHls(Object playbackOwner)
     {
         synchronized (lock) {
-            return responsiveHlsActive && hlsSelected && owner == playbackOwner && !sessionToken.isEmpty();
+            return "hls".equals(delivery)&&responsiveHlsActive && hlsSelected && owner == playbackOwner && !sessionToken.isEmpty();
+        }
+    }
+
+    /** Load-control eligibility only. Continuous TS has no HLS playlist clock
+     * or retained buffered-seek contract, even when its producer is responsive. */
+    public boolean ownsResponsiveDelivery(Object playbackOwner)
+    {
+        synchronized (lock) {
+            return responsiveHlsActive && hlsSelected && owner == playbackOwner
+                    && !sessionToken.isEmpty();
         }
     }
 
@@ -978,7 +1141,8 @@ public final class MimDirectSessionClient
      * no URLs, player polling or new traffic are added for diagnostics. */
     public String qualityObservationForDiagnostics(){synchronized(lock){return owner!=null&&qualitySupported?
         bufferObservation:"inactive";}}
-    public int qualityVideoTargetForDiagnostics(){synchronized(lock){return owner!=null&&qualitySupported?acceptedVideoKbps:0;}}
+    public int qualityVideoTargetForDiagnostics(){if(continuousPush.active())return continuousPush.currentKbps();synchronized(lock){return owner!=null&&qualitySupported?acceptedVideoKbps:0;}}
+    public int qualityVideoCeilingForDiagnostics(){if(continuousPush.active())return continuousPush.maximumKbps();synchronized(lock){return owner!=null&&qualitySupported?qualityCeilingKbps:0;}}
     public int qualityRecoveryTarget(){synchronized(lock){return owner!=null&&qualityRecoverySupported&&acceptedVideoKbps<qualityCeilingKbps?Math.min(qualityCeilingKbps,acceptedVideoKbps*5/4):0;}}
 
     /** Existing published-segment reads provide a bounded observation, never
@@ -987,22 +1151,27 @@ public final class MimDirectSessionClient
     void observeQualityTransfer(Object playbackOwner,String uri,long bytes,long readMs,long position,boolean recentlyBuffering,long reserveMs,MimDirectQualityClient.Renderer renderer){
         // Transfer timing is diagnostic only; it must never decide adaptation.
     }
-    void suspendQualityBuffer(Object playbackOwner){synchronized(lock){if(owner==playbackOwner){bufferNeedsReset=true;bufferObservation="paused-or-starting";}}}
+    void observeBuffering(Object playbackOwner,boolean buffering,boolean eligible,boolean directReady){
+        synchronized(lock){if(owner==playbackOwner)bufferPressure.observe(buffering,eligible&&directReady&&!bufferNeedsReset);}
+        continuousPush.buffering(playbackOwner,buffering,eligible);
+    }
+    void suspendQualityBuffer(Object playbackOwner){synchronized(lock){if(owner==playbackOwner){bufferNeedsReset=true;bufferPressure.reset();bufferObservation="paused-or-starting";}}}
     void observeQualityBuffer(Object playbackOwner,long position,boolean recentlyBuffering,long reserveMs,int minimum,MimDirectQualityClient.Renderer renderer){
-        final String base,token;final long generation,report,local;final boolean eligible;
+        final String base,token;final long generation,report,local;final boolean eligible,pressure;
         synchronized(lock){
-            if(owner!=playbackOwner||!bufferAdaptiveNegotiated||!qualitySupported||runtimeBusy||bufferReportBusy||quality.pending(playbackOwner)||runtimeState.startsWith("unconfirmed"))return;
+            if(owner!=playbackOwner||pendingAudioIndex>=-1||!bufferAdaptiveNegotiated||!qualitySupported||runtimeBusy||bufferReportBusy||quality.pending(playbackOwner)||runtimeState.startsWith("unconfirmed"))return;
             long now=System.nanoTime()/1000000L;
-            if(bufferReportAt>=0&&now-bufferReportAt<3000)return;
+            if(!BufferReportCadence.due(now,bufferReportAt))return;
             bufferReportAt=now;bufferReportBusy=true;base=baseUrl;token=sessionToken;generation=lifecycleGeneration;report=++bufferReportId;local=position-startOffsetMs;
             eligible=!bufferNeedsReset;bufferNeedsReset=false;
+            pressure=bufferPressure.report(eligible);
         }
         qualityWorker.execute(()->{
             try{
                 synchronized(lock){if(owner!=playbackOwner||generation!=lifecycleGeneration||!sessionToken.equals(token))return;}
                 if(!renderer.eligible())return;
                 Response response=request("POST",base,"/v1/direct/buffer?token="+token+"&reportId="+report+
-                    "&positionMs="+Math.max(0,local)+"&bufferMs="+reserveMs+"&buffering="+recentlyBuffering+"&eligible="+eligible,1500,3000);
+                    "&positionMs="+Math.max(0,local)+"&bufferMs="+reserveMs+"&buffering="+pressure+"&eligible="+eligible,1500,3000);
                 if(response.status!=200||longValue(response.body,"revision",0)!=1||longValue(response.body,"reportId",0)!=report)throw new IOException("buffer_report_unavailable");
                 int target=(int)longValue(response.body,"targetKbps",0);boolean constrained;
                 synchronized(lock){
@@ -1026,8 +1195,9 @@ public final class MimDirectSessionClient
             // response was lost. Keep playing but hold adaptation until a new
             // source/seek establishes a fresh owner; never use stale target
             // metadata to launch a replacement or replay a relative command.
-            if(runtimeState.startsWith("unconfirmed"))return false;
+            if(pendingAudioIndex>=-1||runtimeState.startsWith("unconfirmed"))return false;
             if(runtimeActive)return requestRuntimeRate(playbackOwner,kbps);
+            if(!"hls".equals(delivery))return false; // no unqualified continuous replacement handoff
         }
         return quality.request(playbackOwner,position,kbps,new MimDirectQualityClient.Renderer(){
             public long position(){return renderer.position();}
@@ -1094,7 +1264,7 @@ public final class MimDirectSessionClient
     boolean bindQuality(Object playbackOwner,MimDirectQualityClient.Lease lease,long latestPosition){
         synchronized(lock){
             if(owner!=playbackOwner||!sessionToken.equals(lease.original.token)||!quality.bind(lease,latestPosition))return false;
-            bufferReportAt=-1;bufferReportBusy=false;bufferObservation="replacement-warming-up";
+            bufferReportAt=-1;bufferReportBusy=false;bufferPressure.reset();bufferObservation="replacement-warming-up";
             sessionToken=lease.candidate.token;startOffsetMs=lease.candidate.offset;activeMediaUrl=lease.candidate.media;
             activeCaptionToken=lease.candidate.caption;acceptedVideoKbps=lease.candidate.kbps;
             qualityInitialPositionMs=Math.max(0,lease.join-startOffsetMs);openedAtNanos=System.nanoTime();
@@ -1113,8 +1283,13 @@ public final class MimDirectSessionClient
         if(source.caption.isEmpty())return;
         // Caption HTTP commissioning belongs off Android's main thread. The
         // existing side-channel controller generation guards stale claims.
-        qualityWorker.execute(()->{synchronized(lock){if(owner!=source.owner||!sessionToken.equals(source.token))return;}
-            MiniclientApplication.get().getFixedCaptionSideChannel().startClaimed(source.base,source.caption);});
+        qualityWorker.execute(()->{synchronized(lock){
+            if(owner!=source.owner||!sessionToken.equals(source.token))return;
+            // Keep token validation and attachment transfer atomic with a new
+            // source on this same player object. This queues workers only;
+            // caption HTTP remains outside both lifecycle locks.
+            MiniclientApplication.get().getFixedCaptionSideChannel().replaceClaimed(source.owner,source.base,source.caption);
+        }});
     }
 
     public boolean lastRestartWasClamped(Object playbackOwner)
@@ -1135,7 +1310,7 @@ public final class MimDirectSessionClient
     {
         final String base;
         final String token;
-        synchronized (lock) { base = baseUrl; token = sessionToken; }
+        synchronized (lock) { base = "hls".equals(delivery) ? baseUrl : activeMediaUrl; token = sessionToken; }
         return compareMediaUri(base, token, observedUri);
     }
 
@@ -1187,7 +1362,14 @@ public final class MimDirectSessionClient
         return Math.max(0L, sageMediaTimeMs - directStartMs);
     }
 
-    public String stateForDiagnostics() { return state; }
+    public void observeDelivery(Object playbackOwner,String mediaUrl,String actual){
+        if(!java.util.Arrays.asList("http_ts","websocket_ts","http_ts_takeover").contains(actual))return;
+        synchronized(lock){if(owner==playbackOwner&&activeMediaUrl.equals(mediaUrl))actualDelivery=actual;}
+    }
+    public String stateForDiagnostics() {
+        if("transcoded_push_stock_owned".equals(state))return state+":"+continuousPush.state();
+        synchronized(lock){return state+(owner!=null&&!"hls".equals(delivery)?":actual="+actualDelivery:"");}
+    }
     public String acceptedDeinterlaceForDiagnostics()
     {
         synchronized (lock)
@@ -1254,9 +1436,26 @@ public final class MimDirectSessionClient
         return section.find()&&Pattern.compile("\"runtimeBitrateControlRevision\"\\s*:\\s*1\\s*[,}]").matcher(section.group(1)).find();
     }
     static boolean supportsOutputRevision(String body,String name){
-        if(!"outputSettingsRevision".equals(name)&&!"encoderPolicyRevision".equals(name)&&!"hardwareBackendRevision".equals(name)&&!"hlsBufferRevision".equals(name))return false;
+        if(!"outputSettingsRevision".equals(name)&&!"encoderPolicyRevision".equals(name)&&!"hardwareBackendRevision".equals(name)&&!"hlsBufferRevision".equals(name)&&!"adaptiveStartupRevision".equals(name)&&!"continuousTsRevision".equals(name)&&!"audioSelectionRevision".equals(name))return false;
         Matcher section=Pattern.compile("\"mimDirect\"\\s*:\\s*(\\{[^{}]*\\})").matcher(body==null?"":body);
         return section.find()&&Pattern.compile("\""+name+"\"\\s*:\\s*1\\s*[,}]").matcher(section.group(1)).find();
+    }
+
+    static boolean acceptedInitialQuality(String body,int maximum,int minimum,boolean adjusted){
+        long target=longValue(body,"videoTargetKbps",-1),ceiling=longValue(body,"videoCeilingKbps",-1);
+        if(ceiling!=maximum)return false;
+        if(!adjusted)return target==maximum;
+        return longValue(body,"adaptiveStartupRevision",0)==1
+            &&target>=minimum&&target<=maximum;
+    }
+    private String ownedMediaUrl(String base,String media,String body)throws IOException{
+        if("hls".equals(delivery))return base+media;
+        if(!"continuous-ts".equals(stringValue(body,"streamTransport",""))
+            ||longValue(body,"continuousTsPort",0)!=continuousPort
+            ||!media.matches("/v1/direct/media/[0-9a-f]{64}/stream\\.ts"))throw new IOException("continuous_media_not_confirmed");
+        try{return new URI("http",null,URI.create(base).getHost(),continuousPort,media,
+            "websocket_ts".equals(delivery)?"vibe_ws=1":"vibe_http=1",null).toString();}
+        catch(java.net.URISyntaxException invalid){throw new IOException("continuous_origin_invalid",invalid);}
     }
 
     static boolean acceptedResponsiveHls(String body)
@@ -1333,10 +1532,26 @@ public final class MimDirectSessionClient
         catch (NumberFormatException invalid) { return fallback; }
     }
 
+    interface CapabilityRead { Response get(int connectMs, int readMs) throws IOException; }
+
+    /** Only repeat the idempotent metadata GET after a cold probe timeout.
+     * Keep the warm path fast and retain bounded unavailable-provider fallback.
+     * Never use this policy for Watch, create, seek, rate or teardown requests. */
+    static Response readCapabilities(CapabilityRead read) throws IOException
+    {
+        try { return read.get(750, 900); }
+        catch (java.net.SocketTimeoutException coldProbe) {
+            if (Thread.currentThread().isInterrupted()) throw coldProbe;
+            log.debug("Provider metadata timed out; one bounded read-only capability retry");
+            return read.get(750, 12000);
+        }
+    }
+
     static Response request(String method, String base, String path,
                                     int connectMs, int readMs) throws IOException
     {
         HttpURLConnection connection = (HttpURLConnection) new URL(base + path).openConnection();
+        try {
         connection.setConnectTimeout(connectMs);
         connection.setReadTimeout(readMs);
         connection.setUseCaches(false);
@@ -1352,8 +1567,8 @@ public final class MimDirectSessionClient
         int status = connection.getResponseCode();
         InputStream input = status >= 400 ? connection.getErrorStream() : connection.getInputStream();
         String body = input == null ? "" : readBounded(input);
-        connection.disconnect();
         return new Response(status, body);
+        } finally { connection.disconnect(); }
     }
 
     private static String readBounded(InputStream input) throws IOException

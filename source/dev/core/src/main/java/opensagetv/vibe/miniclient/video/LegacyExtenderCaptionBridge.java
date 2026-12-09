@@ -44,6 +44,7 @@ public final class LegacyExtenderCaptionBridge
     private int forwardedSamples;
     private long forwardedBytes;
     private boolean forwardingCurrentStream;
+    private long retainedMinimumUs = Long.MIN_VALUE;
     private boolean flushPending;
     // The event header/payload lengths are unsigned16-bit on stock Core.
     // Batch complete8-byte CC records, preserve every embedded PTS/control and
@@ -64,7 +65,7 @@ public final class LegacyExtenderCaptionBridge
      */
     public synchronized boolean onCeaSample(long timeUs, byte[] sample)
     {
-        if (sample == null || sample.length < 3)
+        if (sample == null || sample.length < 3 || timeUs < retainedMinimumUs)
             return false;
 
         int payloadHash = Arrays.hashCode(sample);
@@ -209,9 +210,19 @@ public final class LegacyExtenderCaptionBridge
      */
     public synchronized void clearPending()
     {
+        retainedMinimumUs = Long.MIN_VALUE;
         pending.clear();
         recentSamples.clear();
         forwardingCurrentStream = false;
+    }
+
+    /** Same-source forward seek: keep future read-ahead; reject late pre-seek
+     * packets without network I/O. Caller posts the ordinary caption reset. */
+    public synchronized void retainAfterForwardSeek(long timeUs)
+    {
+        retainedMinimumUs = Math.max(retainedMinimumUs, timeUs);
+        while (!pending.isEmpty() && pending.peekFirst().timeUs < retainedMinimumUs)
+            pending.removeFirst();
     }
 
     /** Send the legacy caption-screen reset after {@link #clearPending()}. */

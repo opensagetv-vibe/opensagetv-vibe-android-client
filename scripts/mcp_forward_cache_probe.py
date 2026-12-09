@@ -108,7 +108,8 @@ def reject_outside_window(client, adb):
 def probe_audio_tracks(client, adb):
     """Switch existing tracks, not output mode/offset, then seek their new queues."""
     initial = call_dict(client, 'dev_player_state')
-    require(int(initial.get('audioTrackCount', 0)) >= 2, 'Two actual audio tracks required')
+    from audio_selection_evidence import audio_track_count, audio_selection_field
+    require(audio_track_count(initial) >= 2, 'Two actual source/player audio tracks required')
     rows = []
     for ordinal in (1, 0):
         selected = call_dict(client, 'dev_set_audio_track', {'index': ordinal})
@@ -118,7 +119,7 @@ def probe_audio_tracks(client, adb):
                             'expect_video': True, 'expect_audio': True}, timeout=60)
         require(output.get('passed'), 'Switched track lost actual A/V')
         state = call_dict(client, 'dev_player_state')
-        require(state.get('selectedAudioTrack') == selected.get('playerIndex')
+        require(state.get(audio_selection_field(selected)) == selected.get('playerIndex')
                 and state.get('audioOffsetMs') == initial.get('audioOffsetMs')
                 and state.get('audioOutputMode') == initial.get('audioOutputMode'),
                 'Track/offset/output ownership changed unexpectedly')

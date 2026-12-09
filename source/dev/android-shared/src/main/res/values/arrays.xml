@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string-array name="entries_mim_direct_delivery"><item>HLS</item><item>Continuous HTTP TS (Experimental)</item><item>Continuous WebSocket TS (Experimental)</item></string-array>
+    <string-array name="values_mim_direct_delivery"><item>hls</item><item>http_ts</item><item>websocket_ts</item></string-array>
     <string-array name="entries_video_deinterlace_mode">
         <item>Auto</item>
         <item>Off</item>
@@ -56,6 +58,7 @@
         <item>Push</item>
         <item>Pull</item>
         <item>Fixed</item>
+        <item>Transcoded Push (Experimental)</item>
         <item>SMB Direct</item>
         <item>SMB Direct (Auto fallback)</item>
     </string-array>
@@ -64,6 +67,7 @@
         <item>dynamic</item>
         <item>pull</item>
         <item>fixed</item>
+        <item>transcoded_push</item>
         <item>smb_direct</item>
         <item>smb_auto</item>
     </string-array>

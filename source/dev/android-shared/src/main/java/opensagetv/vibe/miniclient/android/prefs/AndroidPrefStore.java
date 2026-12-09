@@ -39,6 +39,8 @@ public class AndroidPrefStore implements PrefStore
     public static final String SMB_PROFILE_DOMAIN = "smb_profiles/auth/domain";
     public static final String SMB_DIAGNOSTICS_DIRECTORY = "smb_diagnostics/directory";
     public static final String SERVER_DIAGNOSTICS_ENABLED = "server_diagnostics/enabled";
+    public static final String AUTOMATIC_INCIDENT_UPLOADS = "server_diagnostics/automatic_incidents";
+    public static final String AUTOMATIC_INCIDENT_STATUS = "server_diagnostics/automatic_status";
     public static final String SERVER_DIAGNOSTICS_PORT = "server_diagnostics/port";
     public static final String SERVER_DIAGNOSTICS_STATUS = "server_diagnostics/status";
     public static final String SERVER_DIAGNOSTICS_LAST_TIME = "server_diagnostics/last_time";
@@ -379,12 +381,14 @@ public class AndroidPrefStore implements PrefStore
     @Override
     public String getFixedEncodingPreference()
     {
+        if (opensagetv.vibe.miniclient.StreamingModePolicy.isTranscodedPush(getStreamingMode())) return "always";
         return prefs.getString(AndroidPrefStore.FIXED_ENCODING_PREFERENCE, AndroidPrefStore.FIXED_ENCODING_PREFERENCE_DEFAULT);
     }
 
     @Override
     public String getFixedEncodingContainerFormat()
     {
+        if (opensagetv.vibe.miniclient.StreamingModePolicy.isTranscodedPush(getStreamingMode())) return "mpegts";
         return this.getString(AndroidPrefStore.FIXED_ENCODING_FORMAT, AndroidPrefStore.FIXED_ENCODING_FORMAT_DEFAULT);
     }
 
@@ -440,6 +444,7 @@ public class AndroidPrefStore implements PrefStore
     @Override
     public String getFixedRemuxingPreference()
     {
+        if (opensagetv.vibe.miniclient.StreamingModePolicy.isTranscodedPush(getStreamingMode())) return "off";
         return this.getString(AndroidPrefStore.FIXED_REMUXING_PREFERENCE, AndroidPrefStore.FIXED_REMUXING_PREFERENCE_DEFAULT);
     }
 

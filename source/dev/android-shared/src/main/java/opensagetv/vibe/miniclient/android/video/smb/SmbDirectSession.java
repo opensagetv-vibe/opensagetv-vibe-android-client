@@ -23,6 +23,8 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import opensagetv.vibe.miniclient.net.GrowingDataSource;
+import opensagetv.vibe.miniclient.net.MediaServerSizeSource;
+import opensagetv.vibe.miniclient.net.MediaServerSizeSnapshot;
 import opensagetv.vibe.miniclient.net.ISageTVDataSource;
 import opensagetv.vibe.miniclient.net.ShadowMediaServerSession;
 import opensagetv.vibe.miniclient.net.SmbMappedPath;
@@ -31,7 +33,7 @@ import opensagetv.vibe.miniclient.media.TeletextPesProbe;
 import opensagetv.vibe.miniclient.media.TeletextSubtitleEngine;
 
 /** One playback-owned SMB file plus its minimally active shadow MediaServer session. */
-public final class SmbDirectSession implements ISageTVDataSource, GrowingDataSource
+public final class SmbDirectSession implements ISageTVDataSource, GrowingDataSource, MediaServerSizeSource
 {
     private final String sageServerHost;
     private final SmbDirectConfig config;
@@ -58,6 +60,7 @@ public final class SmbDirectSession implements ISageTVDataSource, GrowingDataSou
     private String sageOriginalPath = "";
     private boolean open;
     private long size = -1;
+    private volatile MediaServerSizeSnapshot sizeDeclaration = MediaServerSizeSnapshot.UNKNOWN;
     private long bytesRead;
     private long readCount;
     private long seekCount;
@@ -91,6 +94,7 @@ public final class SmbDirectSession implements ISageTVDataSource, GrowingDataSou
         {
             shadow = new ShadowMediaServerSession(sageServerHost);
             shadow.open(original);
+            sizeDeclaration = shadow.getMediaServerSizeSnapshot();
 
             SmbConfig smbConfig = SmbConfig.builder()
                     // SMB playback is intentionally bursty: ExoPlayer fills its local
@@ -207,6 +211,11 @@ public final class SmbDirectSession implements ISageTVDataSource, GrowingDataSou
     @Override
     public synchronized long size() { return size; }
 
+    @Override public MediaServerSizeSnapshot getMediaServerSizeSnapshot()
+    {
+        return releaseRequested.get() ? MediaServerSizeSnapshot.UNKNOWN : sizeDeclaration;
+    }
+
     /** Range close is intentionally a no-op; release() owns the playback session. */
     @Override
     public synchronized void close() { release(); }
@@ -214,6 +223,7 @@ public final class SmbDirectSession implements ISageTVDataSource, GrowingDataSou
     public void release()
     {
         if (!releaseRequested.compareAndSet(false, true)) return;
+        sizeDeclaration = MediaServerSizeSnapshot.UNKNOWN;
         if (Looper.myLooper() != Looper.getMainLooper())
         {
             cleanupAndShutdown();

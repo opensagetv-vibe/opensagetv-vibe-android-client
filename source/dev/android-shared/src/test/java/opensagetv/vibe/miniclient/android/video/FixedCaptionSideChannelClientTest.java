@@ -23,6 +23,171 @@ import static org.junit.Assert.assertTrue;
 
 public class FixedCaptionSideChannelClientTest
 {
+    @Test public void qualityReplacementKeepsOwnerAndWaitsForNewEpochClock() throws Exception {
+        SimpleHttpServer server=new SimpleHttpServer(new AtomicInteger());server.start();
+        FixedCaptionSideChannelClient client=new FixedCaptionSideChannelClient();Object owner=new Object();
+        AtomicInteger delivered=new AtomicInteger();
+        try {
+            String base="http://127.0.0.1:"+server.port();
+            client.startClaimed(base,SESSION_TOKEN);
+            client.attach(owner,new LegacyExtenderCaptionBridge((pts,duration,data,flags)->delivered.incrementAndGet()));
+            client.updatePlaybackClock(owner,2000);
+            long deadline=System.currentTimeMillis()+4000;
+            while(delivered.get()==0&&System.currentTimeMillis()<deadline)Thread.sleep(20);
+            assertTrue(delivered.get()>0);
+            assertTrue(client.replaceClaimed(owner,base,SESSION_TOKEN+"00"));
+            int prior=delivered.get();Thread.sleep(400);
+            assertEquals("old caption clock must not drain the replacement epoch",prior,delivered.get());
+            assertEquals(-1L,client.lastPollClockMsForDiagnostics());
+            client.updatePlaybackClock(owner,2000);deadline=System.currentTimeMillis()+4000;
+            while(delivered.get()==prior&&System.currentTimeMillis()<deadline)Thread.sleep(20);
+            assertTrue("replacement lost owner/clock without a new player attach",delivered.get()>prior);
+            assertTrue(client.lastPollClockMsForDiagnostics()>=2000);
+            assertEquals(0,server.reservations.get());
+        } finally {client.stop();server.close();}
+    }
+
+    @Test public void qualityReplacementPreservesPauseUntilSameOwnerResumes() throws Exception {
+        SimpleHttpServer server=new SimpleHttpServer(new AtomicInteger());server.start();
+        FixedCaptionSideChannelClient client=new FixedCaptionSideChannelClient();Object owner=new Object();
+        CountDownLatch delivered=new CountDownLatch(1);
+        try {
+            String base="http://127.0.0.1:"+server.port();client.startClaimed(base,SESSION_TOKEN);
+            client.attach(owner,new LegacyExtenderCaptionBridge((pts,duration,data,flags)->delivered.countDown()));
+            client.setPaused(owner,true);client.updatePlaybackClock(owner,2000);
+            assertTrue(client.replaceClaimed(owner,base,SESSION_TOKEN+"00"));
+            client.updatePlaybackClock(owner,2000);
+            assertFalse(delivered.await(600,TimeUnit.MILLISECONDS));
+            client.setPaused(owner,false);
+            assertTrue(delivered.await(4,TimeUnit.SECONDS));
+        } finally {client.stop();server.close();}
+    }
+
+    @Test public void staleOrInvalidQualityClaimCannotReplaceCurrentAttachment() throws Exception {
+        SimpleHttpServer server=new SimpleHttpServer(new AtomicInteger());server.start();
+        FixedCaptionSideChannelClient client=new FixedCaptionSideChannelClient();Object owner=new Object();
+        try {
+            String base="http://127.0.0.1:"+server.port();client.startClaimed(base,SESSION_TOKEN);
+            client.attach(owner,new LegacyExtenderCaptionBridge((pts,duration,data,flags)->{}));
+            assertFalse(client.replaceClaimed(new Object(),base,SESSION_TOKEN+"00"));
+            assertFalse(client.replaceClaimed(owner,base,"invalid"));
+            assertEquals("active",client.stateForDiagnostics());
+            client.detach(owner,false);
+            assertFalse(client.replaceClaimed(owner,base,SESSION_TOKEN+"00"));
+            client.stop();assertFalse(client.replaceClaimed(owner,base,SESSION_TOKEN+"00"));
+        } finally {client.stop();server.close();}
+    }
+
+    @Test public void endedLegacyTapReservesOnSameTickWithoutRetryLoop() throws Exception {
+        SimpleHttpServer server=new SimpleHttpServer(new AtomicInteger());
+        server.endAfterFirstCaption=true;server.captionRequests.set(1);server.start();
+        FixedCaptionSideChannelClient client=new FixedCaptionSideChannelClient();Object owner=new Object();
+        java.util.concurrent.ScheduledExecutorService worker=java.util.concurrent.Executors.newSingleThreadScheduledExecutor();
+        try {
+            for (Object[] field:new Object[][]{{"executor",worker},{"baseUrl","http://127.0.0.1:"+server.port()},{"sessionToken",SESSION_TOKEN}}) {
+                java.lang.reflect.Field value=FixedCaptionSideChannelClient.class.getDeclaredField((String)field[0]);value.setAccessible(true);value.set(client,field[1]);
+            }
+            client.attach(owner,new LegacyExtenderCaptionBridge((pts,duration,data,flags)->{}));client.updatePlaybackClock(owner,0);
+            java.lang.reflect.Method tick=FixedCaptionSideChannelClient.class.getDeclaredMethod("tick",long.class);tick.setAccessible(true);tick.invoke(client,0L);
+            assertEquals("Confirmed legacy404 should not add another250ms tick",1,server.reservations.get());
+            assertEquals("Only one ended-tap request and one bounded reservation",2,server.captionRequests.get());
+            assertEquals("reserved",client.stateForDiagnostics());
+        } finally {client.stop();worker.shutdown();server.close();}
+    }
+
+    @Test public void endedLegacyTapHasNoArtificialRenewalCooldown() throws Exception {
+        FixedCaptionSideChannelClient client=new FixedCaptionSideChannelClient();
+        java.lang.reflect.Field next=FixedCaptionSideChannelClient.class.getDeclaredField("nextActionMs");next.setAccessible(true);
+        java.lang.reflect.Method ended=FixedCaptionSideChannelClient.class.getDeclaredMethod("sessionEnded",long.class);ended.setAccessible(true);
+        next.setLong(client,Long.MAX_VALUE);ended.invoke(client,0L);
+        assertEquals("Ended ordinary Push should renew at the existing next poll, not wait another500ms",0L,next.getLong(client));
+        assertEquals("session_ended",client.stateForDiagnostics());
+    }
+
+    @Test public void renewalOptimizationDoesNotTouchStaleOrOwnedSession() throws Exception {
+        FixedCaptionSideChannelClient client=new FixedCaptionSideChannelClient();
+        java.lang.reflect.Field next=FixedCaptionSideChannelClient.class.getDeclaredField("nextActionMs");next.setAccessible(true);
+        java.lang.reflect.Field owned=FixedCaptionSideChannelClient.class.getDeclaredField("externallyOwnedSession");owned.setAccessible(true);
+        java.lang.reflect.Method ended=FixedCaptionSideChannelClient.class.getDeclaredMethod("sessionEnded",long.class);ended.setAccessible(true);
+        next.setLong(client,12345L);ended.invoke(client,-1L);assertEquals(12345L,next.getLong(client));
+        owned.setBoolean(client,true);ended.invoke(client,0L);
+        assertEquals(12345L,next.getLong(client));assertEquals("owned_session_ended",client.stateForDiagnostics());
+    }
+
+    @Test public void endedOwnedTapDoesNotReserveLegacySlotAndDrainsItsQueuedTail() throws Exception {
+        SimpleHttpServer server=new SimpleHttpServer(new AtomicInteger());server.endAfterFirstCaption=true;server.start();
+        FixedCaptionSideChannelClient client=new FixedCaptionSideChannelClient();Object owner=new Object();
+        CountDownLatch delivered=new CountDownLatch(1);
+        LegacyExtenderCaptionBridge bridge=new LegacyExtenderCaptionBridge((pts,duration,data,flags)->delivered.countDown());
+        try {
+            client.startClaimed("http://127.0.0.1:"+server.port(),SESSION_TOKEN);assertTrue(client.attach(owner,bridge));client.updatePlaybackClock(owner,0);
+            long deadline=System.currentTimeMillis()+4000;
+            while(server.captionRequests.get()<2&&System.currentTimeMillis()<deadline)Thread.sleep(20);
+            assertTrue(server.captionRequests.get()>=2);Thread.sleep(800);
+            assertEquals("owned EOF must not steal a legacy reservation",0,server.reservations.get());
+            assertEquals("owned_session_ended",client.stateForDiagnostics());
+            assertEquals("prefetched future caption was discarded",1,bridge.getPendingSamples());
+            int polls=server.captionRequests.get();client.updatePlaybackClock(owner,1500);
+            assertTrue(delivered.await(1,TimeUnit.SECONDS));assertEquals(polls,server.captionRequests.get());
+            // A new explicitly owned tap is a new generation, not a terminal
+            // flag that disables captions for later seeks/sources.
+            server.endAfterFirstCaption=false;client.startClaimed("http://127.0.0.1:"+server.port(),SESSION_TOKEN);
+            client.attach(owner,bridge);client.updatePlaybackClock(owner,1500);
+            deadline=System.currentTimeMillis()+3000;
+            while(server.captionRequests.get()==polls&&System.currentTimeMillis()<deadline)Thread.sleep(20);
+            assertTrue(server.captionRequests.get()>polls);assertEquals(0,server.reservations.get());
+        } finally {client.stop();server.close();}
+    }
+
+    @Test public void legacyTapStillRenewsAfterItsProducerEnds() throws Exception {
+        SimpleHttpServer server=new SimpleHttpServer(new AtomicInteger());server.endAfterFirstCaption=true;server.start();
+        FixedCaptionSideChannelClient client=new FixedCaptionSideChannelClient();Object owner=new Object();
+        try {
+            client.startForTest("127.0.0.1",server.port());client.attach(owner,new LegacyExtenderCaptionBridge((pts,duration,data,flags)->{}));client.updatePlaybackClock(owner,0);
+            long deadline=System.currentTimeMillis()+5000;
+            while(server.reservations.get()<2&&System.currentTimeMillis()<deadline)Thread.sleep(20);
+            assertTrue("ordinary stock Push lost automatic tap renewal",server.reservations.get()>=2);
+        } finally {client.stop();server.close();}
+    }
+
+    @Test public void releasingOwnedTapCannotEnterLegacyReservationLoop() throws Exception {
+        SimpleHttpServer server=new SimpleHttpServer(new AtomicInteger());server.start();
+        FixedCaptionSideChannelClient client=new FixedCaptionSideChannelClient();Object owner=new Object();
+        try {
+            client.startClaimed("http://127.0.0.1:"+server.port(),SESSION_TOKEN);
+            client.attach(owner,new LegacyExtenderCaptionBridge((pts,duration,data,flags)->{}));
+            client.detach(owner,true);Thread.sleep(1100);
+            assertEquals(0,server.reservations.get());assertEquals("owned_session_released",client.stateForDiagnostics());
+        } finally {client.stop();server.close();}
+    }
+
+    @Test public void staleEndedReplyCannotClearReplacementCaptionQueue() throws Exception {
+        SimpleHttpServer server=new SimpleHttpServer(new AtomicInteger(),"{\"packets\":[],\"cursor\":0,\"reset\":false}");server.start();
+        FixedCaptionSideChannelClient client=new FixedCaptionSideChannelClient();Object owner=new Object();
+        try {
+            client.startClaimed("http://127.0.0.1:"+server.port(),SESSION_TOKEN);
+            java.lang.reflect.Field generation=FixedCaptionSideChannelClient.class.getDeclaredField("generation");generation.setAccessible(true);long old=generation.getLong(client);
+            client.startClaimed("http://127.0.0.1:"+server.port(),SESSION_TOKEN+"00");
+            LegacyExtenderCaptionBridge replacement=new LegacyExtenderCaptionBridge((pts,duration,data,flags)->{});
+            client.attach(owner,replacement);client.setPaused(owner,true);replacement.onCeaSample(2_000_000,new byte[]{0x04,0x11,0x22});
+            java.lang.reflect.Method ended=FixedCaptionSideChannelClient.class.getDeclaredMethod("sessionEnded",long.class);ended.setAccessible(true);ended.invoke(client,old);
+            assertEquals(1,replacement.getPendingSamples());assertEquals("active",client.stateForDiagnostics());assertEquals(0,server.reservations.get());
+        } finally {client.stop();server.close();}
+    }
+    @Test public void explicitTranscodedPushNegotiatesTapWithoutChangingSavedOptIn() {
+        opensagetv.vibe.miniclient.ServerInfo server=new opensagetv.vibe.miniclient.ServerInfo();
+        server.address="127.0.0.1";
+        for(String mode:new String[]{"transcoded_push","fixed","dynamic"}) {
+            opensagetv.vibe.miniclient.prefs.PrefStore prefs=(opensagetv.vibe.miniclient.prefs.PrefStore)
+                java.lang.reflect.Proxy.newProxyInstance(getClass().getClassLoader(),
+                    new Class[]{opensagetv.vibe.miniclient.prefs.PrefStore.class},(p,m,args)->{
+                        if(m.getName().equals("getStreamingMode"))return mode;
+                        if(m.getName().equals("getBoolean"))return false;
+                        throw new AssertionError("No preference mutation or provider query expected");
+                    });
+            assertEquals(mode.equals("transcoded_push"),FixedCaptionSideChannelClient.isConfigured(server,prefs));
+        }
+    }
     private static final String SESSION_TOKEN =
             "abcdef0123456789abcdef0123456789abcdef0123456789";
 
@@ -177,6 +342,36 @@ public class FixedCaptionSideChannelClientTest
         }
     }
 
+    @Test
+    public void bufferedForwardSeekKeepsFuturePacketsPauseAndOwnedTap() throws Exception
+    {
+        AtomicInteger teardowns = new AtomicInteger();
+        SimpleHttpServer server = new SimpleHttpServer(teardowns,
+                "{\"contractVersion\":1,\"packets\":[],\"cursor\":0,\"reset\":false}");
+        server.start();
+        FixedCaptionSideChannelClient client = new FixedCaptionSideChannelClient();
+        Object owner = new Object();
+        AtomicInteger delivered = new AtomicInteger();
+        LegacyExtenderCaptionBridge bridge = new LegacyExtenderCaptionBridge(
+                (pts, dur, data, flags) -> delivered.incrementAndGet());
+        try
+        {
+            client.startClaimed("http://127.0.0.1:" + server.port(), SESSION_TOKEN);
+            assertTrue(client.attach(owner, bridge));
+            client.setPaused(owner, true);
+            bridge.onCeaSample(1_000_000L, new byte[]{0x04, 0x11, 0x22});
+            bridge.onCeaSample(3_000_000L, new byte[]{0x04, 0x11, 0x22});
+            client.bufferedForwardSeek(new Object(), 2000);
+            assertEquals(2, bridge.getPendingSamples());
+            client.bufferedForwardSeek(owner, 2000);
+            assertEquals(1, bridge.getPendingSamples());
+            assertFalse(bridge.onCeaSample(1_500_000L, new byte[]{0x04, 0x11, 0x22}));
+            assertEquals(0, delivered.get());
+            assertEquals(0, teardowns.get());
+        }
+        finally { client.stop(); server.close(); }
+    }
+
     /** Dependency-free loopback HTTP stub; Android unit tests use a bootclasspath without jdk.httpserver. */
     private static final class SimpleHttpServer implements AutoCloseable, Runnable
     {
@@ -184,6 +379,8 @@ public class FixedCaptionSideChannelClientTest
         private final AtomicInteger teardownCount;
         private final String captionsBody;
         private final AtomicInteger captionRequests = new AtomicInteger();
+        private final AtomicInteger reservations=new AtomicInteger();
+        private volatile boolean endAfterFirstCaption;
         private final AtomicBoolean running = new AtomicBoolean(true);
         private Thread thread;
         private final CountDownLatch blockedPoll = new CountDownLatch(1);
@@ -245,6 +442,7 @@ public class FixedCaptionSideChannelClientTest
                             "\"reservationAvailable\":true}");
                 else if (path.startsWith("/v1/sessions/reserve"))
                 {
+                    reservations.incrementAndGet();
                     if(blockReservation){
                         blockedReservation.countDown();
                         try{releaseReservation.await(4,TimeUnit.SECONDS);}
@@ -266,7 +464,8 @@ public class FixedCaptionSideChannelClientTest
                         try { releasePoll.await(2L, TimeUnit.SECONDS); }
                         catch (InterruptedException interrupted) { Thread.currentThread().interrupt(); }
                     }
-                    reply(client, 200, captionsBody);
+                    if(endAfterFirstCaption&&number>1)reply(client,404,"{\"ok\":false}");
+                    else reply(client, 200, captionsBody);
                 }
                 else if (path.startsWith("/v1/sessions/status"))
                     reply(client, 200, "{\"contractVersion\":1," +

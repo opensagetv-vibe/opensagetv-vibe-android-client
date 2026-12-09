@@ -9,6 +9,7 @@ import time
 
 from mcp_lifecycle_test import MCPProcess, call_dict, initialize, require, wait_automation_ready
 from sagetv_dev_mcp.config import default_server_address, default_server_value
+from audio_selection_evidence import audio_track_count, audio_selection_field
 
 
 def wait_for_av(client: MCPProcess, timeout_s: float, verify_ms: int) -> dict:
@@ -76,7 +77,7 @@ def main() -> int:
         }, timeout=args.timeout_s + 40.0)
         require(bool(started.get("passed")), f"exact-path playback failed: {started}")
         initial = call_dict(client, "dev_player_state", timeout=30.0)
-        track_count = int(initial.get("audioTrackCount") or 0)
+        track_count = audio_track_count(initial)
         require(track_count > max(args.first_index, args.second_index),
                 f"fixture exposes only {track_count} audio track(s): {initial}")
         audio_adjustment = {
@@ -102,7 +103,7 @@ def main() -> int:
             health = wait_for_av(client, args.timeout_s, args.verify_ms)
             state = call_dict(client, "dev_player_state", timeout=30.0)
             player_index = int(selected.get("playerIndex"))
-            require(int(state.get("selectedAudioTrack")) == player_index,
+            require(int(state.get(audio_selection_field(selected))) == player_index,
                     f"track {ordinal} did not remain selected: selected={selected} state={state}")
             require(int(state.get("audioOffsetMs")) == args.offset_ms,
                     f"track {ordinal} lost the active offset: {state}")
@@ -110,6 +111,8 @@ def main() -> int:
                 "ordinal": ordinal,
                 "playerIndex": player_index,
                 "selectedAudioTrack": state.get("selectedAudioTrack"),
+                "selectionDomain": selected.get("selectionDomain", "decoder"),
+                "mimDirectSourceAudioSelected": state.get("mimDirectSourceAudioSelected"),
                 "audioOffsetMs": state.get("audioOffsetMs"),
                 "audioOutputMode": state.get("audioOutputMode"),
                 "audioOffsetPath": state.get("audioOffsetPath"),

@@ -13,6 +13,7 @@ import android.opengl.Matrix;
 import android.os.Handler;
 import android.os.HandlerThread;
 import android.os.Looper;
+import android.os.Process;
 import android.util.Log;
 import android.view.Surface;
 import android.view.SurfaceHolder;
@@ -130,7 +131,7 @@ public final class GpuDeinterlaceOutput implements AutoCloseable {
     private boolean fieldTickScheduled;
     private boolean insideFieldTick;
     private long queuedEpochStartedNs,queuedEpochOutputs;
-    private volatile long startupFieldsDiscarded;
+    private volatile long startupFieldsDiscarded,lateFieldsDiscarded;
     private boolean pendingDecoderInput;
     private long decoderInputNotBeforeNs;
     private volatile boolean deferredWovenInput;
@@ -232,6 +233,7 @@ public final class GpuDeinterlaceOutput implements AutoCloseable {
         if(!formatWarm)gl.post(() -> guarded(() -> {
             if(formatWarm || warmWidth!=w || warmHeight!=h || targetWidth!=w || targetHeight!=h)return;
             if(!ensureWindow(true))return;
+            makeCurrent(window==EGL14.EGL_NO_SURFACE ? pbuffer : window);
             width=w;height=h;
             if("motion".equals(algorithm))allocate(w,h);
             allocatePreparedFields();makeCurrent(window==EGL14.EGL_NO_SURFACE ? pbuffer : window);
@@ -260,14 +262,15 @@ public final class GpuDeinterlaceOutput implements AutoCloseable {
     public void setSourcePictureLookup(SourcePictureLookup lookup) {sourcePictureLookup=lookup;}
     public void setWovenEvidence(WovenEvidence evidence) {wovenEvidence=evidence;}
     /** The proven MTK output repeats a woven picture at half-frame PTS. Once
-     * its original pair is submitted, the duplicate codec buffer contains no
-     * new field. Return that duplicate via the backend's normal skip hook,
-     * instead of another blocking SurfaceTexture latch. Unknown source mapping,
-     * finite geometry probes, frame mode and native/paused paths cannot skip.
+     * its first output is submitted, the duplicate codec buffer contains no
+     * new picture. Field mode retains both original fields; Frame mode selects
+     * the same first parity for both duplicate callbacks. Return that redundant
+     * buffer via the backend's normal skip hook instead of another blocking
+     * latch/shader pass. Unknown mapping, probes and native/paused paths cannot skip.
      */
     public boolean isDuplicateWovenOutput(long presentationUs) {
         SourcePictureLookup lookup=sourcePictureLookup;
-        if(inspect || !fieldRate || !playing || frameProbe!=null || closed.get() || failed.get()
+        if(inspect || !playing || frameProbe!=null || closed.get() || failed.get()
                 || decoderTransitions.get()>0 || lookup==null || codecSubmittedPictureUs==Long.MIN_VALUE)return false;
         return lookup.pictureTimeUs(presentationUs)==codecSubmittedPictureUs;
     }
@@ -342,7 +345,7 @@ public final class GpuDeinterlaceOutput implements AutoCloseable {
                 +",phase0:"+profilePhase0+",phase1:"+profilePhase1
                 +",phase1FirstStillDue:"+profilePhase1FirstStillDue
                 +",phase1FirstLeadUs:"+(profilePhase1==0?0:profilePhase1FirstLeadNs/profilePhase1/1000)
-                +",startupFieldsDiscarded:"+startupFieldsDiscarded
+                +",startupFieldsDiscarded:"+startupFieldsDiscarded+",lateFieldsDiscarded:"+lateFieldsDiscarded
                 +",presents:"+profilePresents+",presentUs:"+(profilePresents==0?0:profilePresentNs/profilePresents/1000)
                 +",maxPresentUs:"+profileMaxPresentNs/1000
                 +",inputDrawable:"+(window!=EGL14.EGL_NO_SURFACE ? "window" : "pbuffer")
@@ -579,6 +582,13 @@ public final class GpuDeinterlaceOutput implements AutoCloseable {
         if(splitFieldContext && QUALIFIED_SPLIT_FIELD_PRESENTER && provenWovenPair) {
             if(displaySurface==null || !displaySurface.isValid())return false;
             if(presenter==null) {
+                // Only the pixel-qualified MTK split Field path. Its input
+                // looper must acquire/copy each original image on the same
+                // display budget as the final presenter, not default-priority
+                // background work behind backend/UI activity. No clock or
+                // buffer deadline changes, and no priority change to native,
+                // Frame, other devices or the audio/decoder threads.
+                Process.setThreadPriority(Process.THREAD_PRIORITY_DISPLAY);
                 // A previously unknown format may have used the ordinary
                 // window. Detach it before another EGL producer can claim it.
                 if(window!=EGL14.EGL_NO_SURFACE)destroyWindow();
@@ -612,6 +622,7 @@ public final class GpuDeinterlaceOutput implements AutoCloseable {
                             });
                         }
                         @Override public void startupDiscarded() {startupFieldsDiscarded++;}
+                        @Override public void lateDiscarded(int fields) {lateFieldsDiscarded+=fields;}
                         @Override public void failed(String failureReason) {gl.post(() -> fail(failureReason,null));}
                     });
                 presenterAwaitingFreshInput=true;
@@ -757,7 +768,15 @@ public final class GpuDeinterlaceOutput implements AutoCloseable {
             // Native emits the same woven picture again at its second-field
             // PTS. Both original fields are already in the retained texture:
             // process that picture once, never shade its duplicate again.
-            if(frame.sourcePictureUs==lastWovenPictureUs)return;
+            if(frame.sourcePictureUs==lastWovenPictureUs) {
+                // This duplicate decoder image is not sampled: both original
+                // fields were already copied into separately owned textures.
+                // Retaining this unused OES image can exhaust a vendor's
+                // producer buffers before the next original picture arrives.
+                // Return ONLY this duplicate; immediate/native/probe paths
+                // keep their existing ownership and no deadline is changed.
+                releaseHeldTexture();return;
+            }
             lastWovenPictureUs=frame.sourcePictureUs;
         }
         if (motion) allocate(width,height);
@@ -1051,7 +1070,7 @@ public final class GpuDeinterlaceOutput implements AutoCloseable {
         if(next==null)return;
         long lead=GpuDeinterlacePolicy.releaseLeadUs(next.fps)*1000;
         if(frameTimeNs-next.deadlineNs>lead*4) {
-            if(queuedEpochOutputs==0 && System.nanoTime()-queuedEpochStartedNs<=2_000_000_000L) {
+            if(GpuDeinterlacePolicy.startupFieldDiscardAllowed(queuedEpochStartedNs,System.nanoTime())) {
                 startupFieldsDiscarded+=pendingFields.size();pendingFields.clear();
                 java.util.Arrays.fill(preparedBusy,false);
                 state="Pending";reason="awaiting_fresh_original_field";return;

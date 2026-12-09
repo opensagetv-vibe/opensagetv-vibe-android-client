@@ -107,6 +107,8 @@ public class MediaCmd
     private volatile int dvdLastStreamType = -1;
     private volatile int dvdLastStreamPosition = -1;
     private volatile int dvdLastAudioStreamPosition = -1;
+    private final opensagetv.vibe.miniclient.video.ServerAudioMenuRequest serverAudioMenuRequest =
+            new opensagetv.vibe.miniclient.video.ServerAudioMenuRequest();
     private volatile int dvdLastSubtitleStreamPosition = -1;
     private final opensagetv.vibe.miniclient.dvd.DvdViewportState dvdViewport =
             new opensagetv.vibe.miniclient.dvd.DvdViewportState();
@@ -444,6 +446,7 @@ public class MediaCmd
                 return 4;
 
             case MEDIACMD_DEINIT:
+                serverAudioMenuRequest.clear();
                 dvdViewport.clear();
                 ownedDvdClock.open(null);
 
@@ -493,6 +496,7 @@ public class MediaCmd
                 MediaUrlContext mediaContext = MediaUrlContext.parse(urlString, legacyActive);
                 urlString = mediaContext.getUrl();
                 lastOpenUrl = urlString;
+                serverAudioMenuRequest.clear();
                 lastOpenChannel = mediaContext.getChannelHint();
                 if (mediaContext.isExplicit())
                 {
@@ -549,10 +553,14 @@ public class MediaCmd
                         } else {
                             maxPrebufferSize = DESIRED_VIDEO_PREBUFFER_SIZE;
                         }
+                        PlaybackDebugEventBridge.recordAsync("push_player_create_before", playa);
                         playa = myConn.newPlayerPlugin( urlString);//new MiniMPlayerPlugin(myConn.getGfxCmd(), myConn);
+                        PlaybackDebugEventBridge.recordAsync("push_player_create_after", playa);
                         playa.setPushMode(true);
                         playa.setServerMediaMetadataExplicit(mediaContext.isExplicit());
+                        PlaybackDebugEventBridge.recordAsync("push_initial_load_before", playa);
                         playa.load((byte) 0, (byte) 0, "", urlString, null, true, 0);
+                        PlaybackDebugEventBridge.recordAsync("push_initial_load_after", playa);
                         notifyPlaybackLoadStarted();
                         applySageTvClosedCaptionState();
                         applyRetainedDvdStreamSelections();
@@ -605,6 +613,7 @@ public class MediaCmd
                 playa.setMute(readInt(0, cmddata) != 0);
                 return 4;
             case MEDIACMD_STOP:
+                serverAudioMenuRequest.clear();
                 stopCompanionCaptionBridge();
                 writeInt(1, retbuf, 0);
                 if (playa == null)
@@ -723,6 +732,7 @@ public class MediaCmd
                                 "push_stream_handoff", playa,
                                 "previousMuxMs=" + previousMuxMs
                                         + ";replacementMuxMs=" + statsServerMuxTimeMs);
+                        serverAudioMenuRequest.clear();
                         playa.flush();
                         setLastServerStartPosition(-1L);
                         resetPushTimelineAnchor();
@@ -1140,7 +1150,20 @@ public class MediaCmd
                         {
                             dvdLastAudioStreamPosition = streamPos;
                             log.debug("JVL - Changing Audio Track");
-                            playa.setAudioTrack(streamPos);
+                            if (dvdSessionPending) playa.setAudioTrack(streamPos);
+                            else {
+                                int ordinal = pushMode
+                                        ? opensagetv.vibe.miniclient.video.ServerAudioStreamMap.ordinal(lastOpenUrl, streamPos)
+                                        : streamPos;
+                                PlaybackDebugEventBridge.recordAsyncDetailed("server_audio_selection", playa,
+                                        "wire=" + streamPos + ";ordinal=" + ordinal + ";push=" + pushMode);
+                                if (ordinal >= 0) {
+                                    playa.setServerAudioTrack(ordinal);
+                                    if (serverAudioMenuRequest.observed(ordinal, monotonicMs()))
+                                        requestNextServerAudioTrack();
+                                }
+                                else log.warn("Unmapped server audio stream {}; preserving current audio", streamPos);
+                            }
                         }
                         else if (streamType == STREAM_TYPE_SUBTITLE)
                         {
@@ -1249,6 +1272,39 @@ public class MediaCmd
             playa.dvdSetStream(STREAM_TYPE_SUBTITLE,
                     dvdLastSubtitleStreamPosition);
         }
+    }
+
+    /** Long-press choices must update stock MiniPlayer's language too. A local
+     * decoder-only override leaves STV on the old language, making its next
+     * explicit selection a no-op and its next seek restore the wrong track. */
+    public boolean requestServerAudioTrack(MiniPlayerPlugin expectedPlayer, int ordinal, int count) {
+        if (expectedPlayer == null || expectedPlayer != playa || dvdSessionPending
+                || myConn == null || client.getCurrentConnection() != myConn) return false;
+        int current = pushMode
+                ? opensagetv.vibe.miniclient.video.ServerAudioStreamMap.ordinal(lastOpenUrl, dvdLastAudioStreamPosition)
+                : dvdLastAudioStreamPosition;
+        if (pushMode && current < 0) return false; // never guess an unmapped PID
+        int action = serverAudioMenuRequest.begin(current, ordinal, count, monotonicMs());
+        if (action < 0) return false;
+        if (action > 0) requestNextServerAudioTrack();
+        return true;
+    }
+
+    public String[] getServerAudioTrackLabels() {
+        return !dvdSessionPending&&pushMode
+                ? opensagetv.vibe.miniclient.video.ServerAudioStreamMap.labels(lastOpenUrl) : new String[0];
+    }
+
+    public int getServerAudioTrackOrdinal() {
+        return dvdLastAudioStreamPosition<0?-1:pushMode
+                ? opensagetv.vibe.miniclient.video.ServerAudioStreamMap.ordinal(lastOpenUrl,dvdLastAudioStreamPosition)
+                : dvdLastAudioStreamPosition;
+    }
+
+    private void requestNextServerAudioTrack() {
+        // Existing stock command; MiniPlayer owns DVD_STREAM and its following
+        // Seek/FLUSH. Do not locally select, flush or send a second seek.
+        myConn.postSageCommandEvent(SageCommand.DVD_AUDIO_CHANGE.getEventCode());
     }
 
     private synchronized void stopCompanionCaptionBridge()
@@ -1575,6 +1631,7 @@ public class MediaCmd
         dvdLastStreamType = -1;
         dvdLastStreamPosition = -1;
         dvdLastAudioStreamPosition = -1;
+        serverAudioMenuRequest.clear();
         dvdLastSubtitleStreamPosition = -1;
         dvdFormatCount = 0;
         dvdTransientEosCount = 0;

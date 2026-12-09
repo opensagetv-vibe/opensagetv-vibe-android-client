@@ -31,7 +31,7 @@ class SettingsMenuLayout(unittest.TestCase):
         for key in ['fixed_encoding/video_bitrate_kbps','fixed_encoding/video_fps','fixed_encoding/video_resolution','fixed_encoding/audio_codec','fixed_caption_side_channel/port']:self.assertIn(key,keyed(self.fixed))
     def test_stable_transport_values_and_copy_label(self):
         arrays=ET.parse(RES/'values/arrays.xml').getroot()
-        self.assertEqual([n.text for n in arrays.find("string-array[@name='entryvalues_list_streaming_mode_preference']")],['dynamic','pull','fixed','smb_direct','smb_auto'])
+        self.assertEqual([n.text for n in arrays.find("string-array[@name='entryvalues_list_streaming_mode_preference']")],['dynamic','pull','fixed','transcoded_push','smb_direct','smb_auto'])
         self.assertEqual([n.text for n in arrays.find("string-array[@name='entryvalues_mim_direct_mode']")],['off','copy','transcode','hls'])
         self.assertEqual(arrays.find("string-array[@name='entries_mim_direct_mode']")[0].text,'Stock SageTV Pipeline')
     def test_expansion_is_visibility_only_and_remembers_values(self):

@@ -70,6 +70,7 @@ Transport Settings
     * Push
       Pull
       Fixed
+      Transcoded Push (Experimental)
       SMB Direct
       SMB Direct (Auto fallback)
 
@@ -81,6 +82,13 @@ Transport Settings
         128 KiB
 
   Fixed Playback Settings [submenu]
+
+    Transcoded Push uses continuous encoded MPEG-TS and the stock-owned encoder.
+    Its optional adjustment choices are Off / In-place Bitrate (QSV), with
+    minimum/maximum bitrate. Qualified Linux QSV completed files require the
+    matching provider/runtime and enabled site policy; otherwise fixed-rate Push.
+    Inactive Fixed/HLS processing/backend/remux choices remain saved. Existing
+    Push stays the default; no upgrade preference migration.
 
     Processing Method [Reconnect required]
       * Stock SageTV Pipeline

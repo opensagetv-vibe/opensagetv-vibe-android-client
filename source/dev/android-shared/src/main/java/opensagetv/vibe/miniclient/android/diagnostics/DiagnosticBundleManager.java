@@ -332,7 +332,10 @@ public final class DiagnosticBundleManager
     {
         final String name;
         final byte[] bytes;
-        Entry(String name, byte[] bytes) { this.name = name; this.bytes = bytes; }
+        Entry(String name, byte[] bytes) {
+            this.name=name;
+            this.bytes=DiagnosticTextLimit.tail(bytes,MAX_LOG_BYTES);
+        }
     }
 
     public static final class Result

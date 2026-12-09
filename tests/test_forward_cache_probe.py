@@ -10,6 +10,23 @@ import mcp_forward_cache_probe as gate
 
 
 class ForwardCacheProbeTests(unittest.TestCase):
+    def test_transcoded_source_choice_is_not_compared_to_decoder_track_zero(self):
+        from audio_selection_evidence import audio_selection_field, audio_track_count
+        state=dict(audioTrackCount=1,selectedAudioTrack=0,mimDirectSourceAudioCount=2,
+                   mimDirectSourceAudioSelected=1,audioOffsetMs=0,audioOutputMode='decoded')
+        self.assertEqual(2,audio_track_count(state))
+        def command(client,name,args=None,**kwargs):
+            if name=='dev_player_state':return dict(state)
+            if name=='dev_set_audio_track':
+                state['mimDirectSourceAudioSelected']=args['index']+1
+                return dict(accepted=True,playerIndex=args['index']+1,selectionDomain='source')
+            if name=='dev_wait_for_playback_started':return {'passed':True}
+            self.fail('Unexpected mutation: '+name)
+        with patch.object(gate,'call_dict',side_effect=command),patch.object(gate,'probe',return_value={'passed':True}):
+            self.assertEqual(2,len(gate.probe_audio_tracks(None,None)))
+        self.assertEqual(0,state['selectedAudioTrack'])
+        self.assertEqual('selectedAudioTrack',audio_selection_field({}))
+        with self.assertRaises(ValueError):audio_selection_field({'selectionDomain':'unknown'})
     def test_track_gate_keeps_offset_and_requires_new_selected_queue_proof(self):
         calls = []
         initial = {'audioTrackCount': 2, 'audioOffsetMs': -400, 'audioOutputMode': 'passthrough'}

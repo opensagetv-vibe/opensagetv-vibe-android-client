@@ -60,7 +60,7 @@ public final class PushBufferSeekPolicy
     public static boolean useDetailedBufferStats(String mode, String encoding,
             String remux, boolean directActive)
     {
-        return debugForwardCacheTrial || directActive || !"fixed".equalsIgnoreCase(mode)
+        return debugForwardCacheTrial || directActive || !opensagetv.vibe.miniclient.StreamingModePolicy.isFixed(mode)
                 || !"always".equalsIgnoreCase(encoding)
                 || !"off".equalsIgnoreCase(remux);
     }

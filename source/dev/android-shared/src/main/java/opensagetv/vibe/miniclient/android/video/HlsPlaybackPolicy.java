@@ -7,6 +7,17 @@ package opensagetv.vibe.miniclient.android.video;
 public final class HlsPlaybackPolicy {
     private HlsPlaybackPolicy() { }
 
+    /** MaskingMediaSource treats a placeholder's zero as its default position,
+     * even after an explicit seek to zero. An owned producer is a requested
+     * recording epoch, not a broadcast live edge. One millisecond disambiguates
+     * that initial decoder position while retaining the first media segment;
+     * it never changes the server/file anchor or a nonzero quality join.
+     * Unowned HLS and continuous/progressive sources keep their normal policy.
+     * See upstream MaskingMediaSource.onChildSourceInfoRefreshed. */
+    public static long initialPositionMs(boolean ownedHls, long requestedMs) {
+        return ownedHls && requestedMs == 0L ? 1L : requestedMs;
+    }
+
     /** Positive negotiated burst is issued only for independently confirmed
      * non-recording sources. The stock timeshifted/Fixed hint is not a writer. */
     public static boolean confirmedCompleted(boolean responsive, long startupBurstSeconds) {

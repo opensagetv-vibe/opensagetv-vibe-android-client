@@ -175,13 +175,14 @@ class DvdProtocolTests(unittest.TestCase):
     def test_playback_stats_are_mode_aware_redacted_and_have_live_health_bars(self):
         overlay = ACTIVE_PROCESS_OVERLAY.read_text(encoding="utf-8")
         snapshot = ACTIVE_STATS_SNAPSHOT.read_text(encoding="utf-8")
-        for label in ("Media network activity", "Buffer health", "CPU usage"):
+        for label in ("Network", "Buffer", "CPU"):
             self.assertIn(label, overlay)
         self.assertNotIn("CONNECTION_GRAPH_REFERENCE_KBPS", overlay)
-        self.assertIn('resizeToContent(graphsOnly ? "" : body)', overlay)
-        self.assertIn("details.getPaint().measureText(line)", overlay)
-        self.assertIn("if (desired <= widestContentPx) return", overlay)
-        self.assertIn('"  |  peak "', overlay)
+        self.assertIn("resizeForDisplay()", overlay)
+        self.assertIn("panel.fixedWidthPx()", overlay)
+        self.assertNotIn("measureText", overlay)
+        for label in ('ACT: ', ' • AVG: ', ' • PEAK: '):
+            self.assertIn('"' + label + '"', overlay)
         for section in (
             "SMB cache", "Shadow", "Server", "DVD cadence", "Captions",
         ):
@@ -239,8 +240,8 @@ class DvdProtocolTests(unittest.TestCase):
         self.assertIn("snapshot.appCpuPercent = Math.min(snapshot.appCpuPercent", overlay)
         self.assertIn("cpu.updateCpu", overlay)
         self.assertIn("setSecondaryProgress", overlay)
-        self.assertIn('"Vibe " + ActivePlayerStatsSnapshot.percent', overlay)
-        self.assertIn('"Other " + ActivePlayerStatsSnapshot.percent', overlay)
+        self.assertIn('columnValue(ActivePlayerStatsSnapshot.percent(vibePercent), 1)', overlay)
+        self.assertIn('columnValue(ActivePlayerStatsSnapshot.percent(otherPercent), 1)', overlay)
         self.assertIn("new ForegroundColorSpan(color)", overlay)
         self.assertNotIn('line(text, "CPU  device "', snapshot)
         self.assertNotIn('line(text, "Buffer  "', snapshot)

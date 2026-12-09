@@ -18,6 +18,7 @@ import androidx.preference.Preference;
 import androidx.preference.Preference.OnPreferenceChangeListener;
 import androidx.preference.PreferenceFragmentCompat;
 import androidx.preference.PreferenceManager;
+import androidx.preference.PreferenceGroup;
 
 
 
@@ -47,6 +48,8 @@ public class SettingsFragment extends PreferenceFragmentCompat
     private final android.content.SharedPreferences.OnSharedPreferenceChangeListener serverDiagnosticListener =
             (shared, key) -> {
                 if (AndroidPrefStore.SERVER_DIAGNOSTICS_ENABLED.equals(key)
+                        || AndroidPrefStore.AUTOMATIC_INCIDENT_UPLOADS.equals(key)
+                        || AndroidPrefStore.AUTOMATIC_INCIDENT_STATUS.equals(key)
                         || AndroidPrefStore.SERVER_DIAGNOSTICS_STATUS.equals(key)
                         || AndroidPrefStore.CLIENT_WEB_ENABLED.equals(key)
                         || AndroidPrefStore.CLIENT_WEB_STATUS.equals(key)) {
@@ -66,6 +69,15 @@ public class SettingsFragment extends PreferenceFragmentCompat
         AndroidPrefStore.migrateTransportSelection(PreferenceManager.getDefaultSharedPreferences(requireContext()));
         setPreferencesFromResource(R.xml.prefs, rootKey);
         PlaybackSettingPreferences.applyExisting(getPreferenceScreen());
+        PreferenceGroup bufferParent=(PreferenceGroup)findPreference("settings/section/transport");
+        if(bufferParent!=null){
+            for(PlaybackSettingCatalog.Definition d:new PlaybackSettingCatalog.Definition[]{PlaybackSettingCatalog.STARTUP_SEGMENTS,PlaybackSettingCatalog.BUFFER_TARGET}){
+                Preference previous=findPreference(d.key);
+                if(previous!=null){int order=previous.getOrder();bufferParent.removePreference(previous);
+                    Preference replacement=PlaybackSettingPreferences.create(requireContext(),PreferenceManager.getDefaultSharedPreferences(requireContext()),d);
+                    replacement.setOrder(order);bufferParent.addPreference(replacement);}
+            }
+        }
         findPreference("playback_defaults_settings").setOnPreferenceClickListener(preference->{
             startActivity(new Intent(requireContext(),PlaybackDefaultsActivity.class));return true;
         });
@@ -266,7 +278,7 @@ public class SettingsFragment extends PreferenceFragmentCompat
 
             final ListPreference streammode = (ListPreference) findPreference(AndroidPrefStore.STREAMING_MODE);
             final ListPreference pushBufferLimit = (ListPreference) findPreference(Keys.push_buffer_limit);
-            fixedTranscoding.setEnabled(prefs.getStreamingMode().equals("fixed"));
+            fixedTranscoding.setEnabled(opensagetv.vibe.miniclient.StreamingModePolicy.isFixed(prefs.getStreamingMode()));
             configureDeinterlacePreference(prefs.getStreamingMode());
             
             streammode.setOnPreferenceChangeListener(new OnPreferenceChangeListener()
@@ -503,6 +515,10 @@ public class SettingsFragment extends PreferenceFragmentCompat
         if (webToggle != null) webToggle.setChecked(current.getBoolean(AndroidPrefStore.CLIENT_WEB_ENABLED, false));
         CheckBoxPreference serverToggle = findPreference(AndroidPrefStore.SERVER_DIAGNOSTICS_ENABLED);
         if (serverToggle != null) serverToggle.setChecked(current.getBoolean(AndroidPrefStore.SERVER_DIAGNOSTICS_ENABLED, false));
+        CheckBoxPreference automaticToggle=findPreference(AndroidPrefStore.AUTOMATIC_INCIDENT_UPLOADS);
+        if(automaticToggle!=null)automaticToggle.setChecked(current.getBoolean(AndroidPrefStore.AUTOMATIC_INCIDENT_UPLOADS,false));
+        Preference automaticStatus=findPreference(AndroidPrefStore.AUTOMATIC_INCIDENT_STATUS);
+        if(automaticStatus!=null)automaticStatus.setSummary(current.getString(AndroidPrefStore.AUTOMATIC_INCIDENT_STATUS,"Off"));
         Preference webStatus = findPreference(AndroidPrefStore.CLIENT_WEB_STATUS);
         if (webStatus != null) webStatus.setSummary(PreferenceManager.getDefaultSharedPreferences(requireContext())
                 .getString(AndroidPrefStore.CLIENT_WEB_STATUS, "Off"));
@@ -639,11 +655,20 @@ public class SettingsFragment extends PreferenceFragmentCompat
         String bufferReason=PlaybackSettingCatalog.defaultUnavailable(PlaybackSettingCatalog.BUFFER,player);
         if(buffering!=null){buffering.setEnabled(bufferReason==null);
             buffering.setSummary(bufferReason==null?PlaybackSettingCatalog.BUFFER.display(requireContext(),prefs.getString(Keys.playback_buffer_preset,"balanced"))+" · Pull / SMB only":bufferReason);}
-        fixed.setEnabled("fixed".equals(transport));
-        fixed.setSummary("fixed".equals(transport)?"Processing, bitrate adjustment and stock remux options":"Select Fixed as Transport Method to configure this route");
+        Preference target=findPreference(Keys.playback_buffer_target_seconds);
+        if(target!=null){target.setEnabled(bufferReason==null);target.setSummary(bufferReason==null?
+            PlaybackSettingCatalog.BUFFER_TARGET.display(requireContext(),prefs.getString(Keys.playback_buffer_target_seconds,"30"))+" · Next playback; DVD uses its own buffer":bufferReason);}
+        Preference startup=findPreference(Keys.playback_startup_segments);
+        boolean responsiveHls="fixed".equals(transport)&&"hls".equals(prefs.getString(Keys.mim_direct_mode,"off"))
+            &&"hls".equals(prefs.getString(Keys.mim_direct_delivery,"hls"));
+        if(startup!=null){startup.setEnabled(bufferReason==null&&responsiveHls);startup.setSummary(bufferReason!=null?bufferReason:
+            responsiveHls?PlaybackSettingCatalog.STARTUP_SEGMENTS.display(requireContext(),prefs.getString(Keys.playback_startup_segments,"0"))+" · Next playback":"Responsive HLS only; saved choice retained");}
+        fixed.setEnabled(opensagetv.vibe.miniclient.StreamingModePolicy.isFixed(transport));
+        fixed.setSummary(opensagetv.vibe.miniclient.StreamingModePolicy.isTranscodedPush(transport)?"Continuous MPEG-TS Push; server-selected encoder, no HLS adaptation":
+            "fixed".equals(transport)?"Processing, bitrate adjustment and stock remux options":"Select Fixed or Transcoded Push to configure this route");
         Preference push=findPreference("push_settings");
-        push.setEnabled("dynamic".equals(transport));
-        push.setSummary("dynamic".equals(transport)?"Legacy Push write capacity":"Select Push as Transport Method to configure this route");
+        push.setEnabled(opensagetv.vibe.miniclient.StreamingModePolicy.isForcedPush(transport));
+        push.setSummary(opensagetv.vibe.miniclient.StreamingModePolicy.isForcedPush(transport)?"Legacy Push write capacity":"Select Push or Transcoded Push to configure this route");
     }
     private void setSectionSummary(String key,String value) {
         Preference section=findPreference("settings/section/"+key); if(section!=null)section.setSummary(value);

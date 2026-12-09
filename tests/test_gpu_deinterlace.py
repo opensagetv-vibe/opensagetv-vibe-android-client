@@ -42,7 +42,7 @@ class GpuDeinterlaceTests(unittest.TestCase):
         for required in ('new HandlerThread("VibeGpuPresent")','GpuEglFence.waitGpu(display,field.readyFence)',
                          'GpuEglFence.create(display)','GLES20.glFlush()','fields.size()>2',
                          'first.epoch!=epoch.get()','gpu_original_field_queue_late',
-                         '2_000_000_000L','listener.returned(field,readFence)'):
+                         'startupFieldDiscardAllowed(startedNs,System.nanoTime())','listener.returned(field,readFence)'):
             self.assertIn(required,worker)
         for forbidden in ('SurfaceTexture','updateTexImage(','glReadPixels(','glFinish(',
                           'glClientWaitSync(','Thread.sleep(','seekTo('):
@@ -60,6 +60,13 @@ class GpuDeinterlaceTests(unittest.TestCase):
         self.assertIn('android.os.Build.VERSION.SDK_INT==25 && "mantis".equals(android.os.Build.DEVICE)',source)
         self.assertIn('if(presenter!=null)return false;',source)
         self.assertIn('if(splitFieldContext && QUALIFIED_SPLIT_FIELD_PRESENTER && provenWovenPair)',source)
+    def test_split_input_priority_is_scoped_to_the_qualified_field_context(self):
+        source=(JAVA/'GpuDeinterlaceOutput.java').read_text()
+        start=source.index('if(splitFieldContext && QUALIFIED_SPLIT_FIELD_PRESENTER && provenWovenPair)')
+        priority=source.index('Process.setThreadPriority(Process.THREAD_PRIORITY_DISPLAY)')
+        self.assertGreater(priority,start)
+        self.assertLess(priority,source.index('presenter=new GpuPreparedFieldPresenter',start))
+        self.assertEqual(1,source.count('Process.setThreadPriority('))
         self.assertIn('private static final boolean QUALIFIED_SPLIT_FIELD_PRESENTER=true',source)
         self.assertNotIn('QUALIFIED_SPLIT_FIELD_PRESENTER && debug',source)
         self.assertIn('presenterAwaitingFreshInput=true',source)
@@ -91,7 +98,8 @@ class GpuDeinterlaceTests(unittest.TestCase):
                                  ('public boolean isDuplicateWovenOutput','public long decoderTextureReleaseNs'),
                                  ('public long decoderTextureReleaseNs','/** Main-thread')):
             method=source[source.index(beginning):source.index(ending,source.index(beginning)+1)]
-            self.assertIn('if(inspect || !fieldRate',method)
+            self.assertIn('if(inspect ||',method)
+            if beginning!='public boolean isDuplicateWovenOutput':self.assertIn('!fieldRate',method)
         self.assertIn('codecSubmittedPictureUs=!inspect && frame.interlaced',source)
     def test_retained_field_has_priority_over_next_decoder_fence(self):
         source=(JAVA/'GpuDeinterlaceOutput.java').read_text()
@@ -126,6 +134,12 @@ class GpuDeinterlaceTests(unittest.TestCase):
             self.assertIn(expected,preflight)
         for absent in ('eglSwapBuffers','outputFrames++','Thread.sleep','seekTo','setPlaybackParameters'):
             self.assertNotIn(absent,preflight)
+    def test_unproven_completion_probe_is_not_required_for_gpu_support(self):
+        # 1238's completed offscreen warm-up still failed the cold field row.
+        # Do not expand the native capability contract for an ineffective fix.
+        native=(ROOT/'source/dev/android-shared/src/main/cpp/vibe_gpu_fence.c').read_text()
+        self.assertNotIn('nativeReady',native)
+        self.assertNotIn('eglGetSyncAttribKHR',native)
     def test_texture_preparation_keeps_original_display_deadline_separate(self):
         source=(JAVA/'GpuDeinterlaceOutput.java').read_text()
         method=source[source.index('    public long decoderTextureReleaseNs'):source.index('    /** Main-thread')]
@@ -141,10 +155,11 @@ class GpuDeinterlaceTests(unittest.TestCase):
             self.assertNotIn('codec.releaseOutputBuffer(index,true)',text)
     def test_only_source_mapped_duplicate_woven_codec_output_can_be_skipped(self):
         source=(JAVA/'GpuDeinterlaceOutput.java').read_text()
-        guard=source[source.index('    public boolean isDuplicateWovenOutput'):source.index('    /** Main-thread')]
-        for bound in ('!fieldRate','!playing','frameProbe!=null','closed.get()','failed.get()',
+        guard=source[source.index('    public boolean isDuplicateWovenOutput'):source.index('    /** Admit')]
+        for bound in ('!playing','frameProbe!=null','closed.get()','failed.get()',
                       'decoderTransitions.get()>0','lookup==null','codecSubmittedPictureUs==Long.MIN_VALUE'):
             self.assertIn(bound,guard)
+        self.assertNotIn('!fieldRate',guard)
         self.assertIn('lookup.pictureTimeUs(presentationUs)==codecSubmittedPictureUs',guard)
         self.assertIn('frame.interlaced && duplicatedWoven && frame.nativeBypassReason.isEmpty()',source)
         for renderer in ('media3/SurfaceVideoRenderer.java','exoplayer2/GpuSurfaceVideoRenderer.java'):
@@ -164,12 +179,16 @@ class GpuDeinterlaceTests(unittest.TestCase):
         self.assertIn('decoderTransitions.get()>0',tick)
         self.assertIn('removeFrameCallback(fieldTick)',source)
         self.assertIn('gpu_original_field_queue_backpressure',source)
-        self.assertIn('queuedEpochOutputs==0',tick)
-        self.assertIn('2_000_000_000L',tick)
+        self.assertIn('GpuDeinterlacePolicy.startupFieldDiscardAllowed(queuedEpochStartedNs,System.nanoTime())',tick)
+        self.assertNotIn('queuedEpochOutputs==0',tick)
         self.assertIn('startupFieldsDiscarded',source)
         self.assertNotIn('glReadPixels',source)
         self.assertIn('queuedFields:',source)
         policy=(ROOT/'source/dev/core/src/main/java/opensagetv/vibe/miniclient/video/GpuDeinterlacePolicy.java').read_text()
+        self.assertIn('nowNs-startedNs<=2_000_000_000L',policy)
+        presenter=(JAVA/'GpuPreparedFieldPresenter.java').read_text()
+        self.assertIn('GpuDeinterlacePolicy.startupFieldDiscardAllowed(startedNs,System.nanoTime())',presenter)
+        self.assertNotIn('outputs==0 && System.nanoTime()',presenter)
         self.assertIn('if(fieldOutput && provenWovenPair)return minimum==0 && maximum>=0 ? 0 : -1;',policy)
 
     def test_fast_queue_retains_full_horizontal_same_parity_rows_not_full_bob_copies(self):
@@ -518,6 +537,28 @@ class GpuDeinterlaceTests(unittest.TestCase):
         self.assertIn("choices=('pull','push','dynamic')",text)
         self.assertIn("args.streaming in ('push','dynamic')",text)
         self.assertIn("int(state.get('health_dataSourcePushedBytes',0))>0",text)
+
+    def test_unused_duplicate_woven_image_is_returned_without_changing_clocks(self):
+        text=(JAVA/'GpuDeinterlaceOutput.java').read_text(encoding='utf-8')
+        duplicate=text.split('if(frame.sourcePictureUs==lastWovenPictureUs) {',1)[1].split('lastWovenPictureUs=frame.sourcePictureUs;',1)[0]
+        self.assertIn('releaseHeldTexture();return;',duplicate)
+        self.assertNotIn('queueOriginalFields(',duplicate)
+        self.assertNotIn('frame.releaseNs=',duplicate)
+        self.assertNotIn('draw(',duplicate)
+
+    def test_runtime_recovery_drops_only_expired_fields_and_keeps_budget(self):
+        source=(JAVA/'GpuPreparedFieldPresenter.java').read_text(encoding='utf-8')
+        recovery=source.split('if(lateRecovery.allow(',1)[1].split('fail("gpu_original_field_queue_late")',1)[0]
+        self.assertIn('outputs,actualRate,field.fps*2',recovery)
+        self.assertIn('budget.lastRate(),firstPresentedNs,nowNs,Math.max(0,outputs-1)',source)
+        self.assertIn('if(outputs==0)firstPresentedNs=System.nanoTime()',source)
+        self.assertIn('outputs=startedNs=firstPresentedNs=0',source)
+        self.assertIn('LateFieldRecovery.observedRate(',source)
+        self.assertIn('fields.peekFirst().deadlineNs<frameTimeNs',recovery)
+        self.assertIn('listener.lateDiscarded(dropped)',recovery)
+        self.assertNotIn('budget.reset()',recovery)
+        self.assertNotIn('outputs++',recovery)
+        self.assertNotIn('eglPresentationTimeANDROID',recovery)
 
     def test_disc_gate_can_require_actual_client_gpu_output(self):
         text=(ROOT/'scripts/mcp_disc_test.py').read_text(encoding='utf-8')

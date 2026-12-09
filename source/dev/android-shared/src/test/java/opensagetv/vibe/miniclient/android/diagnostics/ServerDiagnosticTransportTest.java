@@ -157,4 +157,28 @@ public class ServerDiagnosticTransportTest {
             catch (IOException expected) { assertTrue(expected.getMessage().contains("parameters")); }
         } finally { Files.delete(file.toPath()); }
     }
+    @Test public void automaticReportsNegotiateCapabilityAndConfirmNamedReceipt() throws Exception {
+        for(boolean supported:new boolean[]{false,true}) {
+            HttpServer server=HttpServer.create(new InetSocketAddress("127.0.0.1",0),0);
+            AtomicInteger uploads=new AtomicInteger();File file=fixture();
+            String id="00112233445566778899aabbccddeeff";
+            server.createContext("/vibe/diagnostics/capabilities",exchange->{
+                byte[] body=("{\"protocol\":1,\"upload\":true,\"automaticIncidents\":"+supported+",\"maxBytes\":8388608}").getBytes(StandardCharsets.UTF_8);
+                exchange.sendResponseHeaders(200,body.length);exchange.getResponseBody().write(body);exchange.close();
+            });
+            server.createContext("/vibe/diagnostics/upload",exchange->{
+                assertEquals("push-stall",exchange.getRequestHeaders().getFirst("X-Vibe-Automatic-Reason"));
+                assertEquals(id,exchange.getRequestHeaders().getFirst("X-Vibe-Incident-ID"));
+                exchange.getRequestBody().read(new byte[8]);uploads.incrementAndGet();
+                byte[] body=("{\"stored\":true,\"file\":\"AUTO-push-stall-20261127-120000Z-abcdef123456-"+id+".zip\",\"sha256\":\""+SHA+"\"}").getBytes(StandardCharsets.UTF_8);
+                exchange.sendResponseHeaders(201,body.length);exchange.getResponseBody().write(body);exchange.close();
+            });server.start();
+            try {
+                try {String result=ServerDiagnosticTransport.upload("127.0.0.1",server.getAddress().getPort(),"abcdef123456",file,SHA,()->true,"push-stall",id);
+                    assertTrue(supported);assertTrue(result.contains("AUTO-push-stall"));}
+                catch(IOException unavailable){assertFalse(supported);assertTrue(unavailable.getMessage().contains("updated Client Extension"));}
+                assertEquals(supported?1:0,uploads.get());assertTrue(file.isFile());
+            }finally{server.stop(0);Files.delete(file.toPath());}
+        }
+    }
 }

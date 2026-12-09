@@ -221,6 +221,9 @@ public interface MiniPlayerPlugin extends Runnable
      */
     void setAudioTrack(int streamPos);
 
+    /** Original-source ordinal from stock STV, distinct from output track IDs. */
+    default void setServerAudioTrack(int ordinal) { setAudioTrack(ordinal); }
+
     /** Stable identifiers accepted by {@link #setAudioTrack(int)} for the active media. */
     default int[] getAudioTrackIds() { return new int[0]; }
 

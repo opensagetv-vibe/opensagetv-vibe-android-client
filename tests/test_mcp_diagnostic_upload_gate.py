@@ -8,7 +8,8 @@ class DiagnosticUploadGateContracts(unittest.TestCase):
     def test_client_control_cannot_enable_or_serve_reports(self):
         source = (ROOT / 'mcp/src/sagetv_dev_mcp/server.py').read_text()
         method = source.split('def dev_server_diagnostics(', 1)[1].split('@mcp.tool()', 1)[0]
-        self.assertIn('("status", "server_upload")', method)
+        self.assertIn('("status", "server_upload", "automatic_test")', method)
+        self.assertIn('clearly labelled test report; no playback fault', method)
         self.assertIn('diagnostics_action=action', method)
         self.assertNotIn('set_player_config', method)
         self.assertNotIn('urlopen', method)

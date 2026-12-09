@@ -15,7 +15,7 @@ public final class SettingsDefaults {
     public static void restoreTranscoding(SharedPreferences saved){
         SharedPreferences.Editor edit=saved.edit();
         java.util.List<PlaybackSettingCatalog.Definition> definitions=new java.util.ArrayList<>(PlaybackSettingCatalog.FIXED_OUTPUT);
-        java.util.Collections.addAll(definitions,PlaybackSettingCatalog.PROCESSING,PlaybackSettingCatalog.MINIMUM,PlaybackSettingCatalog.MAXIMUM);
+        java.util.Collections.addAll(definitions,PlaybackSettingCatalog.PROCESSING,PlaybackSettingCatalog.DELIVERY,PlaybackSettingCatalog.MINIMUM,PlaybackSettingCatalog.MAXIMUM);
         for(PlaybackSettingCatalog.Definition d:definitions)edit.putString(d.key,d.defaultValue);
         edit.putString(AndroidPrefStore.FIXED_ENCODING_PREFERENCE,AndroidPrefStore.FIXED_ENCODING_PREFERENCE_DEFAULT)
             .putString(PrefStore.Keys.mim_direct_deinterlace,"auto")

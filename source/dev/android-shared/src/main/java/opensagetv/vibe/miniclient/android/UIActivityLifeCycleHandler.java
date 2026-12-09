@@ -477,13 +477,18 @@ public class UIActivityLifeCycleHandler<UIRenderType extends UIRenderer> impleme
                                     opensagetv.vibe.miniclient.media.AudioCodec.getAllSageTVNames(),
                                     opensagetv.vibe.miniclient.media.Container.getAllSageTVNames(),
                                     opensagetv.vibe.miniclient.media.Container.getAllSageTVNames());
+                        MiniclientApplication.get().getFixedCaptionSideChannel().recoverPendingReservation(si,client.properties());
                         client.setMimDirectTransportMode(MiniclientApplication.get()
                                 .getMimDirectSession().prepare(si, client.properties(),
                                         android.text.TextUtils.join(",", nativeVideo)));
                         client.setMimDirectSourceAcceptance(MiniclientApplication.get()
                                 .getMimDirectSession().requiresPluginWatchRecovery());
+                        client.setContinuousPushFormat(MiniclientApplication.get().getMimDirectSession().continuousPush.format());
                         String outputError=MiniclientApplication.get().getMimDirectSession().configurationError();
-                        if(!outputError.isEmpty())throw new IllegalStateException(outputError);
+                        if(!outputError.isEmpty()){
+                            log.warn("Playback configuration refused: {}",outputError);
+                            throw new IOException(outputError);
+                        }
                         final boolean hlsFallback = "fixed".equalsIgnoreCase(client.properties().getStreamingMode())
                                 && "hls".equalsIgnoreCase(client.properties().getString(
                                         opensagetv.vibe.miniclient.prefs.PrefStore.Keys.mim_direct_mode, "off"))

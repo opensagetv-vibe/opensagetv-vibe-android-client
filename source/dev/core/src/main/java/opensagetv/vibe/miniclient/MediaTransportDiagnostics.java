@@ -19,6 +19,7 @@ public final class MediaTransportDiagnostics
     private volatile String phase = "disabled";
     private volatile long phaseStarted;
     private volatile Thread worker;
+    private volatile java.net.Socket diagnosticSocket;
     private volatile long socketGeneration;
     private volatile int command = -1, expectedBytes, receivedBytes;
     private volatile long headers, payloadBytes, dataPushes, emptyPushPolls;
@@ -48,9 +49,13 @@ public final class MediaTransportDiagnostics
     }
 
     public void socketOpened()
+    { socketOpened(null); }
+
+    public void socketOpened(java.net.Socket socket)
     {
         revision++;
         socketGeneration++;
+        diagnosticSocket = socket;
         worker = Thread.currentThread();
         revision++;
     }
@@ -170,7 +175,16 @@ public final class MediaTransportDiagnostics
 
     public void socketClosed()
     {
+        diagnosticSocket = null;
         if (enabled) { revision++; phase("closed"); revision++; }
+    }
+
+    public long diagnosticSocketGeneration() { return socketGeneration; }
+
+    /** Borrow only; the incident probe must never close/read/write this socket. */
+    public java.net.Socket diagnosticSocket(long expectedGeneration)
+    {
+        return enabled && socketGeneration == expectedGeneration ? diagnosticSocket : null;
     }
 
     private void phase(String value) { phaseStarted = clock.getAsLong(); phase = value; }

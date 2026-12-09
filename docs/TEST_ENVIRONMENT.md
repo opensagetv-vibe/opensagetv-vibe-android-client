@@ -1,5 +1,29 @@
 # Local test environment
 
+Windows-hosted Linux qualification uses the explicit `windows_wsl` alias,
+separate Linux MCP credentials and `TRANSPORT-038`. The stock-path runner's
+new scope permits only `fixed` or `push,pull,fixed` on that exact alias/address;
+existing232 and225 tools retain their old targets. For stock fallback, borrow
+the public MIM `general.enabled` flag with CAS, preserve its original value,
+require independent idle, then restore even on failure. Selected Push remains
+`dynamic`; classic Fixed uses one ordered public seek/FLUSH and the stock
+file-relative clock, never the zero-based decoder as an invented file anchor.
+This test-helper scope is not a production client/server change.
+
+External Android forward-proxy gates must use
+`scripts/android_test_network_proxy.py` to checkpoint/restore all five legacy
+and modern backing fields. Deleting `http_proxy` alone leaves a live cached
+proxy on the commissioned FireOS device. Restore the effective original route
+first (`:0` for none), then its exact settings representation; verify both.
+Refuse unsupported PAC/exclusion or ambiguous checkpoints before mutation.
+Never silently clear an unfamiliar/user proxy. TRANSPORT-002 retired only the
+exact owned PC66:31911 stale shaper, then verified a real intentional-failure
+lease round trip. The latency runner refuses proxied LAN measurements rather
+than attributing timeout/fallback to the client, encoder, or HLS buffering.
+Source: Android's `ProxyTracker.loadDeprecatedGlobalHttpProxy` ignores empty
+legacy values, while `setGlobalProxy` owns the modern fields:
+https://android.googlesource.com/platform/frameworks/base/+/refs/tags/android-11.0.0_r1/services/core/java/com/android/server/connectivity/ProxyTracker.java
+
 Windows185 MIM-WIN-001 preflight: after a reboot/crash verify service-visible
 V: and actual capture bytes, not only the desktop's saved network mapping or
 recordingCount. Missing input prevents a playback verdict. Restore the exact
@@ -9,6 +33,30 @@ can remain stuck after a client-server OS crash; inspect producer logs and
 guard all owners before any explicitly authorized capture-service recovery.
 Retain a symbol-resolved OS crash separately from Android failures; the
 2026-11-24 dump names Portmaster/PMas/free, not a proven GPU/client defect.
+
+For bounded native-Windows testing, an SSH-launched background PowerShell
+process is not a durable keep-awake guard: its SSH job can terminate it on
+disconnect while a written `active` flag stays stale. MIM-INTEL-WIN-001 proved
+idle sleep after that pattern. Use an owned SYSTEM scheduled task with a finite
+expiry, `SetThreadExecutionState(ES_CONTINUOUS | ES_SYSTEM_REQUIRED)`, an exact
+stop marker, and finally clear the execution-state request. Verify its PID and
+creation time, Running task, and `powercfg /requests` from a separately opened
+SSH connection before starting physical gates. Do not change the normal power
+plan, override user power requests, or infer liveness from JSON alone. At
+session end stop/unregister only that owned task and verify its request retired.
+Use stock MCP for SageTV activity/control; this host-OS power request is outside
+the public SageTV API. Recheck service-visible shares after an OS reboot.
+
+For a direct reusable-container field-test invocation (not the normal wrapper),
+preserve the full dev.ps1 environment: `-w /workspace/android-client`,
+`SAGETV_WORKSPACE=/workspace/android-client`,
+`SAGETV_MCP_CONFIG=/workspace/android-client/config/firetv.toml`, and both
+`ANDROID_USER_HOME`/`ADB_VENDOR_KEYS=/workspace/android-client/adb`, plus the
+explicit device/server aliases. Merely setting the workspace pair is not a
+substitute for the enrolled MCP configuration/ADB identity. A rejected import
+is a harness bootstrap error, not device-offline or playback evidence; inspect
+before resubmitting any ordered runtime operation. Prefer dev.cmd/dev.sh for
+normal connect/ADB commands; never use host adb or reset its shared server.
 
 Live-TV tests must guard every server sharing the encoder, not only the
 selected playback server. On2026-10-19,232 and175 both controlled OpenDCT

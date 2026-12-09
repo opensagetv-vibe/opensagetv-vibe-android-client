@@ -40,6 +40,10 @@ final class DebugDiagnosticCommands
                         ServerDiagnosticExporter.uploadNow();
                         result = "action=server_upload;requested=true;" + status(app);
                     }
+                    else if("automatic_test".equals(action)) {
+                        DiagnosticSessionSpool.checkpoint("diagnostic-automatic-test");
+                        result="action=automatic_test;requested=true;"+status(app);
+                    }
                     else if ("test_smb".equals(action)) result = testSmb(app);
                     else if ("always_flush".equals(action))
                     {
@@ -100,6 +104,8 @@ final class DebugDiagnosticCommands
     private static String status(Context context)
     {
         SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
+        String[] pending=new java.io.File(context.getFilesDir(),"automatic-incident-outbox")
+                .list((directory,name)->name.matches("auto-[0-9a-f]{32}\\.properties"));
         return "action=status;mode=" + DebugValueParser.safe(prefs.getString(
                 AndroidPrefStore.SMB_DIAGNOSTICS_MODE, AndroidPrefStore.DIAGNOSTICS_MODE_OFF))
                 + ";directoryConfigured=" + !prefs.getString(
@@ -113,6 +119,9 @@ final class DebugDiagnosticCommands
                 + ";lastBytes=" + prefs.getLong(AndroidPrefStore.SMB_DIAGNOSTICS_LAST_BYTES, 0)
                 + ";lastTimeEpochMs=" + prefs.getLong(AndroidPrefStore.SMB_DIAGNOSTICS_LAST_TIME, 0)
                 + ";serverDiagnosticsEnabled=" + prefs.getBoolean(AndroidPrefStore.SERVER_DIAGNOSTICS_ENABLED, false)
+                + ";automaticIncidentUploads=" + prefs.getBoolean(AndroidPrefStore.AUTOMATIC_INCIDENT_UPLOADS,false)
+                + ";automaticPendingReports=" + (pending==null?0:pending.length)
+                + ";automaticIncidentStatus=" + DebugValueParser.safe(prefs.getString(AndroidPrefStore.AUTOMATIC_INCIDENT_STATUS,"Off"))
                 + ";serverDiagnosticsStatus=" + DebugValueParser.safe(prefs.getString(AndroidPrefStore.SERVER_DIAGNOSTICS_STATUS, "none"))
                 + ";serverDiagnosticsLastTime=" + prefs.getLong(AndroidPrefStore.SERVER_DIAGNOSTICS_LAST_TIME, 0)
                 + ";clientWebEnabled=" + prefs.getBoolean(AndroidPrefStore.CLIENT_WEB_ENABLED, false)

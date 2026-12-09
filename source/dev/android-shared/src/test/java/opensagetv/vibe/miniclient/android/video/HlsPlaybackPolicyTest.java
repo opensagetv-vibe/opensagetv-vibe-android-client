@@ -7,6 +7,13 @@ import static org.junit.Assert.assertTrue;
 import com.google.android.exoplayer2.DefaultLoadControl;
 
 public class HlsPlaybackPolicyTest {
+    @Test public void ownedZeroIsNotThePlaceholderLiveDefault() {
+        assertEquals(1,HlsPlaybackPolicy.initialPositionMs(true,0));
+        assertEquals(28,HlsPlaybackPolicy.initialPositionMs(true,28));
+        assertEquals(0,HlsPlaybackPolicy.initialPositionMs(false,0));
+        assertEquals(-1,HlsPlaybackPolicy.initialPositionMs(true,-1));
+        assertEquals(120000,HlsPlaybackPolicy.initialPositionMs(false,120000));
+    }
     @Test public void observedSlidingWindowMapsToTheSameMediaPeriod() {
         assertEquals(160000,HlsPlaybackPolicy.periodPositionMs(true,0,160000));
         assertEquals(160000,HlsPlaybackPolicy.periodPositionMs(true,20000,140000)); // paused as window moves

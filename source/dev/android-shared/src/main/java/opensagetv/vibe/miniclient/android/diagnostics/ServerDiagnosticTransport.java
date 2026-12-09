@@ -37,6 +37,13 @@ public final class ServerDiagnosticTransport {
 
     public static String upload(String server, int port, String identity, File bundle,
             String sha256, BooleanSupplier allowed) throws IOException {
+        return upload(server,port,identity,bundle,sha256,allowed,"","");
+    }
+    public static String upload(String server,int port,String identity,File bundle,
+            String sha256,BooleanSupplier allowed,String automaticReason,String incidentId) throws IOException {
+        boolean automatic=!automaticReason.isEmpty()||!incidentId.isEmpty();
+        if(automatic && (!AutomaticIncidentQueue.validReason(automaticReason)||!incidentId.matches("[0-9a-f]{32}")))
+            throw new IOException("Invalid automatic incident metadata");
         if (port < 1024 || port > 65535 || !identity.matches("[0-9a-f]{12}")
                 || !sha256.matches("[0-9a-f]{64}") || bundle.length() <= 0 || bundle.length() > MAX_BYTES)
             throw new IOException("Invalid diagnostic upload parameters");
@@ -50,9 +57,12 @@ public final class ServerDiagnosticTransport {
         String base = "http://" + host + ":" + port;
         requireAllowed(allowed);
         HttpURLConnection capabilities = open(base + "/vibe/diagnostics/capabilities");
+        ScheduledFuture<?> discoveryDeadline=DEADLINES.schedule(capabilities::disconnect,8,TimeUnit.SECONDS);
         try {
             if (capabilities.getResponseCode() != 200) throw new IOException("Server diagnostic plugin unavailable");
             String text = read(capabilities.getInputStream());
+            if(automatic && !text.matches("(?s).*\"automaticIncidents\"\\s*:\\s*true\\s*[,}].*"))
+                throw new IOException("Named automatic reports require an updated Client Extension; queued locally");
             if (!text.matches("(?s).*\"protocol\"\\s*:\\s*1\\s*[,}].*")
                     || !text.matches("(?s).*\"upload\"\\s*:\\s*true\\s*[,}].*"))
                 throw new IOException("Server diagnostic capability unsupported");
@@ -60,7 +70,7 @@ public final class ServerDiagnosticTransport {
             if (!max.find() || bundle.length() > Long.parseLong(max.group(1)))
                 throw new IOException("Server diagnostic upload limit exceeded");
         } catch (NumberFormatException error) { throw new IOException("Invalid server diagnostic capability"); }
-        finally { capabilities.disconnect(); }
+        finally { discoveryDeadline.cancel(false);capabilities.disconnect(); }
         requireAllowed(allowed);
         HttpURLConnection upload = open(base + "/vibe/diagnostics/upload");
         ScheduledFuture<?> timeout = DEADLINES.schedule(upload::disconnect, 15, TimeUnit.SECONDS);
@@ -70,6 +80,7 @@ public final class ServerDiagnosticTransport {
             upload.setRequestProperty("X-Vibe-Diagnostics", "1");
             upload.setRequestProperty("X-Vibe-Client", identity);
             upload.setRequestProperty("X-Content-SHA256", sha256);
+            if(automatic){upload.setRequestProperty("X-Vibe-Automatic-Reason",automaticReason);upload.setRequestProperty("X-Vibe-Incident-ID",incidentId);}
             upload.setFixedLengthStreamingMode(bundle.length());
             long deadline = System.nanoTime() + 15_000_000_000L;
             try (InputStream input = new FileInputStream(bundle); OutputStream output = upload.getOutputStream()) {
@@ -85,6 +96,9 @@ public final class ServerDiagnosticTransport {
             String reply = read(upload.getInputStream());
             if (!reply.matches("(?s).*\"stored\"\\s*:\\s*true\\s*[,}].*")
                     || !reply.contains(sha256)) throw new IOException("Diagnostic receipt checksum unconfirmed");
+            if(automatic && (!reply.contains("AUTO-"+automaticReason+"-")
+                    ||!reply.contains("-"+identity+"-"+incidentId+".zip")))
+                throw new IOException("Automatic incident filename receipt unconfirmed");
             return reply;
         } finally { timeout.cancel(false); upload.disconnect(); }
     }

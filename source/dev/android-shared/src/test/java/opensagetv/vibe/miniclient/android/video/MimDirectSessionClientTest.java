@@ -8,6 +8,157 @@ import static org.junit.Assert.assertTrue;
 
 public class MimDirectSessionClientTest
 {
+    @Test public void coldCapabilitiesTimeoutGetsExactlyOneReadOnlyRetry() throws Exception {
+        int[] calls={0};
+        MimDirectSessionClient.Response response=MimDirectSessionClient.readCapabilities((connect,read)->{
+            assertEquals(750,connect);
+            assertEquals(calls[0]==0?900:12000,read);
+            if(calls[0]++==0)throw new java.net.SocketTimeoutException("cold metadata");
+            return new MimDirectSessionClient.Response(200,"{}");
+        });
+        assertEquals(200,response.status);assertEquals(2,calls[0]);
+    }
+    @Test public void unavailableCapabilitiesNeverLoopOrRetryAnHttpRefusal() throws Exception {
+        int[] calls={0};
+        try {
+            MimDirectSessionClient.readCapabilities((connect,read)->{calls[0]++;throw new java.net.SocketTimeoutException();});
+            throw new AssertionError("Expected bounded timeout");
+        }catch(java.net.SocketTimeoutException expected){assertEquals(2,calls[0]);}
+        calls[0]=0;
+        try {
+            MimDirectSessionClient.readCapabilities((connect,read)->{calls[0]++;throw new java.io.IOException("refused");});
+            throw new AssertionError("Expected refusal");
+        }catch(java.io.IOException expected){assertEquals(1,calls[0]);}
+        calls[0]=0;
+        assertEquals(503,MimDirectSessionClient.readCapabilities((connect,read)->{calls[0]++;return new MimDirectSessionClient.Response(503,"");}).status);
+        assertEquals(1,calls[0]);
+    }
+    @Test public void startupDiagnosticsNeverExposeUntrustedBodiesOrPaths() {
+        assertEquals("http_502_mim_direct_start_failed", MimDirectSessionClient.startupResponseTag(502,"{\"error\":\"mim_direct_start_failed\"}"));
+        assertEquals("http_409_direct_session_limit", MimDirectSessionClient.startupResponseTag(409,"{\"error\":\"direct_session_limit\"}"));
+        assertEquals("http_400_unclassified", MimDirectSessionClient.startupResponseTag(400,"{\"error\":\"private_password_or_path\"}"));
+        assertEquals("http_unknown_unclassified", MimDirectSessionClient.startupResponseTag(-1,null));
+        assertEquals("response_validation", MimDirectSessionClient.startupResponseTag(200,"{\"sessionToken\":\"secret\"}"));
+    }
+    @Test public void newerStockAudioChoiceSurvivesEarlierReplacementCompletion()throws Exception {
+        MimDirectSessionClient client=new MimDirectSessionClient();
+        java.lang.reflect.Constructor<MimAudioTracks> constructor=MimAudioTracks.class.getDeclaredConstructor(int[].class,String[].class,int.class);
+        constructor.setAccessible(true);MimAudioTracks tracks=constructor.newInstance(new int[]{1,2},new String[]{"EN","ES"},1);
+        java.lang.reflect.Method queue=MimDirectSessionClient.class.getDeclaredMethod("queueSourceAudioIndex",MimAudioTracks.class,int.class);queue.setAccessible(true);
+        java.lang.reflect.Method complete=MimDirectSessionClient.class.getDeclaredMethod("completePendingAudio",long.class);complete.setAccessible(true);
+        java.lang.reflect.Field pending=MimDirectSessionClient.class.getDeclaredField("pendingAudioIndex");pending.setAccessible(true);
+        java.lang.reflect.Field revision=MimDirectSessionClient.class.getDeclaredField("pendingAudioRevision");revision.setAccessible(true);
+        assertEquals(true,queue.invoke(client,tracks,2));long earlier=revision.getLong(client);
+        assertEquals(true,queue.invoke(client,tracks,2));assertEquals(earlier,revision.getLong(client));
+        assertEquals(true,queue.invoke(client,tracks,1));long latest=revision.getLong(client);assertTrue(latest>earlier);
+        complete.invoke(client,earlier);assertEquals(1,pending.getInt(client));
+        assertEquals(false,queue.invoke(client,tracks,99));assertEquals(latest,revision.getLong(client));
+        complete.invoke(client,latest);assertEquals(-2,pending.getInt(client));
+        assertEquals(true,queue.invoke(client,tracks,1));assertEquals(-2,pending.getInt(client));
+    }
+    @Test public void copyKeepsDecoderAudioButOwnedEncodingNeverGuessesAnOutputOrdinal() throws Exception {
+        MimDirectSessionClient client=new MimDirectSessionClient();
+        Object player=new Object();
+        assertTrue(client.usesDecoderAudioTracks(player));
+        for(String name:new String[]{"owner","sessionToken","activeMode"}){
+            java.lang.reflect.Field field=MimDirectSessionClient.class.getDeclaredField(name);
+            field.setAccessible(true);
+            field.set(client,"owner".equals(name)?player:"sessionToken".equals(name)?"owned-token":"copy");
+        }
+        assertTrue(client.owns(player));
+        assertTrue(client.usesDecoderAudioTracks(player));
+        java.lang.reflect.Field mode=MimDirectSessionClient.class.getDeclaredField("activeMode");
+        mode.setAccessible(true);mode.set(client,"transcode");
+        assertFalse(client.usesDecoderAudioTracks(player));
+        assertTrue(client.usesDecoderAudioTracks(new Object()));
+        java.lang.reflect.Field token=MimDirectSessionClient.class.getDeclaredField("sessionToken");
+        token.setAccessible(true);token.set(client,"");
+        assertTrue(client.usesDecoderAudioTracks(player));
+    }
+    @Test public void missingOrFailedProviderCannotSilentlyReplaceExplicitNativeDelivery(){
+        assertFalse(MimDirectSessionClient.requiresExplicitProvider("hls",false));
+        assertTrue(MimDirectSessionClient.requiresExplicitProvider("hls",true));
+        for(String delivery:new String[]{"http_ts","websocket_ts"}){
+            assertTrue(MimDirectSessionClient.requiresExplicitProvider(delivery,false));
+            assertTrue(MimDirectSessionClient.requiresExplicitProvider(delivery,true));
+        }
+    }
+    @Test public void explicitNativeDeliveryNeverFallsThroughToUnsupportedStockPlayer(){
+        for(PlayerBackend backend:PlayerBackend.values()){
+            assertTrue(MimDirectSessionClient.supportsDelivery(backend,"auto","hls"));
+            for(String delivery:new String[]{"http_ts","websocket_ts"}){
+                boolean nativePlayer=backend==PlayerBackend.MEDIA3||backend==PlayerBackend.EXOPLAYER;
+                assertEquals(nativePlayer,MimDirectSessionClient.supportsDelivery(backend,"auto",delivery));
+                assertEquals(nativePlayer||backend==PlayerBackend.GSYPLAYER,MimDirectSessionClient.supportsDelivery(backend,"media3",delivery));
+                assertEquals(nativePlayer||backend==PlayerBackend.GSYPLAYER,MimDirectSessionClient.supportsDelivery(backend,"legacy_exo",delivery));
+                assertEquals(nativePlayer,MimDirectSessionClient.supportsDelivery(backend,"system",delivery));
+            }
+        }
+    }
+    @Test public void oldMissingOrRetiredAudioProviderCannotIssueASelectionSeek() throws Exception {
+        MimDirectSessionClient client=new MimDirectSessionClient();
+        opensagetv.vibe.miniclient.MiniPlayerPlugin player=(opensagetv.vibe.miniclient.MiniPlayerPlugin)
+            java.lang.reflect.Proxy.newProxyInstance(getClass().getClassLoader(),
+                new Class[]{opensagetv.vibe.miniclient.MiniPlayerPlugin.class},(proxy,method,args)->{
+                    throw new AssertionError("Unavailable source selection invoked player: "+method.getName());
+                });
+        // No provider and a legacy provider without the optional revision both
+        // retain the decoder inventory; they must not initiate replacement.
+        assertEquals(null,client.sourceAudioTracks(player));
+        assertFalse(client.selectSourceAudio(player,1));
+        for(String fieldName:new String[]{"owner","sessionToken","outputToken"}){
+            java.lang.reflect.Field field=MimDirectSessionClient.class.getDeclaredField(fieldName);
+            field.setAccessible(true);field.set(client,fieldName.equals("owner")?player:"old-provider");
+        }
+        assertEquals(null,client.sourceAudioTracks(player));
+        assertFalse(client.selectSourceAudio(player,2));
+        java.lang.reflect.Field revision=MimDirectSessionClient.class.getDeclaredField("audioSelectionNegotiated");
+        revision.setAccessible(true);revision.set(client,true);
+        java.lang.reflect.Field token=MimDirectSessionClient.class.getDeclaredField("sessionToken");
+        token.setAccessible(true);token.set(client,"");
+        assertEquals(null,client.sourceAudioTracks(player));
+        assertFalse(client.selectSourceAudio(player,2));
+        java.lang.reflect.Field pending=MimDirectSessionClient.class.getDeclaredField("pendingAudioIndex");
+        pending.setAccessible(true);pending.set(client,2);
+        assertTrue(client.audioSelectionPending(player));
+        assertFalse(client.audioSelectionPending(new Object()));
+        client.release(player); // Empty retired token: no network teardown.
+        assertFalse(client.audioSelectionPending(player));
+        assertEquals(null,client.sourceAudioTracks(player));
+    }
+
+    @Test public void continuousStartupDoesNotAcquirePlaylistOrBufferedSeekOwnership() throws Exception {
+        MimDirectSessionClient client = new MimDirectSessionClient();
+        Object owner = new Object();
+        String[] fields = {"owner", "sessionToken", "hlsSelected", "responsiveHlsActive", "delivery"};
+        Object[] values = {owner, "owned", true, true, "http_ts"};
+        for (int i=0; i<fields.length; i++) {
+            java.lang.reflect.Field field = MimDirectSessionClient.class.getDeclaredField(fields[i]);
+            field.setAccessible(true); field.set(client, values[i]);
+        }
+        assertTrue(client.ownsResponsiveDelivery(owner));
+        assertFalse(client.ownsResponsiveDelivery(new Object()));
+        assertFalse(client.ownsResponsiveHls(owner));
+        assertFalse(client.ownsHls(owner));
+        assertFalse(client.ownsCompletedResponsiveHls(owner));
+        String media="http://server:45678/v1/direct/media/owned/stream.ts?vibe_http=1";
+        java.lang.reflect.Field active=MimDirectSessionClient.class.getDeclaredField("activeMediaUrl");
+        active.setAccessible(true);active.set(client,media);
+        assertEquals("current",client.mediaUriStateForDiagnostics(media));
+        assertEquals("foreign",client.mediaUriStateForDiagnostics(media.replace(":45678",":31910")));
+        java.lang.reflect.Field token = MimDirectSessionClient.class.getDeclaredField("sessionToken");
+        token.setAccessible(true); token.set(client, "");
+        assertFalse(client.ownsResponsiveDelivery(owner));
+    }
+    @Test public void adjustedStartupRequiresOwnedRevisionRangeAndImmutableCeiling(){
+        String body="{\"videoTargetKbps\":1000,\"videoCeilingKbps\":4000,\"adaptiveStartupRevision\":1}";
+        assertTrue(MimDirectSessionClient.acceptedInitialQuality(body,4000,250,true));
+        assertFalse(MimDirectSessionClient.acceptedInitialQuality(body,4000,250,false));
+        assertFalse(MimDirectSessionClient.acceptedInitialQuality(body,4000,1500,true));
+        assertFalse(MimDirectSessionClient.acceptedInitialQuality(body,3000,250,true));
+        assertFalse(MimDirectSessionClient.acceptedInitialQuality(body.replace("Revision\":1","Revision\":0"),4000,250,true));
+        assertTrue(MimDirectSessionClient.acceptedInitialQuality("{\"videoTargetKbps\":4000,\"videoCeilingKbps\":4000}",4000,250,false));
+    }
     @org.junit.Test public void explicitTranscodeFailureDoesNotBecomeOriginalFilePull(){
         org.junit.Assert.assertTrue(MimDirectSessionClient.blocksOriginalPullAfterStartFailure("transcode",false));
         org.junit.Assert.assertTrue(MimDirectSessionClient.blocksOriginalPullAfterStartFailure("transcode",true));
@@ -16,7 +167,7 @@ public class MimDirectSessionClientTest
         org.junit.Assert.assertFalse(MimDirectSessionClient.blocksOriginalPullAfterStartFailure("",false));
     }
     @Test public void outputAndEncoderRevisionsAreExactScopedAndClosed(){
-        for(String field:new String[]{"outputSettingsRevision","encoderPolicyRevision","hardwareBackendRevision","hlsBufferRevision"}){
+        for(String field:new String[]{"outputSettingsRevision","encoderPolicyRevision","hardwareBackendRevision","hlsBufferRevision","adaptiveStartupRevision","continuousTsRevision","audioSelectionRevision"}){
             assertTrue(MimDirectSessionClient.supportsOutputRevision("{\"mimDirect\":{\""+field+"\":1}}",field));
             for(String invalid:new String[]{"0","2","10","1.5","\"1\"","null"})assertFalse(MimDirectSessionClient.supportsOutputRevision("{\"mimDirect\":{\""+field+"\":"+invalid+"}}",field));
             assertFalse(MimDirectSessionClient.supportsOutputRevision("{\"mimDirect\":{},\""+field+"\":1}",field));

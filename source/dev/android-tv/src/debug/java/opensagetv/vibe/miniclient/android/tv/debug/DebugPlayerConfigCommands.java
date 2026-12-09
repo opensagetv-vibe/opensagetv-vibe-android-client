@@ -64,6 +64,10 @@ final class DebugPlayerConfigCommands
         String fixedCaptionPort = clean(intent.getStringExtra(
                 "fixed_caption_side_channel_port"));
         String mimDirectMode = clean(intent.getStringExtra("mim_direct_mode"));
+        String mimDirectDelivery=clean(intent.getStringExtra("mim_direct_delivery"));
+        String mimHardwareBackend=clean(intent.getStringExtra("mim_direct_hardware_backend"));
+        if(!mimHardwareBackend.isEmpty()&&!java.util.Arrays.asList("auto","qsv","nvenc","vaapi","amf","d3d12va").contains(mimHardwareBackend))
+            throw new IllegalArgumentException("Unsupported fixed hardware backend");
         String mimDirectDeinterlace = clean(
                 intent.getStringExtra("mim_direct_deinterlace"));
         String ijkSoftwareDeinterlace = clean(intent.getStringExtra("ijk_software_deinterlace"));
@@ -86,6 +90,7 @@ final class DebugPlayerConfigCommands
         String smbDiagnosticsDirectory = text(intent.getStringExtra("smb_diagnostics_directory"));
         String smbDiagnosticsMode = clean(intent.getStringExtra("smb_diagnostics_mode"));
         String serverDiagnosticsEnabled = clean(intent.getStringExtra("server_diagnostics_enabled"));
+        String automaticIncidentUploads=clean(intent.getStringExtra("automatic_incident_uploads"));
         String serverDiagnosticsPort = clean(intent.getStringExtra("server_diagnostics_port"));
         String clientWebEnabled = clean(intent.getStringExtra("client_web_enabled"));
         String clientWebPort = clean(intent.getStringExtra("client_web_port"));
@@ -179,6 +184,7 @@ final class DebugPlayerConfigCommands
                     ? "dynamic" : streaming;
             if (!("dynamic".equals(streamingPreference) || "pull".equals(streamingPreference)
                     || "fixed".equals(streamingPreference)
+                    || opensagetv.vibe.miniclient.StreamingModePolicy.isTranscodedPush(streamingPreference)
                     || AndroidPrefStore.STREAMING_MODE_SMB_DIRECT.equals(streamingPreference)
                     || AndroidPrefStore.STREAMING_MODE_SMB_AUTO.equals(streamingPreference)))
                 throw new IllegalArgumentException("invalid streaming mode: " + streaming);
@@ -347,6 +353,12 @@ final class DebugPlayerConfigCommands
                         + mimDirectMode);
             prefs.setString(PrefStore.Keys.mim_direct_mode, value);
         }
+        if(!mimDirectDelivery.isEmpty()){
+            if(!java.util.Arrays.asList("hls","http_ts","websocket_ts").contains(mimDirectDelivery))
+                throw new IllegalArgumentException("Unsupported native delivery");
+            prefs.setString(PrefStore.Keys.mim_direct_delivery,mimDirectDelivery);
+        }
+        if(!mimHardwareBackend.isEmpty())prefs.setString("mim_direct/hardware_backend",mimHardwareBackend);
         if (!mimDirectDeinterlace.isEmpty())
         {
             String value = mimDirectDeinterlace.toLowerCase();
@@ -461,6 +473,11 @@ final class DebugPlayerConfigCommands
             if (!"true".equals(serverDiagnosticsEnabled) && !"false".equals(serverDiagnosticsEnabled))
                 throw new IllegalArgumentException("server diagnostic enable must be Boolean");
             prefs.setBoolean(AndroidPrefStore.SERVER_DIAGNOSTICS_ENABLED, Boolean.parseBoolean(serverDiagnosticsEnabled));
+        }
+        if(!automaticIncidentUploads.isEmpty()) {
+            if(!"true".equals(automaticIncidentUploads)&&!"false".equals(automaticIncidentUploads))
+                throw new IllegalArgumentException("automatic_incident_uploads must be true or false");
+            prefs.setBoolean(AndroidPrefStore.AUTOMATIC_INCIDENT_UPLOADS,Boolean.parseBoolean(automaticIncidentUploads));
         }
         if (!smbDiagnosticsDirectory.isEmpty())
         {

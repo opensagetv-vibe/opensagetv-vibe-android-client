@@ -6,6 +6,16 @@ VIDEO = ROOT / "source/dev/android-shared/src/main/java/opensagetv/vibe/miniclie
 
 
 class CaptionSourceAuthorityTests(unittest.TestCase):
+    def test_quality_caption_transfer_keeps_token_check_inside_lifecycle_lock(self):
+        source=(VIDEO/'MimDirectSessionClient.java').read_text(encoding='utf-8')
+        claim=source.split('private void claimQualityCaptions(',1)[1].split('public boolean lastRestartWasClamped',1)[0]
+        self.assertIn('qualityWorker.execute(()->{synchronized(lock){',claim)
+        guard='if(owner!=source.owner||!sessionToken.equals(source.token))return;'
+        transfer='.replaceClaimed(source.owner,source.base,source.caption);'
+        self.assertIn(guard,claim);self.assertIn(transfer,claim)
+        self.assertNotIn('}',claim.split(guard,1)[1].split(transfer,1)[0])
+        self.assertNotIn('.startClaimed(',claim)
+
     def test_malformed_708_guard_uses_checked_text_error_not_player_recovery(self):
         for folder, name in (("media3", "Media3"), ("exoplayer2", "Exo2")):
             source = (VIDEO / folder / (name + "Cea708DecoderFactory.java")).read_text()

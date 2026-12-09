@@ -17,7 +17,7 @@ from mcp_ui_roots import wait_automation_root
 parser=argparse.ArgumentParser()
 parser.add_argument('action',choices=['connect','key','screenshot','exit'])
 parser.add_argument('--key',choices=['Up','Down','Left','Right','Select','Back','Home','Page Up','Page Down'])
-parser.add_argument('--task-id',choices=['SETTINGS-005','HLS-006'],default='SETTINGS-005')
+parser.add_argument('--task-id',choices=['SETTINGS-005','HLS-006','TRANSPORT-003','MCP-PLUGIN-INSTALL-001'],default='SETTINGS-005')
 args=parser.parse_args()
 env=load_test_environment();serial=env.device_serial();server=env.server()['address']
 if serial!=env.device_serial('non_pro') or server!=env.server_address('vibe'):raise SystemExit('Exact configured Non-Pro/stock232 required')
@@ -44,7 +44,12 @@ try:
         client=MCPProcess();initialize(client)
         call_dict(client,'dev_exit_session',{'stop_app':True},timeout=30)
     if args.action!='exit':
-        out=ROOT/'artifacts/active'/args.task_id;out.mkdir(parents=True,exist_ok=True)
+        owner=ROOT
+        if args.task_id=='MCP-PLUGIN-INSTALL-001':
+            owner=ROOT.parent/'opensagetv-vibe-core-MCP-Plugin'
+            if not owner.is_dir():owner=ROOT.parent/'core-mcp-plugin'
+            if not owner.is_dir():raise RuntimeError('Commissioning evidence owner unavailable')
+        out=owner/'artifacts/active'/args.task_id;out.mkdir(parents=True,exist_ok=True)
         filename='plugin-ui-'+str(time.time_ns())+'.png';adb.screenshot(out/filename)
         print(json.dumps({'context':context,'screenshot':str(out/filename),'state':api.ui_state(context)}))
 finally:

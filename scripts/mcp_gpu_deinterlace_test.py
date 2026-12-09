@@ -78,6 +78,7 @@ def main() -> int:
     parser.add_argument('--controls',action='store_true')
     parser.add_argument('--server-upload',action='store_true',help='One opted-in production diagnostic receipt during matched HDMI playback; restore receiver/client settings')
     parser.add_argument('--hold-seconds',type=int,default=15)
+    parser.add_argument('--hold-after-controls',type=int,default=0,help='Explicit independent HDMI stage after seek/pause/resume')
     parser.add_argument('--profile',action='store_true',help='Finite 240-frame debug timing probe')
     parser.add_argument('--probe-fields',action='store_true',help='Explicit finite DEBUG field-ID probe before Watch; timing is unqualified during this measurement')
     parser.add_argument('--hide-overlay',action='store_true',help='Single-variable performance comparison without the stats drawing')
@@ -85,6 +86,8 @@ def main() -> int:
     args=parser.parse_args()
     if not args.server_path and not (args.self_test_only or args.snapshot_only or args.prepare_only or args.restore_only): parser.error('--server-path is required for playback')
     if not 0 <= args.hold_seconds <= 60: parser.error('hold-seconds must be 0..60')
+    if not 0 <= args.hold_after_controls <= 60 or args.hold_after_controls and not args.controls:
+        parser.error('hold-after-controls requires controls and0..60 seconds')
     # Reject raw output outside the owning active evidence tree.
     root=Path(__file__).resolve().parents[1]
     output=args.output.resolve()
@@ -353,6 +356,17 @@ def main() -> int:
             result['afterControls']=after_controls
             if after_controls.get('videoDeinterlaceState') != desired:
                 raise RuntimeError('GPU processing changed after controls: '+str(after_controls.get('videoGpuReason')))
+            if args.hold_after_controls:
+                output.with_suffix('.after-controls.ready.json').write_text(json.dumps({
+                    'scopeVerified':True,'scope':result['scopeBeforeWatch'],
+                    'expiresAtMs':int((time.time()+args.hold_after_controls)*1000),
+                    'state':after_controls.get('videoDeinterlaceState'),'fixture':args.server_path,
+                    'stage':'after ordered seek/pause/resume'}),encoding='utf-8')
+                print('HDMI_READY_AFTER_CONTROLS',flush=True)
+                for _ in range(args.hold_after_controls):time.sleep(1)
+                result['afterControlsHold']=call_dict(client,'dev_player_state')
+                if result['afterControlsHold'].get('videoDeinterlaceState')!=desired:
+                    raise RuntimeError('processing changed during post-controls HDMI stage')
         if result.get('cadence',{}).get('passed') is False:
             raise RuntimeError('GPU video presentation below real-time coded-frame budget')
         if args.same_activity:

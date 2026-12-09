@@ -17,6 +17,7 @@ from sagetv_dev_mcp.adb import AdbClient
 from sagetv_dev_mcp.config import load_test_environment
 from sagetv_dev_mcp.core_mcp_api import CoreMcpApiClient
 import android_test_keep_awake as awake
+from android_test_network_proxy import capture_proxy, set_proxy, restore_proxy
 from mcp_playback_experience import read_trace,require_seek
 
 ROOT=Path(__file__).resolve().parents[1]
@@ -192,11 +193,8 @@ try:
     if actual_apk_sha!=apk_sha:raise RuntimeError('Installed APK bytes do not match the canonical build; wait for actual install Success')
     saved=call_dict(client,'dev_checkpoint_settings');assert saved.get('captured'),saved;checkpoint=True
     if args.network_proxy:
-        observed_proxy=adb.shell('settings get global http_proxy').strip()
-        if not re.fullmatch(r'[A-Za-z0-9.:-]+',observed_proxy):raise RuntimeError('Unrecognized existing proxy; preserve unchanged')
-        previous_proxy=observed_proxy
-        adb.shell('settings put global http_proxy '+args.network_proxy)
-        assert adb.shell('settings get global http_proxy').strip()==args.network_proxy
+        previous_proxy=capture_proxy(adb)
+        set_proxy(adb,args.network_proxy)
     lease=bool(awake.begin(serial,awake.state_path(serial),'automated').get('active'))
     clean=call_dict(client,'dev_prepare_clean_start',{'wake':True,'graceful_timeout_s':2.0},timeout=30)
     assert clean.get('readyToLaunch'),clean
@@ -639,8 +637,7 @@ finally:
         except Exception as error:cleanup['powerError']=str(error)[:200]
     if previous_proxy is not None:
         try:
-            adb.shell('settings delete global http_proxy' if previous_proxy=='null' else 'settings put global http_proxy '+previous_proxy)
-            if adb.shell('settings get global http_proxy').strip()!=previous_proxy:raise RuntimeError('Original proxy not restored')
+            restore_proxy(adb,previous_proxy)
             cleanup['networkProxyRestored']=True
         except Exception as error:cleanup['networkProxyError']=str(error)[:200]
     adb.close();client.close()

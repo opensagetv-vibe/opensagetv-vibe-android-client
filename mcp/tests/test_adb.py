@@ -12,6 +12,15 @@ from sagetv_dev_mcp.adb import AdbClient, parse_broadcast_result, parse_telemetr
 
 class AdbSafetyTests(unittest.TestCase):
 
+    def test_fixed_hardware_backend_is_typed_and_debug_only(self):
+        client=AdbClient('1.2.3.4:5555','opensagetv.vibe.miniclient.debug')
+        with patch.object(client,'shell',return_value='Broadcast completed: result=1, data="ok=true;op=config"') as shell:
+            client.set_player_config(mim_direct_hardware_backend='vaapi')
+            self.assertIn('--es mim_direct_hardware_backend vaapi',shell.call_args.args[0])
+            before=shell.call_count
+            with self.assertRaises(ValueError):client.set_player_config(mim_direct_hardware_backend='shell-command')
+            self.assertEqual(shell.call_count,before)
+
     def test_playback_settings_routes_are_closed_and_keep_default_wire_call(self):
         client=AdbClient('1.2.3.4:5555','opensagetv.vibe.miniclient.debug')
         with patch.object(client,'dev_control',return_value={'shown':True}) as command:

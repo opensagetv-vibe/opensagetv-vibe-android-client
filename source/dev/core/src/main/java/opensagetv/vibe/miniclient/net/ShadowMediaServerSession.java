@@ -13,7 +13,7 @@ import java.nio.charset.StandardCharsets;
  * for stock servers that do not activate STV seek/Comskip control after only
  * OPEN + SIZE; it is never used as a media transport.
  */
-public final class ShadowMediaServerSession
+public final class ShadowMediaServerSession implements MediaServerSizeSource
 {
     private final String host;
     private final int port;
@@ -27,6 +27,7 @@ public final class ShadowMediaServerSession
     private boolean openSent;
     private boolean sizeSent;
     private long size = -1;
+    private volatile MediaServerSizeSnapshot sizeSnapshot = MediaServerSizeSnapshot.UNKNOWN;
     private long readBytes;
 
     public ShadowMediaServerSession(String host)
@@ -45,6 +46,7 @@ public final class ShadowMediaServerSession
     public synchronized long open(String sageUri) throws IOException
     {
         if (connected) throw new IOException("Shadow MediaServer session already open");
+        sizeSnapshot = MediaServerSizeSnapshot.UNKNOWN;
         String originalPath = SmbPathMapper.extractOriginalPath(sageUri);
         if (originalPath == null || originalPath.isEmpty())
             throw new IOException("Shadow MediaServer path is empty");
@@ -60,7 +62,8 @@ public final class ShadowMediaServerSession
             connected = true;
             command("OPEN " + originalPath);
             openSent = true;
-            size = parseSize(command("SIZE"));
+            sizeSnapshot = MediaServerSizeSnapshot.parse(command("SIZE"));
+            size = sizeSnapshot.availableBytes;
             sizeSent = true;
             return size;
         }
@@ -74,7 +77,9 @@ public final class ShadowMediaServerSession
     public synchronized long refreshSize() throws IOException
     {
         ensureConnected();
-        size = parseSize(command("SIZE"));
+        sizeSnapshot = MediaServerSizeSnapshot.UNKNOWN;
+        sizeSnapshot = MediaServerSizeSnapshot.parse(command("SIZE"));
+        size = sizeSnapshot.availableBytes;
         sizeSent = true;
         return size;
     }
@@ -105,6 +110,7 @@ public final class ShadowMediaServerSession
 
     private void closeQuietly(boolean sendClose)
     {
+        sizeSnapshot = MediaServerSizeSnapshot.UNKNOWN;
         if (sendClose && connected && output != null)
         {
             try { command("CLOSE"); }
@@ -147,11 +153,7 @@ public final class ShadowMediaServerSession
         }
     }
 
-    private static long parseSize(String response) throws IOException
-    {
-        try { return Long.parseLong(response.trim().split(" ", 2)[0]); }
-        catch (RuntimeException e) { throw new IOException("Invalid MediaServer SIZE response", e); }
-    }
+    @Override public MediaServerSizeSnapshot getMediaServerSizeSnapshot() { return sizeSnapshot; }
 
     public synchronized boolean isConnected() { return connected; }
     public synchronized boolean isOpenSent() { return openSent; }

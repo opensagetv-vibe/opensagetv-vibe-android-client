@@ -39,6 +39,7 @@ final class GpuPreparedFieldPresenter implements AutoCloseable {
         void presented(Field field,long measuredNs);
         void returned(Field field,long readFence);
         void startupDiscarded();
+        void lateDiscarded(int fields);
         void failed(String reason);
     }
     static final class Field {
@@ -57,12 +58,13 @@ final class GpuPreparedFieldPresenter implements AutoCloseable {
     private final AtomicInteger epoch=new AtomicInteger();
     private final ArrayDeque<Field> fields=new ArrayDeque<>();
     private final GpuDeinterlacePolicy.PresentationBudget budget=new GpuDeinterlacePolicy.PresentationBudget();
+    private final GpuDeinterlacePolicy.LateFieldRecovery lateRecovery=new GpuDeinterlacePolicy.LateFieldRecovery();
     private final FloatBuffer positions=floats(-1,-1,1,-1,-1,1,1,1),uvs=floats(0,0,1,0,0,1,1,1);
     private EGLContext context=EGL14.EGL_NO_CONTEXT; private EGLSurface window=EGL14.EGL_NO_SURFACE;
     private Choreographer choreographer; private boolean tickPosted; private int program;
     private boolean readCommandsSinceClear;
     private volatile int pending; private volatile long oldestDeadline,outputs;
-    private long startedNs; private int profileRemaining;
+    private long startedNs,firstPresentedNs; private int profileRemaining;
     private final Choreographer.FrameCallback tick=this::present;
 
     GpuPreparedFieldPresenter(EGLDisplay display,EGLConfig config,EGLContext shared,Surface surface,
@@ -159,8 +161,19 @@ final class GpuPreparedFieldPresenter implements AutoCloseable {
             schedule();
             long lead=GpuDeinterlacePolicy.releaseLeadUs(field.fps)*1000;
             if(frameTimeNs-field.deadlineNs>lead*4) {
-                if(outputs==0 && System.nanoTime()-startedNs<=2_000_000_000L) {
+                if(GpuDeinterlacePolicy.startupFieldDiscardAllowed(startedNs,System.nanoTime())) {
                     fields.removeFirst();discard(field);listener.startupDiscarded();observeQueue();schedule();return;
+                }
+                long nowNs=System.nanoTime();
+                double actualRate=GpuDeinterlacePolicy.LateFieldRecovery.observedRate(
+                    budget.lastRate(),firstPresentedNs,nowNs,Math.max(0,outputs-1));
+                if(lateRecovery.allow(nowNs,frameTimeNs-field.deadlineNs,
+                        outputs,actualRate,field.fps*2)) {
+                    int dropped=0;
+                    while(!fields.isEmpty() && fields.peekFirst().deadlineNs<frameTimeNs) {
+                        discard(fields.removeFirst());dropped++;
+                    }
+                    listener.lateDiscarded(dropped);observeQueue();schedule();return;
                 }
                 fail("gpu_original_field_queue_late");return;
             }
@@ -185,7 +198,12 @@ final class GpuPreparedFieldPresenter implements AutoCloseable {
                 require(EGLExt.eglPresentationTimeANDROID(display,window,Math.max(frameTimeNs,field.deadlineNs)));
                 require(EGL14.eglSwapBuffers(display,window));
                 long readFence=GpuEglFence.create(display);
-                GLES20.glFlush();checkGl();outputs++;
+                GLES20.glFlush();checkGl();
+                // The first output is an anchor, not an elapsed interval.
+                // Queue admission can precede this real swap by a cold driver
+                // stall. Never call that queue age measured output cadence.
+                if(outputs==0)firstPresentedNs=System.nanoTime();
+                outputs++;
                 listener.presented(field,measured==0 ? 0 : System.nanoTime()-measured);
                 if(measured!=0)profileRemaining--;
                 listener.returned(field,readFence);
@@ -199,7 +217,7 @@ final class GpuPreparedFieldPresenter implements AutoCloseable {
     private void clearOnThread() {
         if(tickPosted)choreographer.removeFrameCallback(tick);tickPosted=false;
         while(!fields.isEmpty())discard(fields.removeFirst());
-        observeQueue();outputs=startedNs=0;readCommandsSinceClear=false;budget.reset();
+        observeQueue();outputs=startedNs=firstPresentedNs=0;readCommandsSinceClear=false;budget.reset();lateRecovery.reset();
     }
     private void fail(String reason) {if(failed.compareAndSet(false,true))listener.failed(reason);}
     @Override public void close() {

@@ -296,6 +296,8 @@ public interface PrefStore
 
         /** Bounded Pull/SMB buffering preset: low_latency, balanced, or resilient. */
         String playback_buffer_preset = "playback_buffer_preset";
+        String playback_buffer_target_seconds = "playback_buffer_target_seconds";
+        String playback_startup_segments = "playback_startup_segments";
 
         /** Bounded player-presentation subtitle offset; never changes SageTV time. */
         String playback_subtitle_offset_ms = "playback_subtitle_offset_ms";
@@ -417,6 +419,8 @@ public interface PrefStore
 
         /** Optional plugin-owned Fixed media policy: off, copy, or transcode. */
         String mim_direct_mode = "mim_direct/mode";
+        /** Explicit experimental native delivery; ordinary HLS remains default. */
+        String mim_direct_delivery = "mim_direct/delivery";
 
         /** MIM-owned Transcode deinterlace policy: auto, on, or off. */
         String mim_direct_deinterlace = "mim_direct/deinterlace";

@@ -68,9 +68,13 @@
             android:key="smb_settings"
             android:title="SMB Direct Settings"
             android:summary="Playback mappings, credentials, read-ahead, and shared configuration profiles" />
-<ListPreference android:key="playback_buffer_preset" android:title="Source Buffering" android:defaultValue="balanced"
+<ListPreference android:key="playback_buffer_preset" android:title="Buffer Profile" android:defaultValue="balanced"
     android:entries="@array/entries_playback_buffer_preset" android:entryValues="@array/values_playback_buffer_preset"
     android:summary="%s"/>
+<ListPreference android:key="playback_startup_segments" android:title="Startup Segments (HLS)" android:defaultValue="0"
+    android:entries="@array/entries_playback_startup_segments" android:entryValues="@array/values_playback_startup_segments" android:summary="%s"/>
+<ListPreference android:key="playback_buffer_target_seconds" android:title="Buffer Target" android:defaultValue="30"
+    android:entries="@array/entries_playback_buffer_target" android:entryValues="@array/values_playback_buffer_target" android:summary="%s"/>
 <PreferenceCategory android:title="Advanced Compatibility" android:key="transport/advanced"><Preference android:title="Codec and Container Settings"
             android:summary="Change how the application reports to SageTV which containers and codecs it supports. This can be helpful if a specific device does not handle a specific codec or container well"
             android:key="container_codec_settings"/><CheckBoxPreference
@@ -173,6 +177,15 @@
             android:defaultValue="8272"
             android:title="Server diagnostic upload port"
             android:summary="Port of the separate server upload receiver, not the Android web server (default 8272)" />
+<CheckBoxPreference
+            android:key="server_diagnostics/automatic_incidents"
+            android:defaultValue="false"
+            android:title="Automatically upload abnormal playback reports"
+            android:summary="Send detected Push stalls and playback errors/timeouts, not periodic healthy reports. Requires Client Extension; retries only to the same server." />
+<Preference
+            android:key="server_diagnostics/automatic_status"
+            android:title="Automatic report status"
+            android:summary="Off" />
 <Preference
             android:key="server_diagnostics/upload_now"
             android:title="Upload diagnostic report now"

@@ -48,6 +48,11 @@ final class ActivePlayerStatsSnapshot
     long bufferedAheadMs = -1L;
     long bufferTargetMs = -1L;
     int videoTargetKbps;
+    int videoCeilingKbps;
+    int requestedVideoKbps;
+    Object bufferEpoch;
+    boolean bufferDiscontinuity;
+    double bufferFillRate=Double.NaN;
     String qualityState = "";
     long bufferBytes = -1L;
     long mediaBytes = -1L;
@@ -91,6 +96,7 @@ final class ActivePlayerStatsSnapshot
     int audioChannels = -1;
     int audioSampleRate = -1;
     long audioDropped = -1L;
+    long audioRendered = -1L;
     long audioDecoderInitCount = -1L;
     long audioDecoderReleaseCount = -1L;
     String audioOutput = "";
@@ -156,6 +162,24 @@ final class ActivePlayerStatsSnapshot
 
     private ActivePlayerStatsSnapshot() { }
 
+    /** Main-thread incident-only reuse of the statistics renderer counters. */
+    static String stallOutputProgress(Object backend)
+    {
+        ActivePlayerStatsSnapshot out = new ActivePlayerStatsSnapshot();
+        int count = Math.min(16, Math.max(0, invokeIntOptional(backend, "getRendererCount", 0)));
+        for (int i = 0; i < count; i++)
+        {
+            Object typeValue = invokeOptional(backend, "getRendererType",
+                    new Class<?>[]{int.class}, new Object[]{i});
+            int type = typeValue instanceof Number ? ((Number) typeValue).intValue() : -1;
+            Object renderer = invokeOptional(backend, "getRenderer", new Class<?>[]{int.class}, new Object[]{i});
+            if (type == TRACK_TYPE_VIDEO || type == TRACK_TYPE_AUDIO)
+                captureRenderer(renderer, type == TRACK_TYPE_VIDEO, out);
+        }
+        return "{\"videoRendered\":" + out.videoRendered + ",\"videoDropped\":" + out.videoDropped
+                + ",\"audioRendered\":" + out.audioRendered + ",\"audioDropped\":" + out.audioDropped + "}";
+    }
+
     static ActivePlayerStatsSnapshot capture(Activity activity, MiniClient client, MediaCmd media)
     {
         ActivePlayerStatsSnapshot out = new ActivePlayerStatsSnapshot();
@@ -169,6 +193,10 @@ final class ActivePlayerStatsSnapshot
         out.active = true;
         out.serverOutput=MiniclientApplication.get().getMimDirectSession().serverOutputForDiagnostics();
         out.videoTargetKbps=MiniclientApplication.get().getMimDirectSession().qualityVideoTargetForDiagnostics();
+        out.videoCeilingKbps=MiniclientApplication.get().getMimDirectSession().qualityVideoCeilingForDiagnostics();
+        if (client != null && opensagetv.vibe.miniclient.StreamingModePolicy.isTranscodedPush(
+                client.properties().getStreamingMode()))
+            out.requestedVideoKbps=client.properties().getFixedEncodingVideoBitrateKBPS();
         out.qualityState=MiniclientApplication.get().getMimDirectSession().qualityStateForDiagnostics();
         out.deinterlaceFilter = opensagetv.vibe.miniclient.android.video.ClientDeinterlaceStatus.filter(top);
         out.gpuReason = opensagetv.vibe.miniclient.android.video.ClientDeinterlaceStatus.gpuReason(top);
@@ -186,7 +214,6 @@ final class ActivePlayerStatsSnapshot
         out.state = miniState(top.getState());
         out.positionMs = media.getMediaTimeMillis();
         out.bufferedAheadMs = top.getBufferedPlaybackAheadMillis();
-        out.bufferBytes = top.getBufferLeft();
         out.playbackRate = top.getPlaybackRate();
         out.videoWidth = top.getVideoDimensions() == null ? -1 : top.getVideoDimensions().width;
         out.videoHeight = top.getVideoDimensions() == null ? -1 : top.getVideoDimensions().height;
@@ -211,6 +238,7 @@ final class ActivePlayerStatsSnapshot
             out.seekPending = health.isSeekPending();
             out.error = health.isErrorState();
             out.retryCount = health.getRetryCount();
+            out.bufferDiscontinuity=health.isFlushed()||health.isSeekPending();
         }
         else
         {
@@ -220,6 +248,10 @@ final class ActivePlayerStatsSnapshot
             dataSource = readField(effective, "dataSource");
         }
 
+        out.bufferEpoch=dataSource!=null?dataSource:backendPlayer;
+        // getBufferLeft is actual receive capacity only on Push. Pull/SMB
+        // return a protocol placeholder, not a measurement of cached media.
+        out.bufferBytes = out.push ? top.getBufferLeft() : -1L;
         capturePlayer(backendPlayer, out);
         out.bufferTargetMs = invokeLongOptional(effective, "getBufferTargetMillis", -1L);
         if (MiniclientApplication.get().getMimDirectSession().owns(effective))
@@ -306,6 +338,9 @@ final class ActivePlayerStatsSnapshot
         StringBuilder text = new StringBuilder(512);
         line(text, backend + "  |  " + transport + "  |  " + stateLabel());
         line(text, "Video  " + videoSummary());
+        if (bufferedAheadMs >= 0)
+            line(text,"Buffer Rate: "+(Double.isNaN(bufferFillRate)?"—":
+                    bufferFillRate==0?"0.0x":String.format(Locale.US,"%+.1fx",bufferFillRate)));
         line(text, "Decoder  " + value(videoDecoder, "unavailable")
                 + (videoDecoderKind.length() == 0 ? "" : " (" + PlaybackDisplayLabels.decoderKind(videoDecoderKind) + ")"));
         if(!serverOutput.isEmpty())line(text,serverOutput);
@@ -658,6 +693,7 @@ final class ActivePlayerStatsSnapshot
         else
         {
             out.audioDecoder = decoder;
+            out.audioRendered = readLongField(counters, "renderedOutputBufferCount", -1L);
             out.audioDropped = readLongField(counters, "droppedBufferCount", -1L);
             out.audioDecoderInitCount = readLongField(counters, "decoderInitCount", -1L);
             out.audioDecoderReleaseCount = readLongField(counters, "decoderReleaseCount", -1L);

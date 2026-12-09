@@ -26,6 +26,8 @@ def normalize_streaming_config(value: str) -> str:
         "push/dynamic": "dynamic",
         "pull": "pull",
         "fixed": "fixed",
+        "transcoded_push": "transcoded_push",
+        "transcoded push": "transcoded_push",
         "smb": "smb_direct",
         "smb_direct": "smb_direct",
         "smb direct": "smb_direct",
@@ -788,6 +790,10 @@ class AdbClient:
     def player_state_snapshot(self) -> dict[str, Any]:
         return self.dev_control("snapshot")
 
+    def push_stall_evidence(self) -> dict[str, Any]:
+        """One off-main read-only TCP/network/thread probe, not a forced stall."""
+        return self.dev_control("push_stall_probe", foreground=False, timeout_s=30)
+
     def codec_capabilities(self) -> dict[str, Any]:
         """Collect the debug APK's on-device MediaCodec profile on demand."""
         return self.dev_control("codec_capabilities")
@@ -909,6 +915,8 @@ class AdbClient:
         fixed_caption_side_channel_enabled: bool | None = None,
         fixed_caption_side_channel_port: int | str = "",
         mim_direct_mode: str = "",
+        mim_direct_delivery: str = "",
+        mim_direct_hardware_backend: str = "",
         mim_direct_deinterlace: str = "",
         mim_direct_runtime_rate: bool | None = None,
         mim_direct_adaptive_quality: bool | None = None,
@@ -932,6 +940,7 @@ class AdbClient:
         smb_diagnostics_directory: str = "",
         smb_diagnostics_mode: str = "",
         server_diagnostics_enabled: bool | None = None,
+        automatic_incident_uploads: bool | None = None,
         server_diagnostics_port: int = 0,
         client_web_enabled: bool | None = None,
         client_web_port: int = 0,
@@ -956,6 +965,8 @@ class AdbClient:
         requested_decoding = str(decoding or "").strip().lower()
         applied_streaming = normalize_streaming_config(streaming)
         applied_decoding = normalize_decoding_config(decoding)
+        if mim_direct_hardware_backend and mim_direct_hardware_backend not in ("auto","qsv","nvenc","vaapi","amf","d3d12va"):
+            raise ValueError("Unsupported fixed hardware backend")
         extras = {
             "player": player,
             "streaming": applied_streaming,
@@ -990,6 +1001,8 @@ class AdbClient:
             ) if isinstance(fixed_caption_side_channel_enabled, bool) else "",
             "fixed_caption_side_channel_port": fixed_caption_side_channel_port,
             "mim_direct_mode": mim_direct_mode,
+            "mim_direct_delivery": mim_direct_delivery,
+            "mim_direct_hardware_backend": mim_direct_hardware_backend,
             "mim_direct_deinterlace": mim_direct_deinterlace,
             "mim_direct_runtime_rate": ("true" if mim_direct_runtime_rate else "false") if isinstance(mim_direct_runtime_rate,bool) else "",
             "mim_direct_adaptive_quality": ("true" if mim_direct_adaptive_quality else "false") if isinstance(mim_direct_adaptive_quality,bool) else "",
@@ -1016,6 +1029,7 @@ class AdbClient:
                 "true" if server_diagnostics_enabled else "false"
             ) if isinstance(server_diagnostics_enabled, bool) else "",
             "server_diagnostics_port": server_diagnostics_port or "",
+            "automatic_incident_uploads": ("true" if automatic_incident_uploads else "false") if isinstance(automatic_incident_uploads,bool) else "",
             "client_web_enabled": (
                 "true" if client_web_enabled else "false"
             ) if isinstance(client_web_enabled, bool) else "",

@@ -4,11 +4,13 @@ import java.io.IOException;
 
 import opensagetv.vibe.miniclient.net.BufferedPullDataSource;
 import opensagetv.vibe.miniclient.net.GrowingDataSource;
+import opensagetv.vibe.miniclient.net.MediaServerSizeSource;
+import opensagetv.vibe.miniclient.net.MediaServerSizeSnapshot;
 import opensagetv.vibe.miniclient.net.ISageTVDataSource;
 import opensagetv.vibe.miniclient.net.ReadAheadDataSource;
 
 /** Selects SMB bytes or, only in Auto mode, ordinary SageTV Pull bytes. */
-public final class SmbSourceSelector implements ISageTVDataSource, GrowingDataSource, SmbTelemetrySource
+public final class SmbSourceSelector implements ISageTVDataSource, GrowingDataSource, SmbTelemetrySource, MediaServerSizeSource
 {
     private final String sageServerHost;
     private final SmbDirectConfig config;
@@ -115,6 +117,15 @@ public final class SmbSourceSelector implements ISageTVDataSource, GrowingDataSo
     {
         if (usingFallback) return fallback == null ? -1 : fallback.size();
         return smb == null ? -1 : smb.size();
+    }
+
+    /** Reuse the matching original-file declaration, never infer completion
+     * from SMB's length alone or make an extra shadow read. */
+    @Override public synchronized MediaServerSizeSnapshot getMediaServerSizeSnapshot()
+    {
+        if (usingFallback)
+            return fallback == null ? MediaServerSizeSnapshot.UNKNOWN : fallback.getMediaServerSizeSnapshot();
+        return smb == null ? MediaServerSizeSnapshot.UNKNOWN : smb.getMediaServerSizeSnapshot();
     }
 
     /** Called after one Exo range. The SMB playback session intentionally stays open. */

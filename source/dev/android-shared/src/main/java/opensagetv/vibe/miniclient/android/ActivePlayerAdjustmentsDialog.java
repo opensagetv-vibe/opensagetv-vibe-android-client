@@ -165,7 +165,7 @@ addRecoveryEntries(recovery);
             String value,boolean enabled,String reason,Runnable action){
         MiniPlayerPlugin active=player(media());
         PlaybackSettingCatalog.RuntimeSupport support=new PlaybackSettingCatalog.RuntimeSupport(active!=null,isExoFamily(),hasClientFilterChoice(),hasGpuFilterChoice(),
-            active!=null&&(active.supportsTextSubtitlePresentation()||active.supportsSubtitleOffset()),active!=null,"fixed".equals(client.properties().getStreamingMode()));
+            active!=null&&(active.supportsTextSubtitlePresentation()||active.supportsSubtitleOffset()),active!=null,opensagetv.vibe.miniclient.StreamingModePolicy.isFixed(client.properties().getStreamingMode()));
         String unavailable=PlaybackSettingCatalog.runtimeUnavailable(d,support);
         if(unavailable!=null){enabled=false;reason=unavailable;}
         section.add(d.key,d.title,enabled?value+" • "+d.timing.label:reason,enabled,action);
@@ -189,7 +189,7 @@ addRecoveryEntries(recovery);
     }
     private String transportSummary(){
         String selected=client.properties().getStreamingMode();
-        String configured="dynamic".equals(selected)?"Push":"pull".equals(selected)?"Pull":"fixed".equals(selected)?"Fixed":selected;
+        String configured=opensagetv.vibe.miniclient.StreamingModePolicy.isTranscodedPush(selected)?"Transcoded Push":"dynamic".equals(selected)?"Push":"pull".equals(selected)?"Pull":"fixed".equals(selected)?"Fixed":selected;
         ActivePlayerStatsSnapshot actual=ActivePlayerStatsSnapshot.capture(activity,client,media());
         return "Selected: "+configured+" • Actual: "+(actual.active?actual.transport:"No active playback");
     }
@@ -203,14 +203,25 @@ addRecoveryEntries(recovery);
     private void addTransportEntries(PlaybackSettingsPanel.Section transport){
         transport.add("actual","Selected / Actual Transport",transportSummary(),false,null);
         String actualTransport=ActivePlayerStatsSnapshot.capture(activity,client,media()).transport;
-        boolean buffered=isExoFamily()&&("Pull".equals(actualTransport)||actualTransport.startsWith("SMB"))&&!(media()!=null&&media().isDvdSessionPending());
-        addSetting(transport,PlaybackSettingCatalog.BUFFER,bufferPresetValue(),buffered,"Media3 / Exo Pull or SMB playback only; DVD uses its interactive buffer",()->chooseBufferPreset(media()));
+        boolean buffered=isExoFamily()&&("Pull".equals(actualTransport)||actualTransport.startsWith("SMB")||MiniclientApplication.get().getMimDirectSession().ownsResponsiveHls(player(media())))&&!(media()!=null&&media().isDvdSessionPending());
+        addSetting(transport,PlaybackSettingCatalog.BUFFER,bufferPresetValue(),buffered,"Media3 / Exo Pull, SMB or responsive HLS only; DVD uses its interactive buffer",()->chooseBufferPreset(media()));
         android.content.SharedPreferences saved=PreferenceManager.getDefaultSharedPreferences(activity);
+        boolean targetSupported=isExoFamily();
+        addSetting(transport,PlaybackSettingCatalog.BUFFER_TARGET,
+            PlaybackSettingCatalog.BUFFER_TARGET.display(activity,PlaybackSettingPreferences.read(saved,PlaybackSettingCatalog.BUFFER_TARGET)),
+            targetSupported,"Media3 / Exo delegates only; native IJK and DVD retain their own buffers",()->chooseSavedPlaybackDefault(PlaybackSettingCatalog.BUFFER_TARGET));
+        boolean hlsConfigured="fixed".equals(client.properties().getStreamingMode())
+            &&"hls".equals(PlaybackSettingPreferences.read(saved,PlaybackSettingCatalog.PROCESSING))
+            &&"hls".equals(PlaybackSettingPreferences.read(saved,PlaybackSettingCatalog.DELIVERY));
+        addSetting(transport,PlaybackSettingCatalog.STARTUP_SEGMENTS,
+            PlaybackSettingCatalog.STARTUP_SEGMENTS.display(activity,PlaybackSettingPreferences.read(saved,PlaybackSettingCatalog.STARTUP_SEGMENTS)),
+            targetSupported&&hlsConfigured,"Negotiated responsive HLS only; continuous streams have no segments",()->chooseSavedPlaybackDefault(PlaybackSettingCatalog.STARTUP_SEGMENTS));
         String mode=PlaybackSettingPreferences.read(saved,PlaybackSettingCatalog.PROCESSING);
-        java.util.List<PlaybackSettingCatalog.Definition> definitions=new java.util.ArrayList<>(java.util.Arrays.asList(PlaybackSettingCatalog.PROCESSING,PlaybackSettingCatalog.ADJUSTMENT,PlaybackSettingCatalog.MINIMUM,PlaybackSettingCatalog.MAXIMUM));
+        if(opensagetv.vibe.miniclient.StreamingModePolicy.isTranscodedPush(client.properties().getStreamingMode()))mode="off";
+        java.util.List<PlaybackSettingCatalog.Definition> definitions=new java.util.ArrayList<>(java.util.Arrays.asList(PlaybackSettingCatalog.PROCESSING,PlaybackSettingCatalog.DELIVERY,PlaybackSettingCatalog.ADJUSTMENT,PlaybackSettingCatalog.MINIMUM,PlaybackSettingCatalog.MAXIMUM));
         definitions.addAll(PlaybackSettingCatalog.FIXED_OUTPUT);
         for(PlaybackSettingCatalog.Definition d:definitions){
-            String reason=PlaybackSettingCatalog.fixedUnavailable(d,mode,!"off".equals(PlaybackSettingPreferences.read(saved,PlaybackSettingCatalog.ADJUSTMENT)),PlaybackSettingPreferences.read(saved,PlaybackSettingCatalog.REMUX),PlaybackSettingPreferences.read(saved,PlaybackSettingCatalog.ENCODER));
+            String reason=PlaybackSettingCatalog.fixedUnavailable(d,mode,!"off".equals(PlaybackSettingPreferences.read(saved,PlaybackSettingCatalog.ADJUSTMENT)),PlaybackSettingPreferences.read(saved,PlaybackSettingCatalog.REMUX),PlaybackSettingPreferences.read(saved,PlaybackSettingCatalog.ENCODER),client.properties().getStreamingMode());
             addSetting(transport,d,d.display(activity,PlaybackSettingPreferences.read(saved,d)),reason==null,reason,()->chooseSavedPlaybackDefault(d));
         }
         transport.add("reset_transcoding","Reset Transcoding Settings Only","Next playback; connections and other preferences preserved",true,()->
@@ -227,7 +238,11 @@ addRecoveryEntries(recovery);
         android.content.SharedPreferences saved=PreferenceManager.getDefaultSharedPreferences(activity);
         if(d.labels!=0){
             String[] labels=d.labels(activity),values=d.values(activity);
-            chooseAudioChoice(d.title,labels,index->confirmSavedPlaybackDefault(d,values[Integer.parseInt(index)]),this::showFixedPlaybackMenu);
+            if(d==PlaybackSettingCatalog.ADJUSTMENT&&opensagetv.vibe.miniclient.StreamingModePolicy.isTranscodedPush(client.properties().getStreamingMode())){
+                labels=PlaybackSettingCatalog.pushAdjustmentLabels();values=PlaybackSettingCatalog.pushAdjustmentValues();
+            }
+            final String[] selectedValues=values;
+            chooseAudioChoice(d.title,labels,index->confirmSavedPlaybackDefault(d,selectedValues[Integer.parseInt(index)]),this::showFixedPlaybackMenu);
         }else{
             android.widget.EditText field=new android.widget.EditText(activity);field.setSingleLine(true);
             field.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);field.setText(PlaybackSettingPreferences.read(saved,d));
@@ -754,6 +769,16 @@ addRecoveryEntries(recovery);
     private String audioTrackStatus(MiniPlayerPlugin player)
     {
         if (player == null) return "Audio track (no active player)";
+        if(MiniclientApplication.get().getMimDirectSession().continuousPush.active())
+            return "Audio track (SageTV source selection)";
+        opensagetv.vibe.miniclient.android.video.MimAudioTracks source=MiniclientApplication.get().getMimDirectSession().sourceAudioTracks(player);
+        if(source!=null){
+            for(int i=0;i<source.ids.length;i++)if(source.ids[i]==source.selected)return "Audio track ("+source.labels[i]+")";
+            return "Audio track (no source audio)";
+        }
+        MediaCmd current=media();
+        if(current!=null){String[] sourceLabels=current.getServerAudioTrackLabels();int ordinal=current.getServerAudioTrackOrdinal();
+            if(ordinal>=0&&ordinal<sourceLabels.length)return "Audio track ("+sourceLabels[ordinal]+")";}
         int[] ids = player.getAudioTrackIds();
         String[] labels = player.getAudioTrackLabels();
         int selected = player.getSelectedAudioTrack();
@@ -905,8 +930,31 @@ addRecoveryEntries(recovery);
             AppUtil.message("Audio-track selection requires an active player");
             return;
         }
-        final int[] ids = active.getAudioTrackIds();
-        final String[] labels = active.getAudioTrackLabels();
+        final opensagetv.vibe.miniclient.android.video.MimDirectSessionClient direct=MiniclientApplication.get().getMimDirectSession();
+        if(direct.continuousPush.active()&&!media.isDvdSessionPending()){
+            direct.continuousPush.requestAudioMenu(active,menu->activity.runOnUiThread(()->{
+                if(player(media)!=active)return;
+                if(menu==null){AppUtil.message("Source audio unavailable: enable the optional Client Extension Push audio hook and update FFmpeg/MIM. Current audio retained.");return;}
+                ValueSetter selection=value->{
+                    int index=Integer.parseInt(value);
+                    direct.continuousPush.selectAudio(menu,menu.tracks.ids[index],accepted->activity.runOnUiThread(()->{
+                        AppUtil.message(accepted?"SageTV source audio requested; playback will resume at the same position":
+                              "Source audio request not confirmed; check the current STV selection before retrying");
+                        if(returnToAudioMenu)showAudioMenu();else showMain();
+                    }));
+                };
+                if(returnToAudioMenu)chooseAudioChoice("SageTV source audio",menu.tracks.labels,selection,()->showAudioMenu());
+                else choose("SageTV source audio",menu.tracks.labels,selection);
+            }));
+            return;
+        }
+        final opensagetv.vibe.miniclient.android.video.MimAudioTracks source=direct.sourceAudioTracks(active);
+        final String[] stockLabels=media.getServerAudioTrackLabels();
+        final int[] ids;
+        final String[] labels;
+        if(source!=null){ids=source.ids;labels=source.labels;}
+        else if(stockLabels.length>0){labels=stockLabels;ids=new int[labels.length];for(int i=0;i<ids.length;i++)ids[i]=i;}
+        else {ids=active.getAudioTrackIds();labels=active.getAudioTrackLabels();}
         if (ids.length == 0 || labels.length != ids.length)
         {
             AppUtil.message("This active stream does not expose selectable audio tracks");
@@ -917,8 +965,12 @@ addRecoveryEntries(recovery);
             @Override public void set(String index)
             {
                 int selected = Integer.parseInt(index);
-                active.setAudioTrack(ids[selected]);
-                AppUtil.message("Audio track applied: " + labels[selected]);
+                if(media.isDvdSessionPending()){
+                    active.setAudioTrack(ids[selected]);
+                    AppUtil.message("DVD audio track requested: " + labels[selected]);
+                }else AppUtil.message(media.requestServerAudioTrack(active,selected,ids.length)
+                    ? "SageTV audio track requested: " + labels[selected]
+                    : "SageTV audio selection unavailable or busy; current audio retained");
                 if (returnToAudioMenu) showAudioMenu();
                 else showMain();
             }

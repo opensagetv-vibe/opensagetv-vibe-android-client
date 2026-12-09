@@ -14,7 +14,7 @@ class ConnectionLifecycleDiagnosticsTests(unittest.TestCase):
         self.assertIn('"unsupported_video_stock_fixed"', direct)
         self.assertIn("supportsTranscodePullFallback(nativeVideoCodecs)", direct)
         self.assertLess(direct.index("supportsTranscodePullFallback(nativeVideoCodecs)"),
-                        direct.index('Response capabilities = request("GET"'))
+                        direct.index('Response capabilities = readCapabilities('))
         lifecycle = (video.parent / "UIActivityLifeCycleHandler.java").read_text()
         self.assertIn("client.prepareCodecs(nativeVideo,", lifecycle)
         self.assertIn('android.text.TextUtils.join(",", nativeVideo)', lifecycle)

@@ -11,6 +11,9 @@ import opensagetv.vibe.miniclient.android.diagnostics.DiagnosticCaptionMetadata;
  * call this from an HTTP worker: Exo/Media3 getters have thread affinity.
  */
 public final class ClientDiagnosticSnapshot {
+    public static String stallOutputProgress(Object backend) {
+        return ActivePlayerStatsSnapshot.stallOutputProgress(backend);
+    }
     private ClientDiagnosticSnapshot() { }
     private static Object number(long value) { return value < 0 ? null : value; }
     private static Object text(String value) { return value == null || value.isEmpty() ? null : DiagnosticRedactor.redact(value); }

@@ -92,7 +92,7 @@ final class MimDirectQualityClient {
             long now=clock.getAsLong();
             if(!supported||source==null||source.owner!=owner||pending!=null||position<0||position>14L*86400000-PREPARE_LEAD_MS||kbps<250||kbps==source.kbps
                 ||kbps>source.kbps&&(!source.recovery||kbps>source.ceiling||kbps>source.kbps*5/4)
-                ||attempts>=2||attempts>0&&now-lastAttempt<60000)return false;
+                ||attempts>=2||lastAttempt>0&&now-lastAttempt<60000)return false;
             attempts++;lastAttempt=now;failure="";lease=new Lease(source,++generation,position,kbps,now+45000,renderer);pending=lease;state="preparing";
         }
         timer.after(45000,()->expire(lease));
@@ -173,7 +173,11 @@ final class MimDirectQualityClient {
                 MimDirectSessionClient.Response reply=http.post(lease.original.base,"/v1/direct/quality/commit?token="+lease.original.token+"&replacementToken="+lease.candidate.token+"&presentedMs="+lease.presented);
                 if(reply.status!=200)throw new java.io.IOException("Quality commit rejected");
                 if(!MimDirectSessionClient.token(reply.body,"sessionToken").equals(lease.candidate.token))throw new java.io.IOException("Quality commit lineage not confirmed");
-                synchronized(this){if(!current(lease))return;source=lease.candidate;pending=null;state="presented";}
+                // Only an exact presented frame AND confirmed provider commit
+                // retire this consecutive-attempt budget. Preparation/HTTP200,
+                // seek, abort and ambiguous commit never replenish it. Keep
+                // lastAttempt so success cannot bypass the existing cooldown.
+                synchronized(this){if(!current(lease))return;source=lease.candidate;pending=null;attempts=0;state="presented";}
                 lease.renderer.committed(lease);return;
             }catch(Exception failure){
                 if(attempt==1)synchronized(this){if(current(lease)){state="commit_unconfirmed";this.failure="commit_reply_unconfirmed";}}

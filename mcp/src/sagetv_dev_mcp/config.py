@@ -116,6 +116,14 @@ class TestEnvironment:
 
     def server_for_address(self, address: str) -> dict[str, Any]:
         wanted = _string(address).casefold()
+        # Native Windows and its WSL deployment can share an address but use
+        # distinct enrolled credentials. Honor only an explicit one-command
+        # alias whose address matches; never guess from the first duplicate.
+        explicit = _string(os.environ.get("SAGETV_TEST_SERVER_ALIAS"))
+        if explicit:
+            selected = self.server(explicit)
+            if _string(selected.get("address")).casefold() == wanted:
+                return selected
         matches = [
             value for value in _table(self.data, "servers").values()
             if isinstance(value, dict) and _string(value.get("address")).casefold() == wanted

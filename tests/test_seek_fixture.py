@@ -17,6 +17,20 @@ def load_generator():
 
 
 class SeekFixtureWorkflowTests(unittest.TestCase):
+    def test_mux_preserves_explicit_language_and_distinct_tone_identity(self):
+        generator = load_generator()
+        calls = []
+        generator.run = lambda command, **kwargs: calls.append(command)
+        generator.mux_transport_stream(Path('ffmpeg'), Path('video.m2v'),
+                                       Path('a51.ac3'), Path('a20.ac3'),
+                                       Path('fixture.ts'), True)
+        command = calls[0]
+        self.assertIn('language=eng', command)
+        self.assertIn('language=spa', command)
+        self.assertIn('title=English 1000 Hz 5.1 seek tone with whole-second sync pulses', command)
+        self.assertIn('title=Spanish 440 Hz stereo seek tone with whole-second sync pulses', command)
+        self.assertEqual(command[command.index('-c') + 1], 'copy')
+
     def test_generator_matches_atc_recording_characteristics(self):
         script = (ROOT / "scripts/generate_seek_fixture.sh").read_text(encoding="utf-8")
         generator = (ROOT / "scripts/generate_a53_seek_fixture.py").read_text(encoding="utf-8")

@@ -30,6 +30,33 @@ public class Media3AacPcePrerollTest {
     @Before public void enforceParserBounds(){ParsableByteArray.setShouldEnforceLimitOnLegacyMethods(true);}
     @After public void restoreParserDefault(){ParsableByteArray.setShouldEnforceLimitOnLegacyMethods(null);}
 
+    @Test public void progressiveWrapperReusesActualPceAndForwardsLifecycle() throws Exception {
+        ExtractorOutput[] input={null};int[] calls=new int[4];
+        androidx.media3.extractor.Extractor source=new androidx.media3.extractor.Extractor(){
+            public boolean sniff(androidx.media3.extractor.ExtractorInput in){calls[0]++;return true;}
+            public void init(ExtractorOutput out){input[0]=out;}
+            public int read(androidx.media3.extractor.ExtractorInput in,androidx.media3.extractor.PositionHolder holder){calls[1]++;holder.position=17;return -1;}
+            public void seek(long position,long time){assertEquals(17,position);assertEquals(123,time);calls[2]++;}
+            public void release(){calls[3]++;}
+        };
+        androidx.media3.extractor.ExtractorsFactory factory=AacPceHlsExtractorFactory.progressive(
+            ()->new androidx.media3.extractor.Extractor[]{source},new AacProgramConfig.Store());
+        assertEquals(1,factory.createExtractors().length);
+        androidx.media3.extractor.Extractor wrapped=factory.createExtractors(null,Collections.emptyMap())[0];
+        assertSame(source,wrapped.getUnderlyingImplementation());assertTrue(wrapped.sniff(null));
+        Capture target=new Capture();wrapped.init(target);
+        AdtsReader reader=new AdtsReader(false,null);reader.createTracks(input[0],new TsPayloadReader.TrackIdGenerator(1,15,8192));
+        reader.packetStarted(-21333,TsPayloadReader.FLAG_DATA_ALIGNMENT_INDICATOR);
+        byte[] raw=LegacyAacPcePrerollTest.pce();ByteArrayOutputStream stream=new ByteArrayOutputStream();
+        stream.write(LegacyAacPcePrerollTest.adts(raw));stream.write(LegacyAacPcePrerollTest.adts(new byte[]{(byte)0xe0}));
+        reader.consume(new ParsableByteArray(stream.toByteArray()));
+        assertEquals(6,target.formats.get(0).channelCount);assertTrue(target.formats.get(0).initializationData.get(0).length>2);
+        assertArrayEquals(raw,target.payloads.get(0));assertEquals(Long.valueOf(-21333),target.times.get(0));
+        androidx.media3.extractor.PositionHolder seek=new androidx.media3.extractor.PositionHolder();
+        assertEquals(-1,wrapped.read(null,seek));assertEquals(17,seek.position);wrapped.seek(17,123);wrapped.release();
+        assertArrayEquals(new int[]{1,1,1,1},calls);
+    }
+
     @Test public void realReaderCompletesBeforeNegativePrerollMetadata() throws Exception {
         Capture target=new Capture();
         AdtsReader reader=new AdtsReader(false,null);

@@ -21,4 +21,9 @@ public class PlaybackDisplayLabelsTest
         assertEquals("Unknown", PlaybackDisplayLabels.decoderKind("Unknown"));
         assertEquals("", PlaybackDisplayLabels.decoderKind(null));
     }
+    @Test public void transcodedPushRequiresObservedPushNotMerelySelectedIntent()
+    {
+        assertEquals("Transcoded Push",PlaybackDisplayLabels.transport(false,true,"transcoded_push"));
+        assertEquals("Pull",PlaybackDisplayLabels.transport(false,false,"transcoded_push"));
+    }
 }

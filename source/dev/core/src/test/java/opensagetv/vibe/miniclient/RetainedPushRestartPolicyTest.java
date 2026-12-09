@@ -40,6 +40,24 @@ public class RetainedPushRestartPolicyTest {
         }
     }
 
+    @Test public void endedExplicitTranscodedPushMustNotReconnectACompletedStockFile() throws Exception {
+        MediaCmd c = command(MiniPlayerPlugin.EOS_STATE,"transcoded_push",true,false);
+        flush(c);
+        assertFalse(c.takeRetainedPushRestartReconnect());
+        assertFalse(c.takeRetainedPushRestartReconnect());
+    }
+
+    @Test public void transcodedPlayingPausedStoppedDvdAndPullNeverUseEofReconnect() throws Exception {
+        for (int state : new int[]{MiniPlayerPlugin.PLAY_STATE,MiniPlayerPlugin.PAUSE_STATE,MiniPlayerPlugin.STOPPED_STATE}) {
+            MediaCmd c=command(state,"transcoded_push",true,false);flush(c);
+            assertFalse(c.takeRetainedPushRestartReconnect());
+        }
+        MediaCmd dvd=command(MiniPlayerPlugin.EOS_STATE,"transcoded_push",true,true);flush(dvd);
+        assertFalse(dvd.takeRetainedPushRestartReconnect());
+        MediaCmd pull=command(MiniPlayerPlugin.EOS_STATE,"transcoded_push",false,false);flush(pull);
+        assertFalse(pull.takeRetainedPushRestartReconnect());
+    }
+
     @Test public void sharedBoundaryDoesNotArmNormalSeeksOrOtherTransports() throws Exception {
         for (int state : new int[]{MiniPlayerPlugin.PLAY_STATE, MiniPlayerPlugin.PAUSE_STATE}) {
             MediaCmd c = command(state,"dynamic",true,false);

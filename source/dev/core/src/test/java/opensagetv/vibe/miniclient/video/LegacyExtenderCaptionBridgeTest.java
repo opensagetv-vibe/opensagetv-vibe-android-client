@@ -16,6 +16,32 @@ import static org.junit.Assert.assertTrue;
 
 public class LegacyExtenderCaptionBridgeTest
 {
+    @Test public void bufferedForwardSeekPreservesFutureAndRejectsLateOldPackets()
+    {
+        RecordingSink sink = new RecordingSink();
+        LegacyExtenderCaptionBridge bridge = new LegacyExtenderCaptionBridge(sink);
+        byte[] sample = new byte[]{0x04, 0x11, 0x22};
+        bridge.onCeaSample(1000000, sample);
+        bridge.onCeaSample(3000000, sample);
+        bridge.retainAfterForwardSeek(2000000);
+        assertEquals(1, bridge.getPendingSamples());
+        assertFalse(bridge.onCeaSample(1500000, sample));
+        bridge.postFlush();
+        bridge.drainTo(3000000);
+        assertEquals(2, sink.events.size());
+        assertEquals(135000, sink.events.get(1).pts);
+        bridge.clearPending();
+        assertTrue(bridge.onCeaSample(1000000, sample));
+    }
+
+    @Test public void successiveForwardSeeksCannotLowerCaptionFloor()
+    {
+        LegacyExtenderCaptionBridge bridge = new LegacyExtenderCaptionBridge(new RecordingSink());
+        bridge.retainAfterForwardSeek(3000000);
+        bridge.retainAfterForwardSeek(1000000);
+        assertFalse(bridge.onCeaSample(2000000, new byte[]{0x04, 0x11, 0x22}));
+    }
+
     @Test
     public void convertsValid608And708TripletsToLegacyRecords()
     {

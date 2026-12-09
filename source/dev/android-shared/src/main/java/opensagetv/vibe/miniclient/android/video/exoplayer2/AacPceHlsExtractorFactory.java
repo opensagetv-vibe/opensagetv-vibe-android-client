@@ -6,6 +6,9 @@ import com.google.android.exoplayer2.Format;
 import com.google.android.exoplayer2.analytics.PlayerId;
 import com.google.android.exoplayer2.extractor.ExtractorInput;
 import com.google.android.exoplayer2.extractor.ExtractorOutput;
+import com.google.android.exoplayer2.extractor.Extractor;
+import com.google.android.exoplayer2.extractor.ExtractorsFactory;
+import com.google.android.exoplayer2.extractor.PositionHolder;
 import com.google.android.exoplayer2.extractor.SeekMap;
 import com.google.android.exoplayer2.extractor.TrackOutput;
 import com.google.android.exoplayer2.source.hls.DefaultHlsExtractorFactory;
@@ -28,6 +31,27 @@ final class AacPceHlsExtractorFactory implements HlsExtractorFactory {
     @Override public HlsMediaChunkExtractor createExtractor(Uri uri,Format format,List<Format> captions,
             TimestampAdjuster adjuster,Map<String,List<String>> headers,ExtractorInput input,PlayerId id)throws IOException {
         return wrap(delegate.createExtractor(uri,format,captions,adjuster,headers,input,id));
+    }
+    /** Reuse the HLS PCE completion before a progressive queue drops preroll. */
+    static ExtractorsFactory progressive(ExtractorsFactory delegate,AacProgramConfig.Store store){
+        return new ExtractorsFactory(){
+            @Override public Extractor[] createExtractors(){return wrap(delegate.createExtractors());}
+            @Override public Extractor[] createExtractors(Uri uri,Map<String,List<String>> headers){return wrap(delegate.createExtractors(uri,headers));}
+            private Extractor[] wrap(Extractor[] sources){
+                Extractor[] result=new Extractor[sources.length];
+                for(int i=0;i<sources.length;i++){
+                    final Extractor source=sources[i];
+                    result[i]=new Extractor(){
+                        @Override public boolean sniff(ExtractorInput input)throws IOException{return source.sniff(input);}
+                        @Override public void init(ExtractorOutput output){source.init(wrapOutput(output,store));}
+                        @Override public int read(ExtractorInput input,PositionHolder seek)throws IOException{return source.read(input,seek);}
+                        @Override public void seek(long position,long time){source.seek(position,time);}
+                        @Override public void release(){source.release();}
+                    };
+                }
+                return result;
+            }
+        };
     }
     private HlsMediaChunkExtractor wrap(final HlsMediaChunkExtractor source) {
         return new HlsMediaChunkExtractor() {

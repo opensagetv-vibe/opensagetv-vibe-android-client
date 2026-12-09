@@ -7,6 +7,31 @@ import static org.junit.Assert.*;
 import opensagetv.vibe.miniclient.prefs.PrefStore;
 
 public class PlaybackSettingCatalogTest {
+    @Test public void sharedBufferDefaultsApplyNextPlaybackWithoutOverwritingAnActiveSession(){
+        assertEquals("30",PlaybackSettingCatalog.BUFFER_TARGET.defaultValue);
+        assertEquals("0",PlaybackSettingCatalog.STARTUP_SEGMENTS.defaultValue);
+        assertEquals("Buffer Profile",PlaybackSettingCatalog.BUFFER.title);
+        for(PlaybackSettingCatalog.Definition d:new PlaybackSettingCatalog.Definition[]{PlaybackSettingCatalog.BUFFER_TARGET,PlaybackSettingCatalog.STARTUP_SEGMENTS}){
+            assertFalse(d.session);assertEquals(PlaybackSettingCatalog.Timing.NEXT,d.timing);
+            assertNotNull(PlaybackSettingCatalog.defaultUnavailable(d,"ijkplayer"));
+            assertNull(PlaybackSettingCatalog.defaultUnavailable(d,"media3"));
+        }
+    }
+    @Test public void continuousPushControlsNeverAdvertiseOwnedHlsAdaptation(){
+        for(PlaybackSettingCatalog.Definition d:new PlaybackSettingCatalog.Definition[]{
+                PlaybackSettingCatalog.PROCESSING,
+                PlaybackSettingCatalog.ENCODER,PlaybackSettingCatalog.HARDWARE_ENCODER,PlaybackSettingCatalog.VIDEO_CODEC,
+                PlaybackSettingCatalog.CONTAINER,PlaybackSettingCatalog.REMUX,PlaybackSettingCatalog.REMUX_CONTAINER}){
+            assertNotNull(PlaybackSettingCatalog.transportUnavailable(d,"transcoded_push"));
+            assertNull(PlaybackSettingCatalog.transportUnavailable(d,"fixed"));
+        }
+        assertNull(PlaybackSettingCatalog.transportUnavailable(PlaybackSettingCatalog.MAXIMUM,"transcoded_push"));
+        assertNull(PlaybackSettingCatalog.transportUnavailable(PlaybackSettingCatalog.RESOLUTION,"transcoded_push"));
+        assertNull(PlaybackSettingCatalog.fixedUnavailable(PlaybackSettingCatalog.ADJUSTMENT,"off",false,"needed","server","transcoded_push"));
+        assertNotNull(PlaybackSettingCatalog.fixedUnavailable(PlaybackSettingCatalog.MINIMUM,"off",false,"needed","server","transcoded_push"));
+        assertNull(PlaybackSettingCatalog.fixedUnavailable(PlaybackSettingCatalog.MINIMUM,"off",true,"needed","server","transcoded_push"));
+        assertArrayEquals(new String[]{"off","in_place"},PlaybackSettingCatalog.pushAdjustmentValues());
+    }
     @Test public void allDefinitionsHaveUniqueStableKeysAndMetadata(){
         Set<String> keys=new HashSet<>();
         for(PlaybackSettingCatalog.Definition d:PlaybackSettingCatalog.ALL){
@@ -14,7 +39,7 @@ public class PlaybackSettingCatalogTest {
             assertNotNull(d.timing);assertNotNull(d.capability);assertSame(d,PlaybackSettingCatalog.find(d.key));
             if(d.labels!=0)assertTrue(d.values!=0);
         }
-        assertEquals(36,keys.size());assertNull(PlaybackSettingCatalog.find("unknown"));
+        assertEquals(39,keys.size());assertNull(PlaybackSettingCatalog.find("unknown"));
     }
     @Test public void savedKeysAndExistingDefaultsAreNotRenamed(){
         assertEquals(PrefStore.Keys.disable_audio_passthrough,PlaybackSettingCatalog.AUDIO_OUTPUT.key);
@@ -23,6 +48,10 @@ public class PlaybackSettingCatalogTest {
         assertEquals("sync",PlaybackSettingCatalog.EXO_QUEUE.defaultValue);
         assertEquals("exoplayer",PlaybackSettingCatalog.PLAYER.defaultValue);
         assertEquals("off",PlaybackSettingCatalog.PROCESSING.defaultValue);
+        assertEquals("hls",PlaybackSettingCatalog.DELIVERY.defaultValue);
+        assertEquals(PlaybackSettingCatalog.Timing.RECONNECT,PlaybackSettingCatalog.DELIVERY.timing);
+        assertNull(PlaybackSettingCatalog.fixedUnavailable(PlaybackSettingCatalog.DELIVERY,"hls",false,"needed"));
+        assertNotNull(PlaybackSettingCatalog.fixedUnavailable(PlaybackSettingCatalog.DELIVERY,"off",false,"needed"));
         assertEquals("18",PlaybackSettingCatalog.SUBTITLE_SAFE.defaultValue);
     }
     @Test public void nextPlaybackOnlyFixedChoicesNeverOfferFalseSessionScope(){

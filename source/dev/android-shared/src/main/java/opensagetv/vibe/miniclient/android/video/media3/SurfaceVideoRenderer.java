@@ -116,8 +116,9 @@ class SurfaceVideoRenderer extends MediaCodecVideoRenderer {
                 && !output.prepareWovenFormat(format.width,format.height))return false;
         if(output!=null && !decodeOnly && !last && Math.abs(getPlaybackSpeed()-1f)<.01f
                 && output.isDuplicateWovenOutput(presentationUs-getOutputStreamOffsetUs())) {
-            // Only a mapped duplicate of an already-submitted, pixel-qualified
-            // woven pair. The retained GPU pair owns BOTH original fields.
+            // Only a mapped duplicate of a submitted, pixel-qualified woven
+            // picture. Field mode retains BOTH original fields; Frame mode
+            // already selected the same parity that this duplicate would use.
             // Use Media3's protected ordinary skip hook/counters, not a codec
             // adapter override or an earlier release of a distinct picture.
             skipOutputBuffer(codec,index,presentationUs-getOutputStreamOffsetUs());return true;

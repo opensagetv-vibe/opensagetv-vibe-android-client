@@ -1242,7 +1242,7 @@ public class MiniClientConnection implements SageTVInputCallback
                     else if ("VIDEO_CODECS".equals(propName))
                     {
                         if (client.properties().getFixedEncodingPreference().equalsIgnoreCase("always")
-                                && (client.properties().getStreamingMode()).equalsIgnoreCase("fixed")
+                                && StreamingModePolicy.isFixed(client.properties().getStreamingMode())
                                 && !isMimDirectTransportActive())
                         {
                             propVal = "NONE";
@@ -1260,7 +1260,7 @@ public class MiniClientConnection implements SageTVInputCallback
                     else if ("AUDIO_CODECS".equals(propName))
                     {
                         if (client.properties().getFixedEncodingPreference().equalsIgnoreCase("always")
-                                && (client.properties().getStreamingMode()).equalsIgnoreCase("fixed")
+                                && StreamingModePolicy.isFixed(client.properties().getStreamingMode())
                                 && !isMimDirectTransportActive())
                         {
                             propVal = "NONE";
@@ -1286,7 +1286,7 @@ public class MiniClientConnection implements SageTVInputCallback
                         }
                         else if (((client.properties().getFixedEncodingPreference().equalsIgnoreCase("always")
                             || client.properties().getFixedRemuxingPreference().equalsIgnoreCase("always"))
-                                && (client.properties().getStreamingMode()).equalsIgnoreCase("fixed")))
+                                && StreamingModePolicy.isFixed(client.properties().getStreamingMode())))
                         {
                             // If we are using fixed transcode always, do not allow transcode/remux to mpeg-ps/ts.
                             // pushing
@@ -1333,7 +1333,7 @@ public class MiniClientConnection implements SageTVInputCallback
                                 || !canDoPullStreaming
                                 || ((client.properties().getFixedEncodingPreference().equalsIgnoreCase("always")
                                 || client.properties().getFixedRemuxingPreference().equalsIgnoreCase("always"))
-                                && "fixed".equalsIgnoreCase(client.properties().getStreamingMode())))
+                                && StreamingModePolicy.isFixed(client.properties().getStreamingMode())))
                         {
                             propVal = "";
                         }
@@ -1361,11 +1361,14 @@ public class MiniClientConnection implements SageTVInputCallback
                     }
                     else if ("FIXED_PUSH_MEDIA_FORMAT".equals(propName))
                     {
-                        if (isMimDirectTransportActive())
+                        if(StreamingModePolicy.isTranscodedPush(client.properties().getStreamingMode())
+                                &&!client.getContinuousPushFormat().isEmpty())
+                            propVal=client.getContinuousPushFormat();
+                        else if (isMimDirectTransportActive())
                         {
                             propVal = "";
                         }
-                        else if ("fixed".equalsIgnoreCase(client.properties().getStreamingMode()))
+                        else if (StreamingModePolicy.isFixed(client.properties().getStreamingMode()))
                         {
                             String format = client.properties().getFixedEncodingContainerFormat();
                             
@@ -1384,7 +1387,7 @@ public class MiniClientConnection implements SageTVInputCallback
                             String resolution = client.properties().getFixedEncodingVideoResolution();
     
                             /* Audio properties */
-                            String audioCodec = client.properties().getFixedEncodingAudioCodec();
+                            String audioCodec = StockFixedAudioCodec.encoder(client.properties().getFixedEncodingAudioCodec());
 
                             int audiobitrate = client.properties().getFixedEncodingAudioBitrateKBPS() * 1000;
 
@@ -1444,7 +1447,7 @@ public class MiniClientConnection implements SageTVInputCallback
                         {
                             propVal = "";
                         }
-                        else if ("fixed".equalsIgnoreCase(client.properties().getStreamingMode()))
+                        else if (StreamingModePolicy.isFixed(client.properties().getStreamingMode()))
                         {
                             if(!client.properties().getFixedRemuxingPreference().equalsIgnoreCase("off"))
                             {
@@ -2734,7 +2737,7 @@ public class MiniClientConnection implements SageTVInputCallback
                 os = connectionWorkers.mediaSocket().getOutputStream();
                 is = new java.io.DataInputStream(connectionWorkers.mediaSocket().getInputStream());
                 final MediaTransportDiagnostics transport = connectionDiagnostics.mediaTransport;
-                transport.socketOpened();
+                transport.socketOpened(connectionWorkers.mediaSocket());
                 while (alive) {
                     byte[] cmd = new byte[4];
                     int command, len;

@@ -9,8 +9,11 @@ import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
 import android.text.SpannableStringBuilder;
+import android.text.SpannableString;
 import android.text.Spanned;
+import android.text.TextUtils;
 import android.text.style.ForegroundColorSpan;
+import android.text.style.TypefaceSpan;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -28,6 +31,7 @@ import java.nio.charset.StandardCharsets;
 
 import opensagetv.vibe.miniclient.MediaCmd;
 import opensagetv.vibe.miniclient.MiniClient;
+import opensagetv.vibe.miniclient.video.PlaybackStatsColumns;
 
 /**
  * Opt-in, mode-aware playback statistics. Sampling exists only while the visible panel
@@ -140,7 +144,7 @@ public final class ActivePlayerProcessOverlay
         if (root == null) return;
         int margin = panel.dp(10);
         FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(
-                panel.dp(360), ViewGroup.LayoutParams.WRAP_CONTENT,
+                panel.fixedWidthPx(), ViewGroup.LayoutParams.WRAP_CONTENT,
                 Gravity.TOP | Gravity.START);
         params.leftMargin = margin;
         params.topMargin = margin;
@@ -206,10 +210,12 @@ public final class ActivePlayerProcessOverlay
         private final StatsPanel panel;
         private final boolean detailed;
         private final long deadlineMs;
-        private long priorCapturedMs = -1L;
-        private long priorMediaBytes = -1L;
+        private final opensagetv.vibe.miniclient.video.NetworkActivityRate networkRate =
+                new opensagetv.vibe.miniclient.video.NetworkActivityRate();
         private long peakActivityKbps;
         private final CpuSampler cpuSampler = new CpuSampler();
+        private final opensagetv.vibe.miniclient.video.BufferFillRate bufferFill =
+                new opensagetv.vibe.miniclient.video.BufferFillRate();
         private ActivePlayerStatsSnapshot latest;
         private long activityKbps = -1L;
 
@@ -233,25 +239,25 @@ public final class ActivePlayerProcessOverlay
                 return;
             }
             latest = capture(owner);
+            latest.bufferFillRate=bufferFill.sample(latest.bufferEpoch,latest.capturedMs,
+                    latest.positionMs,latest.bufferedAheadMs,latest.bufferDiscontinuity,latest.playbackRate);
             cpuSampler.sample(latest);
             activityKbps = rate(latest);
-            peakActivityKbps = Math.max(peakActivityKbps, Math.max(0L, activityKbps));
-            panel.update(latest, detailed, activityKbps, peakActivityKbps);
-            priorCapturedMs = latest.capturedMs;
-            priorMediaBytes = latest.mediaBytes;
+            peakActivityKbps = latest.mediaBytes >= 0 ? networkRate.peakKbps()
+                    : Math.max(peakActivityKbps, Math.max(0L, activityKbps));
+            panel.update(latest, detailed, activityKbps,
+                    networkRate.averageKbps(), peakActivityKbps);
             MAIN.postDelayed(this, UPDATE_MS);
         }
 
         private long rate(ActivePlayerStatsSnapshot current)
         {
-            if (current.reportedActivityKbps >= 0) return current.reportedActivityKbps;
-            if (current.mediaBytes < 0 || priorMediaBytes < 0
-                    || current.mediaBytes < priorMediaBytes
-                    || current.capturedMs <= priorCapturedMs)
-                return -1L;
-            // bytes * 8 / milliseconds is numerically kilobits per second.
-            return (current.mediaBytes - priorMediaBytes) * 8L
-                    / Math.max(1L, current.capturedMs - priorCapturedMs);
+            long recent = networkRate.sample(current.bufferEpoch, current.capturedMs,
+                    current.mediaBytes);
+            // Prefer actual recent received bytes. Push's getReadRateKbps and
+            // stock server stream statistics average since OPEN/FLUSH and can
+            // take minutes to settle after a fast initial fill.
+            return current.mediaBytes >= 0 ? recent : current.reportedActivityKbps;
         }
 
         void removeView()
@@ -504,7 +510,6 @@ public final class ActivePlayerProcessOverlay
         final BarRow cpu;
         final TextView details;
         private final Activity owner;
-        private int widestContentPx;
 
         final boolean graphsOnly;
         final boolean infoOnly;
@@ -542,23 +547,33 @@ public final class ActivePlayerProcessOverlay
         }
 
         void update(ActivePlayerStatsSnapshot snapshot, boolean detailed,
-                long activityKbps, long peakActivityKbps)
+                long activityKbps, long averageActivityKbps, long peakActivityKbps)
         {
             title.setText("OpenSageTV Vibe Playback Stats"
-                    + (graphsOnly ? "" : "  •  "
+                    + (graphsOnly ? "" : " • "
                         + (infoOnly ? "Info only" : detailed ? "Detailed" : "Compact")));
 
             boolean activityAvailable = activityKbps >= 0;
             activity.setVisible(true);
-            if(!activityAvailable)activity.update("Media network activity", "unavailable",1_000,0,0xFF888888);
+            if (!activityAvailable)
+            {
+                SpannableStringBuilder value = new SpannableStringBuilder("ACT: ").append(
+                        columnValue(null, 4));
+                value.append(" • AVG: ").append(columnValue(null, 4));
+                value.append(" • PEAK: ").append(columnValue(null, 4));
+                activity.update("Network", value, 1_000, 0, 0xFF888888);
+            }
             if (activityAvailable)
             {
                 long scale = Math.max(1L, peakActivityKbps);
                 int progress = (int) Math.min(1_000L, activityKbps * 1_000L / scale);
-                activity.update("Media network activity",
-                        ActivePlayerStatsSnapshot.rate(activityKbps) + "  |  peak "
-                                + ActivePlayerStatsSnapshot.rate(peakActivityKbps),
-                        1_000, progress, 0xFF66BB6A);
+                SpannableStringBuilder value = new SpannableStringBuilder("ACT: ").append(
+                        columnValue(ActivePlayerStatsSnapshot.rate(activityKbps), 4));
+                value.append(" • AVG: ").append(columnValue(averageActivityKbps >= 0
+                        ? ActivePlayerStatsSnapshot.rate(averageActivityKbps) : null, 4));
+                value.append(" • PEAK: ").append(
+                        columnValue(ActivePlayerStatsSnapshot.rate(peakActivityKbps), 4));
+                activity.update("Network", value, 1_000, progress, 0xFF66BB6A);
             }
 
             boolean bufferAvailable = snapshot.bufferedAheadMs >= 0;
@@ -570,16 +585,16 @@ public final class ActivePlayerProcessOverlay
                         snapshot.bufferedAheadMs * 1_000L / targetMs) : 0;
                 int color = progress < 100 ? 0xFFEF5350
                         : progress < 300 ? 0xFFFFCA28 : 0xFF66BB6A;
-                buffer.update("Buffer health",
-                        ActivePlayerStatsSnapshot.durationValue(snapshot.bufferedAheadMs)
-                                + (targetMs > 0 ? " / " + ActivePlayerStatsSnapshot.durationValue(targetMs)
-                                    : " (target unavailable)")
-                                + (snapshot.videoTargetKbps > 0 ? "  •  Video target "
-                                    + ActivePlayerStatsSnapshot.rate(snapshot.videoTargetKbps)
-                                    + " (" + snapshot.qualityState + ")" : "")
-                                + (snapshot.bufferBytes >= 0 ? "  •  "
-                                + ActivePlayerStatsSnapshot.bytes(snapshot.bufferBytes) : ""),
-                        1_000, progress, color);
+                SpannableStringBuilder value = new SpannableStringBuilder("Health: ").append(
+                        monospaceValue(targetMs>0?PlaybackStatsColumns.durationPair(snapshot.bufferedAheadMs,targetMs):
+                                PlaybackStatsColumns.duration(snapshot.bufferedAheadMs)));
+                if (snapshot.videoTargetKbps > 0)
+                    value.append(" • Bitrate: ").append(monospaceValue(
+                            PlaybackStatsColumns.bitrateRange(snapshot.videoTargetKbps, snapshot.videoCeilingKbps)));
+                else if (snapshot.requestedVideoKbps > 0)
+                    value.append(" • Bitrate: Set ").append(monospaceValue(
+                            PlaybackStatsColumns.bitrateRange(snapshot.requestedVideoKbps, snapshot.requestedVideoKbps)));
+                buffer.update("Buffer", value, 1_000, progress, color);
             }
 
             boolean cpuAvailable = snapshot.deviceCpuPercent >= 0f
@@ -603,32 +618,44 @@ public final class ActivePlayerProcessOverlay
                     : snapshot.compactText(activityKbps);
             if(infoOnly){activity.setVisible(false);buffer.setVisible(false);cpu.setVisible(false);}
             if(!graphsOnly)details.setText(body);
-            resizeToContent(graphsOnly ? "" : body);
+            resizeForDisplay();
         }
 
-        private void resizeToContent(String body)
+        int fixedWidthPx()
         {
-            float width = title.getPaint().measureText(title.getText().toString());
-            if (activity.root.getVisibility() == View.VISIBLE)
-                width = Math.max(width, activity.label.getPaint().measureText(
-                        activity.label.getText().toString()));
-            if (buffer.root.getVisibility() == View.VISIBLE)
-                width = Math.max(width, buffer.label.getPaint().measureText(
-                        buffer.label.getText().toString()));
-            if (cpu.root.getVisibility() == View.VISIBLE)
-                width = Math.max(width, cpu.label.getPaint().measureText(
-                        cpu.label.getText().toString()));
-            for (String line : body.split("\\n", -1))
-                width = Math.max(width, details.getPaint().measureText(line));
-
             int screenWidth = owner.getResources().getDisplayMetrics().widthPixels;
-            int maximum = Math.min((int) (screenWidth * 0.65f), dp(graphsOnly ? 360 : 900));
-            int desired = Math.max(dp(graphsOnly ? 220 : 300), Math.min(maximum,
-                    (int) Math.ceil(width) + root.getPaddingLeft()
-                            + root.getPaddingRight() + dp(8)));
-            // Do not let changing counters make the panel and graphs twitch smaller.
-            if (desired <= widestContentPx) return;
-            widestContentPx = desired;
+            // Monospace padded fields have invariant widths across readings.
+            // Fit graph rows, expanding only for added/longer semantic fields.
+            int desired = dp(900);
+            if (graphsOnly)
+            {
+                float content = 0f;
+                for (BarRow row : new BarRow[]{activity, buffer, cpu})
+                    if (row.root.getVisibility() == View.VISIBLE)
+                        content = Math.max(content, android.text.Layout.getDesiredWidth(
+                                row.label.getText(), row.label.getPaint()));
+                desired = Math.max(dp(240), (int) Math.ceil(content)
+                        + root.getPaddingLeft() + root.getPaddingRight() + dp(24));
+            }
+            return Math.max(1, Math.min((int) (screenWidth * 0.65f), desired));
+        }
+
+        private CharSequence columnValue(String formatted, int unitColumns)
+        {
+            return monospaceValue(PlaybackStatsColumns.value(formatted, unitColumns));
+        }
+
+        private CharSequence monospaceValue(String formatted)
+        {
+            SpannableString value = new SpannableString(formatted);
+            value.setSpan(new TypefaceSpan("monospace"), 0, value.length(),
+                    Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            return value;
+        }
+
+        private void resizeForDisplay()
+        {
+            int desired = fixedWidthPx();
             ViewGroup.LayoutParams params = root.getLayoutParams();
             if (params != null && params.width != desired)
             {
@@ -650,6 +677,8 @@ public final class ActivePlayerProcessOverlay
             view.setTextSize(sp);
             view.setTypeface(Typeface.DEFAULT, style);
             view.setIncludeFontPadding(false);
+            view.setGravity(Gravity.START | Gravity.TOP);
+            view.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
             return view;
         }
 
@@ -673,6 +702,9 @@ public final class ActivePlayerProcessOverlay
                 rootParams.topMargin = dp(4);
                 root.setLayoutParams(rootParams);
                 label = text(10.5f, Typeface.NORMAL, 0xFFE0E0E0);
+                label.setTypeface(Typeface.MONOSPACE);
+                label.setSingleLine(true);
+                label.setEllipsize(TextUtils.TruncateAt.END);
                 root.addView(label, matchWrap());
                 bar = new ProgressBar(activity, null,
                         android.R.attr.progressBarStyleHorizontal);
@@ -684,9 +716,9 @@ public final class ActivePlayerProcessOverlay
 
             void setVisible(boolean visible) { root.setVisibility(visible ? View.VISIBLE : View.GONE); }
 
-            void update(String name, String value, int max, int progress, int color)
+            void update(String name, CharSequence value, int max, int progress, int color)
             {
-                label.setText(name + "  " + value);
+                label.setText(new SpannableStringBuilder(name + " - ").append(value));
                 bar.setMax(max);
                 bar.setProgress(Math.max(0, Math.min(max, progress)));
                 bar.setSecondaryProgress(0);
@@ -699,14 +731,13 @@ public final class ActivePlayerProcessOverlay
                     int max, int vibeProgress, int totalProgress, int vibeColor,
                     int otherColor)
             {
-                SpannableStringBuilder value = new SpannableStringBuilder("CPU usage  ");
-                appendColored(value, "Vibe " + ActivePlayerStatsSnapshot.percent(vibePercent),
-                        vibeColor);
-                value.append("  |  ");
-                appendColored(value, "Other " + ActivePlayerStatsSnapshot.percent(otherPercent),
-                        otherColor);
-                value.append("  |  Total ")
-                        .append(ActivePlayerStatsSnapshot.percent(totalPercent));
+                SpannableStringBuilder value = new SpannableStringBuilder("CPU - ");
+                appendColored(value, new SpannableStringBuilder("Vibe: ").append(
+                        columnValue(ActivePlayerStatsSnapshot.percent(vibePercent), 1)), vibeColor);
+                value.append(" • ");
+                appendColored(value, new SpannableStringBuilder("Other: ").append(
+                        columnValue(ActivePlayerStatsSnapshot.percent(otherPercent), 1)), otherColor);
+                value.append(" • Total: ").append(columnValue(ActivePlayerStatsSnapshot.percent(totalPercent), 1));
                 label.setText(value);
                 bar.setMax(max);
                 bar.setSecondaryProgress(Math.max(0, Math.min(max, totalProgress)));
@@ -716,7 +747,7 @@ public final class ActivePlayerProcessOverlay
                 bar.setProgressBackgroundTintList(ColorStateList.valueOf(0xFF505050));
             }
 
-            private void appendColored(SpannableStringBuilder text, String value, int color)
+            private void appendColored(SpannableStringBuilder text, CharSequence value, int color)
             {
                 int start = text.length();
                 text.append(value);

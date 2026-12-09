@@ -22,12 +22,15 @@ public final class ServerDiagnosticExporter implements Application.ActivityLifec
     private final Handler main = new Handler(Looper.getMainLooper());
     private final ExecutorService io = Executors.newSingleThreadExecutor();
     private final AtomicBoolean busy = new AtomicBoolean();
+    private final AtomicBoolean automaticDrain = new AtomicBoolean();
+    private long lastAutomaticCapture = -30_000L;
     private int foreground;
     private long lastAttempt;
     private final Runnable periodic = new Runnable() {
         @Override public void run() {
             checkpoint("periodic");
-            if (enabled() && foreground > 0) main.postDelayed(this, 60_000L);
+            retryAutomatic();
+            if ((enabled() || automatic()) && foreground > 0) main.postDelayed(this, 60_000L);
         }
     };
 
@@ -42,7 +45,11 @@ public final class ServerDiagnosticExporter implements Application.ActivityLifec
     }
     public static void checkpoint(String reason) {
         ServerDiagnosticExporter owner = instance;
-        if (owner != null) owner.enqueue(reason, false);
+        if (owner != null) {
+            String incident=AutomaticIncidentQueue.reason(reason);
+            if(owner.automatic() && !incident.isEmpty())owner.enqueueAutomatic(reason,incident);
+            else owner.enqueue(reason, false);
+        }
     }
     public static void uploadNow() {
         ServerDiagnosticExporter owner = instance;
@@ -77,6 +84,64 @@ public final class ServerDiagnosticExporter implements Application.ActivityLifec
         owner.io.shutdown(); instance = null;
     }
     private boolean enabled() { return prefs.getBoolean(AndroidPrefStore.SERVER_DIAGNOSTICS_ENABLED, false); }
+    private boolean automatic() { return prefs.getBoolean(AndroidPrefStore.AUTOMATIC_INCIDENT_UPLOADS,false); }
+    private AutomaticIncidentQueue outbox() throws java.io.IOException {
+        return new AutomaticIncidentQueue(new java.io.File(app.getFilesDir(),"automatic-incident-outbox"));
+    }
+    private synchronized void enqueueAutomatic(String event,String reason) {
+        if(!automatic())return;
+        MiniClientConnection current=connection();
+        if(current==null || current.getServerName()==null || current.getServerName().isEmpty()) {
+            automaticStatus("Local evidence retained; no known server destination");return;
+        }
+        long now=SystemClock.elapsedRealtime();
+        if(now-lastAutomaticCapture<30_000L)return; // Group repeated callbacks, never manufacture incidents.
+        lastAutomaticCapture=now;
+        final String server=current.getServerName();
+        final String port=prefs.getString(AndroidPrefStore.SERVER_DIAGNOSTICS_PORT,"8272");
+        io.execute(()->{
+            try {
+                if(!automatic())return;
+                DiagnosticBundleManager.Result bundle=DiagnosticBundleManager.create(app,
+                        snapshot(current,event)+"\nreportOrigin=automatic\nincidentReason="+reason);
+                if(!automatic())return;
+                outbox().add(server,Integer.parseInt(port),reason,bundle.file);
+                automaticStatus("Automatic report saved locally; awaiting server receipt");
+                drainAutomatic();
+            } catch(Exception error){automaticFailure(error);}
+        });
+    }
+    private void retryAutomatic() {
+        if(!automatic() || !automaticDrain.compareAndSet(false,true))return;
+        io.execute(()->{try{drainAutomatic();}catch(Exception error){automaticFailure(error);}
+            finally{automaticDrain.set(false);}});
+    }
+    private void drainAutomatic() throws Exception {
+        if(!automatic())return;
+        MiniClientConnection current=connection();
+        if(current==null || !current.isConnected())return;
+        String server=current.getServerName();
+        int port=Integer.parseInt(prefs.getString(AndroidPrefStore.SERVER_DIAGNOSTICS_PORT,"8272"));
+        AutomaticIncidentQueue queue=outbox();
+        for(AutomaticIncidentQueue.Record record:queue.records()) {
+            // A previous server's evidence must never follow a reconnect to a new server.
+            if(!record.server.equals(server)||record.port!=port)continue;
+            if(!automatic()||connection()!=current||!current.isConnected())return;
+            if(!AutomaticIncidentQueue.sha256(record.file).equals(record.sha256))
+                throw new java.io.IOException("Queued automatic report checksum changed");
+            String receipt=ServerDiagnosticTransport.upload(server,port,DiagnosticIdentity.token(app),record.file,
+                    record.sha256,()->automatic() && connection() == current && current.isConnected(),record.reason,record.id);
+            queue.received(record); // Only after checksum and AUTO filename receipt are confirmed.
+            automaticStatus("Stored automatic report on server: "+receipt);
+        }
+    }
+    private void automaticStatus(String status) {
+        prefs.edit().putString(AndroidPrefStore.AUTOMATIC_INCIDENT_STATUS,DiagnosticRedactor.redact(status)).apply();
+    }
+    private void automaticFailure(Exception error) {
+        automaticStatus("Automatic upload pending; local logs retained: "+
+                (error.getMessage()==null?error.getClass().getSimpleName():error.getMessage()));
+    }
     private MiniClientConnection connection() {
         MiniclientApplication application = MiniclientApplication.get();
         return application == null || application.getClient() == null ? null : application.getClient().getCurrentConnection();
@@ -140,16 +205,20 @@ public final class ServerDiagnosticExporter implements Application.ActivityLifec
     }
     private void remember(String status) { prefs.edit().putString(AndroidPrefStore.SERVER_DIAGNOSTICS_STATUS, status).apply(); }
     @Override public void onSharedPreferenceChanged(SharedPreferences shared, String key) {
-        if (!AndroidPrefStore.SERVER_DIAGNOSTICS_ENABLED.equals(key)) return;
+        if (!AndroidPrefStore.SERVER_DIAGNOSTICS_ENABLED.equals(key)
+                && !AndroidPrefStore.AUTOMATIC_INCIDENT_UPLOADS.equals(key)) return;
         main.removeCallbacks(periodic);
-        if (enabled()) {
+        if(AndroidPrefStore.AUTOMATIC_INCIDENT_UPLOADS.equals(key) && automatic())
+            automaticStatus("Enabled; waiting for abnormal playback");
+        if(AndroidPrefStore.SERVER_DIAGNOSTICS_ENABLED.equals(key) && enabled()) {
             lastAttempt = 0; enqueue("enabled", true);
-            if (foreground > 0) main.postDelayed(periodic, 60_000L);
-        } else remember("Off; no new uploads");
+        } else if(!enabled())remember("Off; no periodic uploads");
+        if(automatic())retryAutomatic();else automaticStatus("Off; pending reports retained locally");
+        if((enabled()||automatic()) && foreground>0)main.postDelayed(periodic,60_000L);
     }
     @Override public void onActivityCreated(Activity a, Bundle state) { }
     @Override public void onActivityStarted(Activity a) {
-        if (++foreground == 1 && enabled()) { main.removeCallbacks(periodic); main.postDelayed(periodic, 5000L); }
+        if (++foreground == 1 && (enabled()||automatic())) { main.removeCallbacks(periodic); main.postDelayed(periodic, 5000L); }
     }
     @Override public void onActivityStopped(Activity a) {
         foreground = Math.max(0, foreground - 1);

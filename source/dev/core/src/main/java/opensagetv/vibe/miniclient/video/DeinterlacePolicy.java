@@ -44,6 +44,9 @@ public final class DeinterlacePolicy
         if (requested == null || requested.isEmpty()) return legacyMim;
         String mode = normalize(requested);
         if ("client".equals(mode) || "client_gpu".equals(mode) || "off".equals(mode)) return "off";
-        return "mim".equals(mode) ? "on" : "auto";
+        if("mim".equals(mode))return "on";
+        // The current settings expose Server Deinterlace independently. Auto
+        // must honor its explicit On/Off instead of silently forcing Auto.
+        return "on".equals(legacyMim) || "off".equals(legacyMim) ? legacyMim : "auto";
     }
 }

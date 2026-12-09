@@ -31,7 +31,8 @@ class PushTransportDiagnosticsTests(unittest.TestCase):
         for marker in ('IncidentEvidence', 'threadCaptureScheduled', 'now - startedMs >= MINIMUM_INCIDENT_MS',
                        'incidentEvidence.id', 'startedWallMs', 'startedMonotonicMs', 'mediaWorkerStack',
                        'observedTransport.workerStack()', 'transport.snapshotJson()', 'incident.transport',
-                       'unavailable_client_only', 'unavailable_no_portable_socket_api'):
+                       'unavailable_client_only', 'incident_samples_where_safe_supported',
+                       'environmentSnapshots', 'incident.schedule.take', 'sampleGapMs'):
             self.assertIn(marker, text)
         self.assertIn('if (!enabled()) return;', text)
         self.assertNotIn('getAllStackTraces', text)

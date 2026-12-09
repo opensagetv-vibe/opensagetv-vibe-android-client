@@ -4,6 +4,63 @@ import org.junit.Test;
 import static org.junit.Assert.*;
 
 public class GpuDeinterlacePolicyTest {
+    @Test public void runtimeRecoveryRequiresMeasuredHealthyCadenceAndBoundedCumulativeLateness() {
+        GpuDeinterlacePolicy.LateFieldRecovery p=new GpuDeinterlacePolicy.LateFieldRecovery();
+        long now=20_000_000_000L;
+        assertFalse(p.allow(now,108_000_000L,89,59,60));
+        assertFalse(p.allow(now,108_000_000L,656,30,60));
+        assertFalse(p.allow(now,1_500_000_001L,656,59,60));
+        assertFalse(p.allow(now,108_000_000L,656,Double.NaN,60));
+        assertFalse(p.allow(now,108_000_000L,656,Double.POSITIVE_INFINITY,60));
+        assertFalse(p.allow(now,108_000_000L,656,59,Float.NaN));
+        assertTrue(p.allow(now,1_212_305_000L,1576,59,60));
+        assertTrue(p.allow(now+1,108_000_000L,1656,59,60));
+        assertFalse(p.allow(now-1,108_000_000L,656,59,60));
+        assertFalse(p.allow(now+9_999_999_999L,200_000_000L,2176,59,60));
+        assertTrue(p.allow(now+10_000_000_000L,108_000_000L,2176,59,60));
+        p.reset();assertTrue(p.allow(now,108_000_000L,656,59,60));
+    }
+    @Test public void severalShortHiccupsCannotRenewTheFixedWindowOrIgnoreSlowOutput() {
+        GpuDeinterlacePolicy.LateFieldRecovery p=new GpuDeinterlacePolicy.LateFieldRecovery();
+        long now=20_000_000_000L;
+        for(int i=0;i<10;i++)assertTrue(p.allow(now+i*100_000_000L,150_000_000L,100+i*6,59,60));
+        assertFalse(p.allow(now+2_000_000_000L,1,220,59,60));
+        assertFalse(p.allow(now+9_999_999_999L,1,700,59,60));
+        assertFalse(p.allow(now+10_000_000_000L,150_000_000L,700,30,60));
+        assertTrue(p.allow(now+10_000_000_000L,150_000_000L,700,59,60));
+    }
+    @Test public void firstHealthyWindowIsMeasuredBeforeItsNextOutputCallback() {
+        long start=1_000_000_000L,now=start+2_093_736_000L;
+        double rate=GpuDeinterlacePolicy.LateFieldRecovery.observedRate(0,start,now,119);
+        assertTrue(rate>56 && rate<58);
+        assertTrue(new GpuDeinterlacePolicy.LateFieldRecovery().allow(now,93_736_000L,119,rate,60));
+        double deficit=GpuDeinterlacePolicy.LateFieldRecovery.observedRate(0,start,now,99);
+        assertFalse(new GpuDeinterlacePolicy.LateFieldRecovery().allow(now,93_736_000L,99,deficit,60));
+        assertEquals(0,GpuDeinterlacePolicy.LateFieldRecovery.observedRate(0,start,start+1_499_999_999L,119),0);
+        assertEquals(0,GpuDeinterlacePolicy.LateFieldRecovery.observedRate(0,0,now,119),0);
+        assertEquals(0,GpuDeinterlacePolicy.LateFieldRecovery.observedRate(0,start,start,119),0);
+        assertEquals(30,GpuDeinterlacePolicy.LateFieldRecovery.observedRate(30,start,now,119),0);
+        double slow=GpuDeinterlacePolicy.LateFieldRecovery.observedRate(0,start,start+3_000_000_000L,119);
+        assertFalse(new GpuDeinterlacePolicy.LateFieldRecovery().allow(now,93_736_000L,119,slow,60));
+        assertTrue(new GpuDeinterlacePolicy.LateFieldRecovery().allow(now,93_736_000L,75,49,50));
+    }
+    @Test public void coldQueueDelayIsNotAnOutputIntervalButLaterStallsStillCount() {
+        long first=1_600_000_000L,now=first+2_150_000_000L;
+        double measured=GpuDeinterlacePolicy.LateFieldRecovery.observedRate(0,first,now,128);
+        assertTrue(measured>59 && measured<60);
+        assertTrue(new GpuDeinterlacePolicy.LateFieldRecovery().allow(now,95_000_000L,129,measured,60));
+        double laterStall=GpuDeinterlacePolicy.LateFieldRecovery.observedRate(0,first,now+600_000_000L,128);
+        assertFalse(new GpuDeinterlacePolicy.LateFieldRecovery().allow(now+600_000_000L,695_000_000L,129,laterStall,60));
+    }
+    @Test public void startupGraceDoesNotEndAfterTheFirstOutputOrRenewForever() {
+        long start=1_000_000_000L;
+        assertTrue(GpuDeinterlacePolicy.startupFieldDiscardAllowed(start,start));
+        assertTrue(GpuDeinterlacePolicy.startupFieldDiscardAllowed(start,start+300_000_000L));
+        assertTrue(GpuDeinterlacePolicy.startupFieldDiscardAllowed(start,start+2_000_000_000L));
+        assertFalse(GpuDeinterlacePolicy.startupFieldDiscardAllowed(start,start+2_000_000_001L));
+        assertFalse(GpuDeinterlacePolicy.startupFieldDiscardAllowed(start,start-1));
+        assertFalse(GpuDeinterlacePolicy.startupFieldDiscardAllowed(0,start));
+    }
     @Test public void displayTickPacedWovenPairRequiresNonblockingSwapSupport() {
         assertEquals(0,GpuDeinterlacePolicy.swapInterval(true,0,1,25,"mantis","PowerVR Rogue GE8300",true));
         assertEquals(0,GpuDeinterlacePolicy.swapInterval(true,0,0,25,"mantis","PowerVR Rogue GE8300",true));

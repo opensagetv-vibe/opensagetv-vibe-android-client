@@ -6,6 +6,40 @@ from sagetv_dev_mcp import server
 
 
 class PlaybackHealthTest(unittest.TestCase):
+    def test_detailed_push_first_frame_uses_committed_anchor_never_requested_target(self):
+        before=dict(streaming='dynamic',pushDetailedBufferStats=True,connectionGeneration=3,
+                    trapSequence=10,serverFlushSequence=1,serverAnchorSequence=1)
+        current=dict(before,health_pushMode=True,health_playbackSource='SAGETV_PUSH',
+                     health_seekPending=False,serverFlushSequence=2,serverAnchorSequence=2,
+                     serverAnchorMs=29963,serverAnchorMonotonicMs=2000,
+                     health_capturedMonotonicMs=5000,trapRecent='fixture')
+        events=[dict(sequence=11,event='server_flush_command',monotonicMs=1900),
+                dict(sequence=12,event='server_anchor_set',monotonicMs=2000),
+                dict(sequence=13,event='server_push_epoch_payload',monotonicMs=2010),
+                dict(sequence=14,event='first_video_frame',monotonicMs=2100,
+                     videoRendered=1,surfaceValid=True,playerPositionMs=0)]
+        with mock.patch.object(server,'_parse_trap_recent',return_value=events):
+            result=server._detailed_push_seek_landing(before,current)
+            self.assertEqual(29963,result['filePositionMs'])
+            self.assertEqual(31234,server._detailed_push_seek_landing(before,{**current,'serverAnchorMs':31234})['filePositionMs'])
+        for change in ({'streaming':'fixed'},{'streaming':'transcoded_push'},
+                       {'pushDetailedBufferStats':False},{'health_pushMode':False},
+                       {'health_playbackSource':'MIM_DIRECT'},{'health_seekPending':True},
+                       {'dvdSessionPending':True},{'connectionGeneration':4},
+                       {'serverFlushSequence':1},{'serverAnchorSequence':1},
+                       {'serverFlushSequence':None},{'serverAnchorSequence':True},
+                       {'serverAnchorMs':-1},{'serverAnchorMonotonicMs':9000},
+                       {'health_capturedMonotonicMs':13000}):
+            with self.subTest(change=change),mock.patch.object(server,'_parse_trap_recent',return_value=events):
+                self.assertIsNone(server._detailed_push_seek_landing(before,{**current,**change}))
+        for invalid in ([],events[:3],events[1:],events+[events[0]],events+[events[1]],
+                        events+[events[2]],events+[dict(sequence=15,event='server_openurl_command')],
+                        events[:3]+[{**events[3],'videoRendered':0}],
+                        events[:3]+[{**events[3],'surfaceValid':False}],
+                        events[:3]+[{**events[3],'playerPositionMs':-1}]):
+            with self.subTest(events=invalid),mock.patch.object(server,'_parse_trap_recent',return_value=invalid):
+                self.assertIsNone(server._detailed_push_seek_landing(before,current))
+
     @staticmethod
     def hls_landing_fixture():
         before={'trapSequence':10,'connectionGeneration':3}

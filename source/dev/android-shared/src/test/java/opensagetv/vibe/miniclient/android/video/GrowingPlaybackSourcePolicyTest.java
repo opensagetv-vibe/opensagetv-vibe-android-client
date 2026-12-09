@@ -6,12 +6,53 @@ import java.io.IOException;
 
 import opensagetv.vibe.miniclient.net.GrowingDataSource;
 import opensagetv.vibe.miniclient.net.ISageTVDataSource;
+import opensagetv.vibe.miniclient.net.MediaServerSizeSource;
+import opensagetv.vibe.miniclient.net.MediaServerSizeSnapshot;
 
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 public class GrowingPlaybackSourcePolicyTest
 {
+    @Test public void stockDeclaredCompletionAndGrowthDoNotProbe() throws Exception
+    {
+        assertFalse(new GrowingPlaybackSourcePolicy(true, false).resolve(new DeclaredSource("512 512"), 512));
+        assertTrue(new GrowingPlaybackSourcePolicy(true, false).resolve(new DeclaredSource("512 900000000000"), 512));
+        // Explicit protocol metadata still has precedence over optional SIZE.
+        assertTrue(new GrowingPlaybackSourcePolicy(true, true).resolve(new DeclaredSource("512 512"), 512));
+        assertFalse(new GrowingPlaybackSourcePolicy(false, true).resolve(new DeclaredSource("512 900000000000"), 512));
+    }
+
+    @Test public void unknownOrMismatchedDeclarationRetainsGrowthProbe() throws Exception
+    {
+        for (String value : new String[] {"512", "512 -1", "512 12", "1024 1024", "512 bad"})
+        {
+            DeclaredSource source = new DeclaredSource(value);
+            source.allowProbe = true;
+            assertTrue(new GrowingPlaybackSourcePolicy(true, false).resolve(source, 512));
+            assertTrue(source.probed);
+        }
+    }
+
+    private static final class DeclaredSource implements ISageTVDataSource, GrowingDataSource, MediaServerSizeSource
+    {
+        final MediaServerSizeSnapshot pair;
+        boolean allowProbe;
+        boolean probed;
+        DeclaredSource(String reply) throws IOException { pair = MediaServerSizeSnapshot.parse(reply); }
+        @Override public MediaServerSizeSnapshot getMediaServerSizeSnapshot() { return pair; }
+        @Override public long waitForGrowth(long position, long timeoutMs)
+        {
+            if (!allowProbe) throw new AssertionError("Unnecessary timed growth probe");
+            probed = true;
+            return position + 1024;
+        }
+        @Override public long open(String uri) { return pair.availableBytes; }
+        @Override public long size() { return pair.availableBytes; }
+        @Override public void close() { }
+        @Override public int read(long position, byte[] buffer, int offset, int len) { return -1; }
+    }
+
     @Test public void explicitGrowingMetadataNeedsNoDataSourceProbe()
             throws Exception
     {

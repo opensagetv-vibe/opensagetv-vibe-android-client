@@ -214,7 +214,7 @@ public class ImageCache
 
     public java.io.File getCachedImageFile(String resourceID, boolean verify)
     {
-        if (cacheDir == null)
+        if (cacheDir == null || !OfflineImageCachePolicy.mayPersist(resourceID))
         {
             return null;
         }
@@ -226,7 +226,7 @@ public class ImageCache
 
     public void saveCacheData(String resourceID, byte[] data, int offset, int length)
     {
-        if (cacheDir == null)
+        if (cacheDir == null || !OfflineImageCachePolicy.mayPersist(resourceID))
         {
             return;
         }
@@ -276,6 +276,8 @@ public class ImageCache
 
         for (int i = 0; cacheFiles != null && i < cacheFiles.length; i++)
         {
+            if (!OfflineImageCachePolicy.mayPersist(cacheFiles[i].getName()))
+                continue;
             sb.append(cacheFiles[i].getName());
             sb.append("|");
         }

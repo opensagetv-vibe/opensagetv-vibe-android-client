@@ -24,7 +24,7 @@ class DynamicStreamingDefaultTests(unittest.TestCase):
         self.assertIn('StreamingModePolicy.isForcedPush(client.properties().getStreamingMode())', block)
         self.assertIn('propVal = "";', block)
         self.assertIn('StreamingModePolicy.isForcedPull', block)
-        self.assertIn('"fixed".equalsIgnoreCase', block)
+        self.assertIn('StreamingModePolicy.isFixed(client.properties().getStreamingMode())', block)
 
     def test_android_pref_store_defaults_to_dynamic(self):
         text = (DEV / "android-shared/src/main/java/opensagetv/vibe/miniclient/android/prefs/AndroidPrefStore.java").read_text(encoding="utf-8")

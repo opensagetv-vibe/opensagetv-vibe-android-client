@@ -53,7 +53,9 @@ class PlayerBackendRefactorTests(unittest.TestCase):
         self.assertIn('value.endsWith(".ts")', observer)
         # Preserve the delegate's exact length/exception semantics while using
         # that length as the completed-body witness for optional measurements.
-        self.assertIn("long expected=delegate.open(dataSpec);", observer)
+        self.assertIn("final long expected;", observer)
+        self.assertIn("expected=delegate.open(dataSpec);", observer)
+        self.assertIn('catch(IOException failure){finishStartup("open-error");throw failure;}', observer)
         self.assertIn("return expected;", observer)
 
     def test_rejected_owned_restart_cannot_seek_the_old_hls_epoch(self):
@@ -321,6 +323,9 @@ class PlayerBackendRefactorTests(unittest.TestCase):
         # their existing event and no decoder-clock polling is introduced.
         reviewed_plugin_watch_recovery_hash = "d476abd9eee605c906047cc1a84551a841353d48c775c214b9c8238bf0932367"
         self.assertIn(dev_hash, {
+            # Match the existing TRANSPORT-012 reviewed pin in validate_project:
+            # identity-fenced forwards only; Base is unchanged by TRANSPORT-027.
+            "0407dff308dc94d0b1b4965f270b7f3a23ea076951a19d9bc29f300dace3b297",
             # HLS-006/007 asynchronous seek/presentation and observed file-clock
             # mapping: four real Non-Pro delegates qualified; pin, not bypass.
             "2ca61fe9f4a8493d60c6388491b0eaf34406d9c27401fefb311d8e2ce46641dd",
@@ -688,7 +693,8 @@ class PlayerBackendRefactorTests(unittest.TestCase):
             text = (SHARED / rel).read_text(encoding="utf-8")
             self.assertIn("import " + load_control_import + ";", text, rel)
             self.assertIn("runtimeConfig.getPullMinBufferMs()", text, rel)
-            self.assertIn("runtimeConfig.getPullMaxBufferMs()", text, rel)
+            self.assertIn("bufferTargetMs,", text, rel)
+            self.assertIn("PlaybackBufferPolicy.targetMs(", text, rel)
             self.assertIn("runtimeConfig.getPullPlaybackBufferMs()", text, rel)
             self.assertIn("runtimeConfig.getPullRebufferMs()", text, rel)
             self.assertIn("new DefaultLoadControl.Builder()", text, rel)

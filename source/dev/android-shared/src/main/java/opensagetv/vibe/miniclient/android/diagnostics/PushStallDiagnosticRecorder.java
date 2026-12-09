@@ -63,6 +63,7 @@ public final class PushStallDiagnosticRecorder
     private long recoveredMs;
     private IncidentEvidence incident;
     private boolean threadCaptureScheduled;
+    private long lastSampleMs;
 
     /** Filled on the existing single I/O executor before that incident is written. */
     private static final class IncidentEvidence
@@ -72,6 +73,10 @@ public final class PushStallDiagnosticRecorder
         final long monotonicMs = SystemClock.elapsedRealtime();
         final long generation = ConnectionLifecycleDiagnostics.latestGeneration();
         final MediaTransportDiagnostics transport = ConnectionLifecycleDiagnostics.latestMediaTransport();
+        final long socketGeneration = transport == null ? -1 : transport.diagnosticSocketGeneration();
+        final StallEvidenceSchedule schedule = new StallEvidenceSchedule();
+        // Only the existing single I/O executor reads/writes these entries.
+        final ArrayList<String> environment = new ArrayList<String>(StallEvidenceSchedule.MAX_CAPTURES);
         final String selectedMode;
         long threadWallMs;
         String threadStack = "not_captured";
@@ -145,6 +150,7 @@ public final class PushStallDiagnosticRecorder
         samples.clear();
         incident = new IncidentEvidence(selectedMode());
         threadCaptureScheduled = false;
+        lastSampleMs = startedMs;
         capture();
         main.postDelayed(sampler, SAMPLE_MS);
     }
@@ -166,6 +172,8 @@ public final class PushStallDiagnosticRecorder
         number(out, "elapsedMs", now - startedMs);
         number(out, "wallMs", System.currentTimeMillis());
         number(out, "monotonicMs", now);
+        number(out, "sampleGapMs", now - lastSampleMs);
+        lastSampleMs = now;
         bool(out, "recovering", recovering);
         bool(out, "postSeek", postSeek);
         number(out, "playerState", player.getState());
@@ -185,10 +193,25 @@ public final class PushStallDiagnosticRecorder
             bool(out, "flushed", health.isFlushed());
             bool(out, "errorState", health.isErrorState());
             number(out, "retryCount", health.getRetryCount());
+            out.append("\"outputProgress\":").append(opensagetv.vibe.miniclient.android
+                    .ClientDiagnosticSnapshot.stallOutputProgress(health.getBackendPlayer())).append(',');
         }
         number(out, "connectionGeneration", ConnectionLifecycleDiagnostics.latestGeneration());
         number(out, "connectionReconnects", ConnectionLifecycleDiagnostics.latestReconnectCount());
         out.append("\"mediaTransport\":").append(transport == null ? "null" : transport.snapshotJson()).append(',');
+        if (incident.schedule.take(now - startedMs, recovering))
+        {
+            final IncidentEvidence evidence = incident;
+            IO.execute(new Runnable()
+            {
+                @Override public void run()
+                {
+                    if (!enabled()) return;
+                    evidence.environment.add(PushStallEnvironmentSnapshot.capture(application,
+                            evidence.transport, evidence.generation, evidence.socketGeneration));
+                }
+            });
+        }
         // One bounded stack snapshot only after a meaningful stall; never
         // enumerate every thread or sample stacks on the media/main thread.
         if (!threadCaptureScheduled && now - startedMs >= MINIMUM_INCIDENT_MS && transport != null)
@@ -280,7 +303,7 @@ public final class PushStallDiagnosticRecorder
             File target = new File(directory, "push-stall-" + utc() + "-"
                     + UUID.randomUUID().toString().substring(0, 8) + ".jsonl");
             StringBuilder value = new StringBuilder(evidence.size() * 768 + 256);
-            value.append("{\"schema\":2,\"incidentId\":\"").append(incidentEvidence.id)
+            value.append("{\"schema\":3,\"incidentId\":\"").append(incidentEvidence.id)
                     .append("\",\"startedWallMs\":").append(incidentEvidence.wallMs)
                     .append(",\"startedMonotonicMs\":").append(incidentEvidence.monotonicMs)
                     .append(",\"connectionGeneration\":").append(incidentEvidence.generation)
@@ -293,7 +316,14 @@ public final class PushStallDiagnosticRecorder
                     .append(",\"threadTransport\":").append(incidentEvidence.threadTransport)
                     .append(",\"mediaWorkerStack\":\"").append(escape(incidentEvidence.threadStack))
                     .append("\",\"serverCorrelation\":\"unavailable_client_only\"")
-                    .append(",\"tcpMetrics\":\"unavailable_no_portable_socket_api\"}\n");
+                    .append(",\"tcpMetrics\":\"incident_samples_where_safe_supported\"")
+                    .append(",\"environmentSnapshots\":[");
+            for (int i = 0; i < incidentEvidence.environment.size(); i++)
+            {
+                if (i > 0) value.append(',');
+                value.append(incidentEvidence.environment.get(i));
+            }
+            value.append("]}\n");
             for (String sample : evidence) value.append(sample).append('\n');
             FileOutputStream output = new FileOutputStream(temporary);
             try

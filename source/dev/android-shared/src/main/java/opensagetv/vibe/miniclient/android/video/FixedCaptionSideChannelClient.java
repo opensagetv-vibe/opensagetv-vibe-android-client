@@ -58,6 +58,8 @@ public final class FixedCaptionSideChannelClient
     private String baseUrl = "";
     private String reservationToken = "";
     private String sessionToken = "";
+    private boolean externallyOwnedSession;
+    private boolean ownedSessionEnded;
     private long reservationStartedMs;
     private volatile long nextActionMs;
     private long nextPollMs;
@@ -71,6 +73,21 @@ public final class FixedCaptionSideChannelClient
     private volatile long receivedPacketCount;
     private volatile long lastPacketPtsMs = -1L;
     private volatile long lastPollClockMs = -1L;
+    private PendingCaptionReservationRecovery pendingRecovery;
+    private volatile String pendingRecoveryState="none";
+    public void setPendingReservationStore(PendingCaptionReservationRecovery.Store store) {
+        pendingRecovery=new PendingCaptionReservationRecovery(store,(base,token)->
+                request("POST",base,"/v1/sessions/teardown?token="+token).status);
+    }
+    public String pendingRecoveryForDiagnostics(){return pendingRecoveryState;}
+    /** Connection worker only; never cancel a live in-process caption owner. */
+    public void recoverPendingReservation(ServerInfo server,PrefStore preferences) {
+        synchronized(lock){if(executor!=null||pendingRecovery==null)return;}
+        if(server==null||server.address==null||preferences==null)return;
+        String host=server.address.trim();if(host.indexOf(':')>=0&&!host.startsWith("["))host="["+host+"]";
+        int port=boundedPort(preferences.getString(PrefStore.Keys.fixed_caption_side_channel_port,String.valueOf(DEFAULT_PORT)));
+        pendingRecoveryState=pendingRecovery.recover("http://"+host+":"+port);
+    }
 
     public void start(ServerInfo server, PrefStore preferences)
     {
@@ -112,6 +129,35 @@ public final class FixedCaptionSideChannelClient
         startWorker(safeBase, safeToken);
     }
 
+    /** A quality handoff replaces the tap, not the active player's attachment.
+     * startClaimed intentionally resets attachments for a new playback lifecycle;
+     * using it alone here leaves BaseMediaPlayerImpl's attached flag stale and
+     * all subsequent clock updates are rejected. Transfer only the exact owner,
+     * under the same lock as stop/start, so late quality work cannot revive a
+     * detached player or take over a newer source. */
+    boolean replaceClaimed(Object owner, String endpointBase, String claimedSessionToken)
+    {
+        String safeBase = endpointBase == null ? "" : endpointBase.trim();
+        String safeToken = claimedSessionToken == null ? "" : claimedSessionToken.trim();
+        if (!safeBase.matches("https?://[^/]+") || safeToken.length() < 24
+                || safeToken.length() > 128 || !safeToken.matches("[0-9a-fA-F]+"))
+            return false;
+        synchronized (lock)
+        {
+            if (owner == null || playbackOwner != owner || bridge == null || executor == null)
+                return false;
+            LegacyExtenderCaptionBridge activeBridge = bridge;
+            boolean activePaused = paused;
+            startClaimed(safeBase, safeToken);
+            attach(owner, activeBridge);
+            // Caption PTS is relative to this new encoder invocation. The old
+            // tap's clock can be minutes ahead: wait for the next real player
+            // clock rather than draining new-epoch records against old time.
+            paused = activePaused;
+            return true;
+        }
+    }
+
     private void startWorker(String endpointBase, String claimedSessionToken)
     {
         final long activeGeneration;
@@ -122,6 +168,8 @@ public final class FixedCaptionSideChannelClient
             baseUrl = endpointBase;
             reservationToken = "";
             sessionToken = claimedSessionToken;
+            externallyOwnedSession = !claimedSessionToken.isEmpty();
+            ownedSessionEnded = false;
             cursor = 0L;
             receivedPacketCount = 0L;
             lastPacketPtsMs = -1L;
@@ -213,6 +261,8 @@ public final class FixedCaptionSideChannelClient
             baseUrl = "";
             reservationToken = "";
             sessionToken = "";
+            externallyOwnedSession = false;
+            ownedSessionEnded = false;
             cursor = 0L;
             nextPollMs = 0L;
             receivedPacketCount = 0L;
@@ -257,30 +307,33 @@ public final class FixedCaptionSideChannelClient
         {
             if (executor == null)
                 return false;
+            playbackOwner = owner;
+            bridge = captionBridge;
+            playbackClockMs = -1L;
+            paused = false;
+            skipBufferedRecords = false;
+            captionBridge.clearPending();
+            return true;
         }
-        playbackOwner = owner;
-        bridge = captionBridge;
-        playbackClockMs = -1L;
-        paused = false;
-        skipBufferedRecords = false;
-        captionBridge.clearPending();
-        return true;
     }
 
     public void detach(Object owner, boolean releaseSession)
     {
-        if (owner == null || playbackOwner != owner)
-            return;
-        LegacyExtenderCaptionBridge current = bridge;
-        playbackOwner = null;
-        bridge = null;
-        playbackClockMs = -1L;
-        paused = false;
-        skipBufferedRecords = false;
-        if (current != null)
-            current.clearPending();
-        if (releaseSession)
-            releaseActiveSession();
+        synchronized (lock)
+        {
+            if (owner == null || playbackOwner != owner)
+                return;
+            LegacyExtenderCaptionBridge current = bridge;
+            playbackOwner = null;
+            bridge = null;
+            playbackClockMs = -1L;
+            paused = false;
+            skipBufferedRecords = false;
+            if (current != null)
+                current.clearPending();
+            if (releaseSession)
+                releaseActiveSession();
+        }
     }
 
     public void updatePlaybackClock(Object owner, long positionMs)
@@ -296,6 +349,16 @@ public final class FixedCaptionSideChannelClient
     {
         if (playbackOwner == owner)
             paused = value;
+    }
+
+    /** Retain the same tap/cursor and future packets for a buffered forward seek.
+     * Replacing the producer still uses discontinuity()/startClaimed(). */
+    public void bufferedForwardSeek(Object owner, long positionMs)
+    {
+        if (playbackOwner != owner || positionMs < 0L) return;
+        playbackClockMs = positionMs;
+        LegacyExtenderCaptionBridge current = bridge;
+        if (current != null) current.retainAfterForwardSeek(positionMs * 1000L);
     }
 
     public void discontinuity(Object owner)
@@ -345,6 +408,11 @@ public final class FixedCaptionSideChannelClient
         {
             if (generation != expectedGeneration || executor == null)
                 return;
+            // Direct owns its replacement reservation. A finished producer
+            // can precede buffered presentation; never steal a legacy slot
+            // merely because that externally claimed tap has ended.
+            if (externallyOwnedSession && (ownedSessionEnded || sessionToken.isEmpty()))
+                return;
             activeBase = baseUrl;
             activeReservation = reservationToken;
             activeSession = sessionToken;
@@ -384,6 +452,7 @@ public final class FixedCaptionSideChannelClient
                         staleReservation = generation != expectedGeneration;
                         if (!staleReservation) {
                             reservationToken = token;
+                            if(pendingRecovery!=null)pendingRecovery.remember(activeBase,token);
                             reservationStartedMs = now;
                             state = "reserved";
                         }
@@ -405,6 +474,7 @@ public final class FixedCaptionSideChannelClient
                     {
                         if (generation != expectedGeneration) return;
                         sessionToken = token;
+                        if(pendingRecovery!=null)pendingRecovery.forget(activeBase,activeReservation);
                         cursor = 0L;
                     }
                     state = "active";
@@ -435,7 +505,7 @@ public final class FixedCaptionSideChannelClient
                         "/v1/sessions/status?token=" + activeSession);
                 if (status.status == 404)
                 {
-                    sessionEnded(expectedGeneration);
+                    if (sessionEnded(expectedGeneration)) tick(expectedGeneration);
                     return;
                 }
                 if (status.status == 200)
@@ -459,7 +529,7 @@ public final class FixedCaptionSideChannelClient
                             "&limit=256");
             if (captions.status == 404)
             {
-                sessionEnded(expectedGeneration);
+                if (sessionEnded(expectedGeneration)) tick(expectedGeneration);
                 return;
             }
             if (captions.status != 200)
@@ -519,9 +589,10 @@ public final class FixedCaptionSideChannelClient
             activeReservation = reservationToken;
             sessionToken = "";
             reservationToken = "";
+            if (externallyOwnedSession) ownedSessionEnded = true;
             cursor = 0L;
             nextActionMs = System.currentTimeMillis() + 500L;
-            state = activeExecutor == null ? "disabled" : "ready";
+            state = activeExecutor == null ? "disabled" : externallyOwnedSession ? "owned_session_released" : "ready";
         }
         final String tokenToRelease = !activeSession.isEmpty()
                 ? activeSession : activeReservation;
@@ -541,30 +612,50 @@ public final class FixedCaptionSideChannelClient
         }
     }
 
-    private void sessionEnded(long expectedGeneration)
+    private boolean sessionEnded(long expectedGeneration)
     {
-        LegacyExtenderCaptionBridge current = bridge;
-        if (current != null)
-            current.clearPending();
         synchronized (lock)
         {
-            if (generation != expectedGeneration) return;
+            if (generation != expectedGeneration) return false;
+            if (externallyOwnedSession) {
+                // Keep the already-prefetched tail on its real presentation
+                // clock. Only startClaimed for a new owned generation may
+                // reconnect it; the ended token is retained solely for drain
+                // eligibility and normal idempotent Stop cleanup.
+                ownedSessionEnded = true;
+                state = "owned_session_ended";
+                return false;
+            }
+            LegacyExtenderCaptionBridge current = bridge;
+            if (current != null) current.clearPending();
             sessionToken = "";
             reservationToken = "";
             cursor = 0L;
-            nextActionMs = System.currentTimeMillis() + 500L;
+            // A completed ordinary Push producer can be replaced before Core
+            // sends FLUSH. The caller may immediately make ONE reservation
+            // attempt on this same worker. Its empty-session branch returns
+            // after reserve, so this cannot become a recursive retry loop or
+            // an extra healthy poll. No second250ms scheduling wait is needed.
+            // Owned Direct EOF returns above; real failures/slot contention
+            // retain their backoff and healthy polling cadence is unchanged.
+            nextActionMs = 0L;
+            state = "session_ended";
+            return true;
         }
-        state = "session_ended";
     }
 
-    private static boolean isConfigured(ServerInfo server, PrefStore preferences)
+    static boolean isConfigured(ServerInfo server, PrefStore preferences)
     {
         if (server == null || preferences == null || server.address == null ||
                 server.address.trim().isEmpty())
             return false;
-        if (!"fixed".equalsIgnoreCase(preferences.getStreamingMode()))
+        if (!opensagetv.vibe.miniclient.StreamingModePolicy.isFixed(preferences.getStreamingMode()))
             return false;
-        if (!preferences.getBoolean(
+        // Explicit Transcoded Push needs the optional original-video tap for
+        // the same caption-safe GPU path as Direct/HLS. Capability/slot failure
+        // still leaves ordinary stock Push untouched; never migrate opt-ins.
+        if (!opensagetv.vibe.miniclient.StreamingModePolicy.isTranscodedPush(preferences.getStreamingMode())
+                && !preferences.getBoolean(
                 PrefStore.Keys.fixed_caption_side_channel_enabled, false))
             return false;
         return true;

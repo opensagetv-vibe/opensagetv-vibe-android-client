@@ -29,6 +29,28 @@ SEEK_FIXTURE_DIR = PROJECT_ROOT / "artifacts" / "test-media"
 _sage_control_sessions: dict[tuple[str, str], tuple[object, str]] = {}
 
 
+def bind_verified_sage_control_session(server_address: str, client_id: str,
+                                      control: CoreMcpApiClient, context: str) -> None:
+    """Reuse authenticated public controls; never rediscover or replay a command.
+
+    A commissioning caller may already have authenticated and resolved the
+    exact current UI. Verify that ownership again with public ui.list before
+    sharing it with the stock-clock verifier. No legacy/foreign endpoint or
+    guessed sole UI is accepted. Normal MCP discovery remains unchanged.
+    """
+    key = (str(server_address).strip(), str(client_id).strip())
+    if not key[0] or not key[1] or not isinstance(control, CoreMcpApiClient):
+        raise ValueError("Verified Core MCP endpoint/client identity required")
+    origin = urlparse(control.base_url)
+    if (origin.hostname != key[0] or origin.scheme not in ("http", "https")
+            or origin.username is not None or origin.password is not None):
+        raise ValueError("Verified Core MCP endpoint/client identity required")
+    verified = control.resolve_context(key[1])
+    if not str(context).strip() or verified != str(context).strip():
+        raise ValueError("Verified Core MCP UI context mismatch")
+    _sage_control_sessions[key] = (control, verified)
+
+
 def _sage_control_session(server_address: str, client_id: str) -> tuple[object, str]:
     """Reuse a verified stock control endpoint/context within one MCP process.
 
@@ -226,8 +248,9 @@ def _compact_state(state: dict) -> dict:
         "videoGpuMetadataFrames", "videoGpuMetadataStepUs", "videoGpuSurfaceStepNs",
         "videoGpuCodedFps", "videoGpuRenderer", "videoGpuProfile",
         "videoGpuSwapInterval", "videoGpuFailureWitness",
-        "mimDirectNegotiatedMode", "mimDirectSessionState", "mimDirectWatchRecoveryState",
+        "mimDirectNegotiatedMode", "mimDirectSessionState", "mimDirectStartupFailure", "captionPendingRecovery", "mimDirectWatchRecoveryState",
         "mimDirectQualityState", "mimDirectVideoTargetKbps",
+        "mimDirectSourceAudioSelected", "mimDirectSourceAudioCount", "mimDirectSourceAudioPending",
         "mimDirectQualityFailure",
         "mimDirectQualityObservation",
         "playerClass", "state", "mediaTimeMs", "sageTimelineMs", "playbackRate", "timelineSource", "serverAnchorMs",
@@ -1450,6 +1473,12 @@ def dev_player_state() -> dict:
 
 
 @mcp.tool()
+def dev_push_stall_evidence() -> dict:
+    """Read one bounded socket/network/thread snapshot without changing playback or settings."""
+    return adb.push_stall_evidence()
+
+
+@mcp.tool()
 def dev_codec_capabilities() -> dict:
     """Read video decoder capabilities and process-local init/failure observations from the debug APK."""
     return adb.codec_capabilities()
@@ -1508,10 +1537,12 @@ def dev_server_diagnostics(action: str = "status") -> dict:
     Existing stock Core MCP owns the server configuration; this DEBUG-only
     client bridge neither enables uploads nor adds server filesystem routes.
     An explicit upload uses the production redactor/current-session receiver.
+    automatic_test queues a clearly named AUTO-test report only when the
+    independent incident opt-in is already enabled; it induces no player fault.
     Never retry an ordered upload implicitly after an RPC timeout.
     """
-    if action not in ("status", "server_upload"):
-        raise ValueError("action must be status or server_upload")
+    if action not in ("status", "server_upload", "automatic_test"):
+        raise ValueError("action must be status, server_upload or automatic_test (clearly labelled test report; no playback fault)")
     return adb.dev_control("diagnostics", diagnostics_action=action)
 
 @mcp.tool()
@@ -1610,6 +1641,8 @@ def dev_set_player_config(
     fixed_caption_side_channel_enabled: bool | None = None,
     fixed_caption_side_channel_port: int = 0,
     mim_direct_mode: str = "",
+    mim_direct_delivery: str = "",
+    mim_direct_hardware_backend: str = "",
     mim_direct_deinterlace: str = "",
     mim_direct_runtime_rate: bool | None = None,
     mim_direct_adaptive_quality: bool | None = None,
@@ -1633,6 +1666,7 @@ def dev_set_player_config(
     smb_diagnostics_directory: str = "",
     smb_diagnostics_mode: str = "",
     server_diagnostics_enabled: bool | None = None,
+    automatic_incident_uploads: bool | None = None,
     server_diagnostics_port: int = 0,
     client_web_enabled: bool | None = None,
     client_web_port: int = 0,
@@ -1655,7 +1689,7 @@ def dev_set_player_config(
 ) -> dict:
     """Set all debug APK playback preferences for the next playback.
 
-    User selections: streaming push/pull/fixed/smb_direct/smb_auto; decoding
+    User selections: streaming push/pull/fixed/transcoded_push/smb_direct/smb_auto; decoding
     hardware/software/fallback. Preferred BCP-47 audio/subtitle languages and
     CEA-608/708 service selection apply on the next playback without changing
     SageTV STV caption Off/On authority. SMB credentials are accepted only by the Dev
@@ -1698,6 +1732,8 @@ def dev_set_player_config(
         fixed_caption_side_channel_enabled=fixed_caption_side_channel_enabled,
         fixed_caption_side_channel_port=fixed_caption_side_channel_port or "",
         mim_direct_mode=mim_direct_mode,
+        mim_direct_delivery=mim_direct_delivery,
+        mim_direct_hardware_backend=mim_direct_hardware_backend,
         mim_direct_deinterlace=mim_direct_deinterlace,
         mim_direct_runtime_rate=mim_direct_runtime_rate,
         mim_direct_adaptive_quality=mim_direct_adaptive_quality,
@@ -1721,6 +1757,7 @@ def dev_set_player_config(
         smb_diagnostics_directory=smb_diagnostics_directory,
         smb_diagnostics_mode=smb_diagnostics_mode,
         server_diagnostics_enabled=server_diagnostics_enabled,
+        automatic_incident_uploads=automatic_incident_uploads,
         server_diagnostics_port=server_diagnostics_port,
         client_web_enabled=client_web_enabled,
         client_web_port=client_web_port,
@@ -2882,7 +2919,10 @@ def dev_set_active_audio(
 
 @mcp.tool()
 def dev_set_audio_track(index: int) -> dict:
-    """Debug-only: select a discovered active-media audio track by zero-based ordinal."""
+    """Debug-only: choose a zero-based inventory ordinal. Owned transcodes use
+    original source tracks, not their one encoded output track; other paths
+    use backend tracks. Check selectionDomain and the matching selected witness.
+    """
     return adb.set_audio_track(index)
 
 
@@ -3528,6 +3568,65 @@ def _owned_hls_seek_landing(before: dict, current: dict) -> dict | None:
         return None
 
 
+def _detailed_push_seek_landing(before: dict, current: dict) -> dict | None:
+    """Fresh native-Push frame at an observed committed epoch, not seek intent.
+
+    Debug snapshot latency may miss an already rendered landing. Basic Fixed
+    still requires the stock file clock; no decoder offset is invented for it.
+    """
+    if (before.get("streaming") != "dynamic" or current.get("streaming") != "dynamic"
+            or before.get("pushDetailedBufferStats") is not True
+            or current.get("pushDetailedBufferStats") is not True
+            or current.get("health_pushMode") is not True
+            or current.get("health_playbackSource") != "SAGETV_PUSH"
+            or current.get("health_seekPending") is not False
+            or current.get("dvdSessionPending") is True
+            or before.get("connectionGeneration") is None
+            or current.get("connectionGeneration") != before.get("connectionGeneration")):
+        return None
+    try:
+        if any(type(state.get(key)) is not int or state[key] < 0
+               for state in (before, current)
+               for key in ("serverFlushSequence", "serverAnchorSequence")):
+            return None
+        previous = int(before.get("trapSequence", -1))
+        anchor = int(current.get("serverAnchorMs", -1))
+        anchor_time = int(current.get("serverAnchorMonotonicMs", -1))
+        if (previous < 0 or anchor < 0 or anchor_time < 0
+                or int(current.get("serverFlushSequence", -1)) <= int(before.get("serverFlushSequence", -1))
+                or int(current.get("serverAnchorSequence", -1)) <= int(before.get("serverAnchorSequence", -1))):
+            return None
+        events = [e for e in _parse_trap_recent(current.get("trapRecent"))
+                  if int(e.get("sequence", -1)) > previous]
+        if any(e.get("event") == "server_openurl_command" for e in events):
+            return None
+        flushes = [e for e in events if e.get("event") == "server_flush_command"]
+        anchors = [e for e in events if e.get("event") == "server_anchor_set"]
+        payloads = [e for e in events if e.get("event") == "server_push_epoch_payload"]
+        if len(flushes) != 1 or len(anchors) != 1 or len(payloads) != 1:
+            return None
+        flush, committed, payload = flushes[0], anchors[0], payloads[0]
+        if (not int(flush["sequence"]) < int(committed["sequence"]) < int(payload["sequence"])
+                or abs(int(committed.get("monotonicMs", -1000)) - anchor_time) > 100):
+            return None
+        frames = [e for e in events if e.get("event") == "first_video_frame"
+                  and int(e.get("sequence", -1)) > int(payload["sequence"])
+                  and int(e.get("videoRendered", 0)) > 0 and e.get("surfaceValid") is True
+                  and int(e.get("playerPositionMs", -1)) >= 0
+                  and int(e.get("monotonicMs", -1)) >= anchor_time
+                  and 0 <= int(current.get("health_capturedMonotonicMs", -1)) - int(e.get("monotonicMs", -1)) <= 10000]
+        if not frames:
+            return None
+        frame = frames[0]
+        return {"basis":"detailed_push_committed_anchor_first_frame",
+                "frameSequence":frame["sequence"],"flushSequence":current["serverFlushSequence"],
+                "anchorSequence":current["serverAnchorSequence"],"observedAnchorMs":anchor,
+                "presentedPlayerClockMs":frame["playerPositionMs"],
+                "filePositionMs":anchor + int(frame["playerPositionMs"])}
+    except (KeyError, TypeError, ValueError):
+        return None
+
+
 @mcp.tool()
 def dev_server_seek_time(target_ms: int, tolerance_ms: int = 2000,
                          timeout_s: float = 30.0, stable_ms: int = 1200,
@@ -3621,7 +3720,8 @@ def dev_server_seek_time(target_ms: int, tolerance_ms: int = 2000,
                             sage_control.ui_state(sage_context), expected_media_id)
                 else:
                     reached_ms = _snapshot_media_time(last)
-                    frame_witness = _owned_hls_seek_landing(before, last)
+                    frame_witness = (_owned_hls_seek_landing(before, last)
+                                     or _detailed_push_seek_landing(before, last))
                     if frame_witness is not None:
                         reached_ms = frame_witness["filePositionMs"]
                         landing_witness = frame_witness
