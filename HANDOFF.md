@@ -8,6 +8,9 @@ project-cache argument. Validation, the host Python suite (1267 tests, 9
 expected skips, UTF-8 mode), task-order check and clean debug APK build pass.
 The container's full test wrapper could not fetch pinned test-only NumPy/SciPy
 because its PyPI TLS chain was rejected; this is not an APK/runtime test pass.
+The first source CI run exposed an extracted-checkout test that did not create
+the new external workspace parent; that test now creates the parent and its
+focused five-test manifest suite passes. Re-run exact-head CI before release.
 No new Android playback behavior or binary release is claimed here.
 
 ## Current local storage

@@ -67,7 +67,7 @@ class ProjectManifestTests(unittest.TestCase):
 
     def test_extracted_checkout_does_not_inherit_parent_git_index(self):
         artifacts = ROOT / '../../workspace/opensagetv-vibe-android-client/output'
-        artifacts.mkdir(exist_ok=True)
+        artifacts.mkdir(parents=True, exist_ok=True)
         with tempfile.TemporaryDirectory(dir=artifacts) as directory:
             checkout = Path(directory) / "checkout"
             (checkout / "scripts").mkdir(parents=True)
