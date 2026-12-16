@@ -40,7 +40,8 @@ class PlayerTelemetryRollbackTests(unittest.TestCase):
 
     def test_dev_build_is_clean(self):
         text = ENTRYPOINT.read_text(encoding="utf-8")
-        self.assertIn("./gradlew --no-daemon clean :android-tv:assembleDebug", text)
+        self.assertIn('clean :android-tv:assembleDebug', text)
+        self.assertIn('--project-cache-dir "$SAGETV_ANDROID_DATA/tmp/gradle-project-cache/dev"', text)
 
 
 if __name__ == "__main__":

@@ -45,7 +45,8 @@ class TestEnvironmentWorkflowTests(unittest.TestCase):
         # The reusable container mounts this checkout as android-client,
         # not its GitHub repository name. Always validate the owning checkout;
         # additionally validate sibling Vibe repos when present on the host.
-        projects = {ROOT, *ROOT.parent.glob("opensagetv-vibe-*")}
+        source_root=ROOT.parent if ROOT.parent.name=='projects' else Path('/projects')
+        projects = {ROOT, *source_root.glob("opensagetv-vibe-*")}
         for project in sorted(projects):
             if not project.is_dir():
                 continue
@@ -81,7 +82,7 @@ class TestEnvironmentWorkflowTests(unittest.TestCase):
             self.assertIn(".175", text)
             self.assertIn("user settings" if text is rules else "preserved settings", text)
 
-    def test_non_stock_core_fix_requires_proven_client_plugin_gap(self):
+    def test_stock_core_remains_protected_after_client_plugin_investigation(self):
         rules = (ROOT / "AGENTS.md").read_text(encoding="utf-8")
         workflow = (ROOT / "WORKFLOW.md").read_text(encoding="utf-8")
         for text in (rules, workflow):
@@ -89,11 +90,11 @@ class TestEnvironmentWorkflowTests(unittest.TestCase):
             self.assertIn("production", text)
             self.assertIn("stock/older-client", text)
             self.assertIn(".175", text)
-            self.assertIn("Non-stock `.232` restarts are authorized", text)
+            self.assertIn("Stock `.232` restarts are authorized", text)
+            self.assertIn("never patch Core as a production or testing fallback", text)
             self.assertIn("Always ask the user before restarting stock `.175`", text)
             self.assertIn("bounded restart window is active", text)
             self.assertIn("check expiry and revocation", text)
-        self.assertIn("Core remains the last option", workflow)
 
     def test_focused_android_gradle_documents_jdk17_not_core_default(self):
         workflow = (ROOT / "WORKFLOW.md").read_text(encoding="utf-8")
@@ -199,11 +200,11 @@ class TestEnvironmentWorkflowTests(unittest.TestCase):
         self.assertLess(direct_at, wsl_at)
         self.assertIn("opensagetv-vibe-dev", powershell)
         self.assertIn("container_scoped_adb.sh", powershell)
-        self.assertIn("ANDROID_USER_HOME=/workspace/android-client/adb", powershell)
+        self.assertIn("ANDROID_USER_HOME=/workspace/opensagetv-vibe-android-client/persistent/adb", powershell)
         self.assertIn("SAGETV_WORKSPACE=/workspace/android-client", powershell)
         self.assertIn("SAGETV_WORKSPACE=/workspace/android-client", workflow)
         self.assertIn("SAGETV_WORKSPACE", environment)
-        self.assertIn("ADB_VENDOR_KEYS=/workspace/android-client/adb", powershell)
+        self.assertIn("ADB_VENDOR_KEYS=/workspace/opensagetv-vibe-android-client/persistent/adb", powershell)
         self.assertIn('exec adb -s "$serial" "$@"', helper)
 
     def test_physical_scripts_use_selected_server_instead_of_private_address(self):

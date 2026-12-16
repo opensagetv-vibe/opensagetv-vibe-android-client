@@ -65,12 +65,12 @@ def main():
     require(not args.existing_recording_path or args.normal_reopen,
             'Existing recording is only supported by the normal Watch gate')
     output = args.output.resolve()
-    require(output.is_relative_to((ROOT/'artifacts/active/RESUME-001').resolve())
+    require(output.is_relative_to(((ROOT.parent.parent / 'workspace/opensagetv-vibe-android-client/tmp/active/RESUME-001')).resolve())
             and not output.exists(), 'New explicit RESUME-001 output required')
     os.environ['SAGETV_TEST_DEVICE_ALIAS'] = 'firetv-non-pro'
     os.environ['SAGETV_TEST_SERVER_ALIAS'] = args.server
-    os.environ['SAGETV_ARTIFACT_DIR'] = str(ROOT/'artifacts/active/RESUME-001')
-    os.environ['SAGETV_MCP_CONFIG'] = str(ROOT/'config/firetv.toml')
+    os.environ['SAGETV_ARTIFACT_DIR'] = str((ROOT.parent.parent / 'workspace/opensagetv-vibe-android-client/tmp/active/RESUME-001'))
+    os.environ['SAGETV_MCP_CONFIG'] = str(ROOT/'../../workspace/opensagetv-vibe-android-client/persistent/config/firetv.toml')
     env = load_test_environment()
     client = MCPProcess(command=child_command('firetv-non-pro', args.server))
     report = {'status':'STARTING', 'player':args.player, 'channel':args.channel,
@@ -318,7 +318,7 @@ def main():
             subprocess.run([sys.executable, str(ROOT/'scripts/capture_hdmi_validation.py'),
                     '--output',str(capture), '--duration','6',
                     '--ready-file',str(output.with_suffix('.ready.json'))], check=True, timeout=50)
-            report['hdmiCapture'] = str(capture.relative_to(ROOT))
+            report['hdmiCapture'] = str(capture)
             report['visualStatus'] = 'PENDING_INDEPENDENT_REVIEW'
         report['status'] = ('PASS_GROWING_NORMAL_WATCH' if args.normal_reopen
                             else 'PASS_RECREATION_NOT_SCHEDULED_WATCH')

@@ -55,11 +55,11 @@ if args.phase not in ('main','reset','transcoding'):
     except ImportError:raise SystemExit('Use /opt/opensagetv-vibe/android-python/bin/python3 in opensagetv-vibe-dev; this phase requires the commissioned MCP interpreter, before any device mutation.')
 env=load_test_environment();serial=env.device_serial();server=env.server()['address']
 if serial!=env.device_serial('non_pro') or server!=env.server_address('vibe'):raise SystemExit('Exact configured Non-Pro/stock232 required')
-OUT=ROOT/'artifacts/active'/args.task_id;OUT.mkdir(parents=True,exist_ok=True)
+OUT=(ROOT.parent.parent / 'workspace/opensagetv-vibe-android-client/tmp/active')/args.task_id;OUT.mkdir(parents=True,exist_ok=True)
 stamp=time.strftime('%Y%m%dT%H%M%SZ',time.gmtime())
 print('SESSION '+stamp,flush=True)
 package='opensagetv.vibe.miniclient.debug'
-apk=ROOT/'source/dev/android-tv/build/outputs/apk/debug/android-tv-debug.apk'
+apk=ROOT/'../../workspace/opensagetv-vibe-android-client/tmp/gradle-build/dev/android-tv/outputs/apk/debug/android-tv-debug.apk'
 adb=AdbClient(serial,package);client=None;api=None;context=None;original_cc=None
 checkpoint=False;lease=False;complete=False;baseline=None;rows=[];cleanup={};failure=None;stage='preflight';apk_sha=None;last_observation={}
 def interrupted(signum,frame):raise KeyboardInterrupt('Owned settings gate interrupted')

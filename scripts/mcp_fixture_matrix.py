@@ -92,7 +92,7 @@ def main() -> int:
         print(f"TOTAL ENABLED FIXTURES: {len(fixtures)}")
         return 0
 
-    artifact_root = Path(os.environ.get("SAGETV_ARTIFACT_DIR", "artifacts/firetv"))
+    artifact_root = Path(os.environ.get("SAGETV_ARTIFACT_DIR", str((Path(__file__).resolve().parents[1].parent.parent / 'workspace/opensagetv-vibe-android-client/tmp/active') / 'legacy-captures')))
     artifact_root.mkdir(parents=True, exist_ok=True)
     run_id = datetime.now().strftime("%Y%m%d_%H%M%S")
     destination = Path(args.report) if args.report else artifact_root / f"{run_id}_fixture_{args.fixture_mode}.json"

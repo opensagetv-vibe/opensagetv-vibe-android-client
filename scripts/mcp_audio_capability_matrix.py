@@ -106,7 +106,7 @@ def main() -> int:
                 "capabilities": profile,
             }
 
-        artifact_root = Path(os.environ.get("SAGETV_ARTIFACT_DIR", "artifacts/firetv"))
+        artifact_root = Path(os.environ.get("SAGETV_ARTIFACT_DIR", str((Path(__file__).resolve().parents[1].parent.parent / 'workspace/opensagetv-vibe-android-client/tmp/active') / 'legacy-captures')))
         artifact_root.mkdir(parents=True, exist_ok=True)
         artifact = artifact_root / "audio-capability-media3-pull.json"
         artifact.write_text(json.dumps(results, indent=2, sort_keys=True), encoding="utf-8")

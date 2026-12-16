@@ -64,6 +64,11 @@ def main() -> int:
         default="auto",
         help="MIM-owned Transcode deinterlace policy",
     )
+    parser.add_argument("--mim-direct-hardware-backend",
+                        choices=("auto", "qsv", "nvenc", "vaapi", "amf", "d3d12va"),
+                        default="", help="Optional explicit MIM hardware backend for an isolated gate")
+    parser.add_argument("--mim-provider-port", type=int, default=0,
+                        help="Optional provider port for a mapped isolated server; restored with settings")
     parser.add_argument(
         "--require-mim-direct-owned",
         action="store_true",
@@ -168,6 +173,8 @@ def main() -> int:
         parser.error("--run-repeated-start must be between 0 and 10")
     if args.start_ms < -1:
         parser.error("--start-ms must be -1 (preserve resume position) or non-negative")
+    if args.mim_provider_port and not 1024 <= args.mim_provider_port <= 65535:
+        parser.error("--mim-provider-port must be between 1024 and 65535")
     if args.require_mim_direct_owned and args.mim_direct_mode == "off":
         parser.error("--require-mim-direct-owned requires --mim-direct-mode copy or transcode")
     if args.require_mim_direct_owned and args.player != "media3":
@@ -213,6 +220,8 @@ def main() -> int:
             "gsy_engine": args.gsy_engine,
             "mim_direct_mode": args.mim_direct_mode,
             "mim_direct_deinterlace": args.mim_direct_deinterlace,
+            "mim_direct_hardware_backend": args.mim_direct_hardware_backend,
+            "fixed_caption_side_channel_port": args.mim_provider_port,
             "fixed_caption_side_channel_enabled": caption_side_channel_override,
             # Caption rendering cannot be inferred from the user's preserved
             # setting: a previous DVB choice is valid for a UK fixture but

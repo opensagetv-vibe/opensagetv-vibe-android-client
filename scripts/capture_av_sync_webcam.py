@@ -22,8 +22,7 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_FFMPEG = Path(
     os.environ.get(
         "VIBE_FFMPEG_PATH",
-        PROJECT_ROOT.parent
-        / "opensagetv-vibe-ffmpeg-mim"
+        PROJECT_ROOT.parent.parent / 'projects/opensagetv-vibe-ffmpeg-mim'
         / "output"
         / "windows-x64"
         / "ffmpeg.real.exe",

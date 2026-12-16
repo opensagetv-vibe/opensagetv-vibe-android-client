@@ -17,7 +17,7 @@ import android_test_keep_awake as awake
 e=load_test_environment();a=m.adb
 SERVER=e.server_address('vibe')
 if e.device_serial()!=e.device_serial('non_pro') or e.server_address()!=SERVER:raise SystemExit('Exact Non-Pro/stock232 required')
-out=ROOT/'artifacts/active/TRANSPORT-030';out.mkdir(parents=True,exist_ok=True)
+out=(ROOT.parent.parent / 'workspace/opensagetv-vibe-android-client/tmp/active/TRANSPORT-030');out.mkdir(parents=True,exist_ok=True)
 stamp=time.strftime('%Y%m%dT%H%M%SZ',time.gmtime());power=out/(stamp+'-ramp-awake.json')
 r={'passed':False,'rows':[],'player':args.player,'rampSteps':args.steps,'physicalWan':False,'manualTargets':False}
 checkpoint=lease=owns=False;core=context=cc=None

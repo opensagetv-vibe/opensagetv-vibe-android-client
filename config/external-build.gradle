@@ -1,0 +1,8 @@
+// Build products/cache never belong in the source checkout, including the
+// frozen baseline. Loaded by the project-owned development entrypoint.
+gradle.beforeProject { project ->
+    def workspace = new File(System.getenv('SAGETV_ANDROID_DATA') ?: '/workspace/opensagetv-vibe-android-client')
+    def baseline = project.rootDir.name == 'existing' ? 'existing' : 'dev'
+    def module = project.path == ':' ? 'root' : project.path.substring(1).replace(':', '/')
+    project.layout.buildDirectory.set(new File(workspace, "tmp/gradle-build/${baseline}/${module}"))
+}

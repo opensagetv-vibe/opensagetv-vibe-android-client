@@ -9,7 +9,7 @@ from windows_encoder_evidence import WindowsEncoderEvidence
 import android_test_keep_awake as awake
 cfg=load_config();assert cfg.device=='192.168.10.25:5555'
 a=AdbClient(serial=cfg.device,dev_package=cfg.dev_package,adb=cfg.adb,aapt=cfg.aapt,install_timeout_seconds=cfg.install_timeout_seconds)
-out=Path('/workspace/android-client/artifacts/active/MIM-WIN-003');out.mkdir(parents=True,exist_ok=True);stamp=time.strftime('%Y%m%dT%H%M%SZ',time.gmtime());file=out/(stamp+'-nonpro.json');r={'task':'MIM-WIN-003','server':'192.168.10.226','device':cfg.device,'passed':False,'rows':[]};context=None;core=None;checkpoint=False;site=None
+out=Path('/workspace/opensagetv-vibe-android-client/tmp/active/MIM-WIN-003');out.mkdir(parents=True,exist_ok=True);stamp=time.strftime('%Y%m%dT%H%M%SZ',time.gmtime());file=out/(stamp+'-nonpro.json');r={'task':'MIM-WIN-003','server':'192.168.10.226','device':cfg.device,'passed':False,'rows':[]};context=None;core=None;checkpoint=False;site=None
 def save():file.write_text(json.dumps(r,indent=2)+'\n')
 def snap():return {k:v for k,v in a.player_state_snapshot().items() if k!='raw'}
 def wait(predicate,seconds=60):

@@ -17,7 +17,7 @@ class AuthoredDvdFixtureTests(unittest.TestCase):
     def test_defaults_and_relative_paths_are_project_rooted(self):
         self.assertIn("PROJECT_ROOT = SCRIPT_DIR.parent", self.source)
         self.assertIn("PROJECT_ROOT / expanded", self.source)
-        self.assertIn('default=PROJECT_ROOT / "artifacts/test-media/VIBE_AUTHORED_DVD"', self.source)
+        self.assertIn("default=PROJECT_ROOT / '../../workspace/opensagetv-vibe-android-client/output/test-media/VIBE_AUTHORED_DVD'", self.source)
 
     def test_dvd_vm_and_miniclient_subtitle_selectors_are_not_conflated(self):
         self.assertIn('"g2=0; subtitle=64; jump menu 2;"', self.source)

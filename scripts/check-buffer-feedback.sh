@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+python3 "$ROOT/workspace.py" >/dev/null
 PROVIDER="$ROOT/../opensagetv-vibe-FFmpeg-Plugin"
 if [[ ! -d "$PROVIDER" && -d /workspace/ffmpeg-plugin ]]; then PROVIDER=/workspace/ffmpeg-plugin; fi
 OUTPUT="$ROOT/source/dev/android-shared/build/buffer-feedback-integration"

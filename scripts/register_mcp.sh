@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+python3 "$ROOT/workspace.py" >/dev/null
 command -v docker >/dev/null || { echo "docker not found on PATH" >&2; exit 3; }
 command -v codex >/dev/null || { echo "codex CLI not found on PATH" >&2; exit 4; }
 

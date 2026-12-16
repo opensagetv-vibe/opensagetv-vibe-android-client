@@ -56,7 +56,7 @@ if task=='TRANSPORT-040':
 if task=='TRANSPORT-044':assert AMD_LINUX,'Exact native225/ubuntu_amd profile required'
 isolated_native=task in ('TRANSPORT-037','TRANSPORT-038','TRANSPORT-039','TRANSPORT-040','TRANSPORT-044')
 fenced_trace=task in ('TRANSPORT-032','TRANSPORT-037','TRANSPORT-038','TRANSPORT-039','TRANSPORT-040','TRANSPORT-044')
-out = ROOT / 'artifacts/active' / task
+out = (ROOT.parent.parent / 'workspace/opensagetv-vibe-android-client/tmp/active') / task
 out.mkdir(parents=True, exist_ok=True)
 stamp = time.strftime('%Y%m%dT%H%M%SZ', time.gmtime())
 report = {'passed': False, 'rows': [], 'label': label, 'serverChanges': NO_PROVIDER,

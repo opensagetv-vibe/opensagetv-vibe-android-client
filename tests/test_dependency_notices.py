@@ -54,7 +54,7 @@ class DependencyNoticeTest(unittest.TestCase):
         self.assertFalse(any("com.squareup:otto" in row["coordinate"] for row in rows))
 
     def test_inventory_regenerates_exactly_from_captured_runtime_graph(self):
-        report = ROOT / "artifacts/reports/gradle-runtime-dependencies.txt"
+        report = ROOT / '../../workspace/opensagetv-vibe-android-client/output/reports/gradle-runtime-dependencies.txt'
         if not report.is_file():
             self.skipTest("captured runtime graph is an ignored diagnostic artifact")
         result = subprocess.run(

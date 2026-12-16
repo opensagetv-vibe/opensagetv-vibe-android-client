@@ -66,7 +66,7 @@ class ProjectManifestTests(unittest.TestCase):
             self.assertIn("PASS: PROJECT_MANIFEST.sha256", result.stdout)
 
     def test_extracted_checkout_does_not_inherit_parent_git_index(self):
-        artifacts = ROOT / "artifacts"
+        artifacts = ROOT / '../../workspace/opensagetv-vibe-android-client/output'
         artifacts.mkdir(exist_ok=True)
         with tempfile.TemporaryDirectory(dir=artifacts) as directory:
             checkout = Path(directory) / "checkout"

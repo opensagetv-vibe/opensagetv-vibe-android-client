@@ -34,10 +34,10 @@ def main():
     parser.add_argument('--input', type=Path, required=True)
     parser.add_argument('--expected', type=int, choices=(440, 1000), required=True)
     parser.add_argument('--ffmpeg', type=Path, default=ROOT.parent /
-                        'opensagetv-vibe-ffmpeg-mim/output/windows-x64/ffmpeg.real.exe')
+                        '../workspace/opensagetv-vibe-ffmpeg-mim/output/windows-x64/ffmpeg.real.exe')
     args = parser.parse_args()
     source = args.input.resolve()
-    if not source.is_relative_to((ROOT / 'artifacts/active/AUDIO-009').resolve()):
+    if not source.is_relative_to(((ROOT.parent.parent / 'workspace/opensagetv-vibe-android-client/tmp/active/AUDIO-009')).resolve()):
         raise ValueError('Use an owned AUDIO-009 capture')
     if not source.is_file() or source.stat().st_size > 100 * 1024 * 1024:
         raise ValueError('Bounded capture required')

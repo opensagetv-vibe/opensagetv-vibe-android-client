@@ -79,7 +79,7 @@ def main():
     require(not args.probe_cache_rejections or queue_gate,
             'Cache rejection probes require the actual queue source')
     out = args.output.resolve()
-    require(out.is_relative_to((ROOT/'artifacts/active/EXT-010').resolve())
+    require(out.is_relative_to(((ROOT.parent.parent / 'workspace/opensagetv-vibe-android-client/tmp/active/EXT-010')).resolve())
             and not out.exists(), 'New explicit EXT-010 output required')
     env = load_test_environment()
     require(env.device_serial() == '192.168.10.25:5555'

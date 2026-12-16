@@ -68,7 +68,7 @@ class SeekFixtureWorkflowTests(unittest.TestCase):
     def test_mcp_exposes_reproducible_restricted_generator(self):
         server = (ROOT / "mcp/src/sagetv_dev_mcp/server.py").read_text(encoding="utf-8")
         self.assertIn("def generate_seek_fixture(", server)
-        self.assertIn('SEEK_FIXTURE_DIR = PROJECT_ROOT / "artifacts" / "test-media"', server)
+        self.assertIn("SEEK_FIXTURE_DIR = PROJECT_ROOT / '../../workspace/opensagetv-vibe-android-client/output' / \"test-media\"", server)
         self.assertIn('re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*\\.ts"', server)
         self.assertIn('"sha256"', server)
         self.assertIn('"already_exists"', server)

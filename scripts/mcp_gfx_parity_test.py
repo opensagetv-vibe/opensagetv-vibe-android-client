@@ -22,7 +22,7 @@ def main():
     p.add_argument('--hold-seconds', type=int, default=20)
     args = p.parse_args()
     out = args.output.resolve()
-    require(out.is_relative_to((ROOT/'artifacts/active/EXT-017').resolve())
+    require(out.is_relative_to(((ROOT.parent.parent / 'workspace/opensagetv-vibe-android-client/tmp/active/EXT-017')).resolve())
             and not out.exists(), 'New explicit EXT-017 output required')
     require(0 <= args.hold_seconds <= 45, 'Bounded capture hold required')
     env = load_test_environment()

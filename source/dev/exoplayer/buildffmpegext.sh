@@ -19,8 +19,10 @@ FFmpegVersion="839f98ff6719cf2db0cbd88cd787a1b19b9cbf47"
 
 ENABLED_DECODERS=(vorbis opus flac alac pcm_mulaw pcm_alaw mp3 amrnb amrwb aac ac3 eac3 dca mlp truehd)
 
-ROOT_PATH="$(pwd)"
-BUILD_PATH="${ROOT_PATH}/build"
+ROOT_PATH="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+VIBE_PROJECT="$(cd "$ROOT_PATH/../../.." && pwd)"
+python3 "$VIBE_PROJECT/workspace.py" >/dev/null
+BUILD_PATH="$VIBE_PROJECT/../../workspace/opensagetv-vibe-android-client/tmp/exoplayer-build"
 HOST_PLATFORM="linux-x86_64"
 EXOPLAYER_ROOT="${BUILD_PATH}/ExoPlayer"
 NDK_PATH="${ANDROID_NDK_HOME:-${BUILD_PATH}/android-ndk-r21}"
@@ -42,7 +44,7 @@ echo "HOST_PLATFORM: $HOST_PLATFORM"
 
 if [ ! -d $BUILD_PATH ]; then
 
-	mkdir $BUILD_PATH
+	mkdir -p "$BUILD_PATH"
 
 fi
 

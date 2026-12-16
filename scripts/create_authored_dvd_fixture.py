@@ -2921,7 +2921,7 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     parser.add_argument(
         "--output",
         type=Path,
-        default=PROJECT_ROOT / "artifacts/test-media/VIBE_AUTHORED_DVD",
+        default=PROJECT_ROOT / '../../workspace/opensagetv-vibe-android-client/output/test-media/VIBE_AUTHORED_DVD',
         help="DVD folder to create (default: under the project artifacts directory)",
     )
     parser.add_argument(
@@ -2958,7 +2958,7 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     parser.add_argument(
         "--work",
         type=Path,
-        default=PROJECT_ROOT / "artifacts/test-media/dvd-author-work",
+        default=PROJECT_ROOT / '../../workspace/opensagetv-vibe-android-client/output/test-media/dvd-author-work',
         help="temporary authoring directory",
     )
     parser.add_argument("--font", type=Path, default=None)

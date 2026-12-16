@@ -57,7 +57,7 @@ def main():
         raise RuntimeError('An owned child of /tmp is required; never the temp root')
     build.mkdir(parents=True, exist_ok=True)
     output = args.output_dir.resolve()
-    if not output.is_relative_to((ROOT / 'artifacts/active').resolve()):
+    if not output.is_relative_to(((ROOT.parent.parent / 'workspace/opensagetv-vibe-android-client/tmp/active')).resolve()):
         raise RuntimeError('Native candidates belong under artifacts/active, never authoritative libs')
     if any((output / f'ijkplayer-{abi}-0.8.8-SNAPSHOT.aar').exists() for abi in ('armv7a', 'arm64')):
         raise RuntimeError('Use a new native candidate output; never overwrite earlier evidence')

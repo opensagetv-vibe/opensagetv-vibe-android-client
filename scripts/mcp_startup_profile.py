@@ -17,7 +17,7 @@ import android_test_keep_awake as awake
 
 ROOT=Path(__file__).resolve().parents[1]
 OUT=Path(os.environ['SAGETV_ARTIFACT_DIR']).resolve()
-if OUT!=(ROOT/'artifacts/active/STARTUP-001').resolve():raise SystemExit('Use the owned STARTUP-001 output directory')
+if OUT!=((ROOT.parent.parent / 'workspace/opensagetv-vibe-android-client/tmp/active/STARTUP-001')).resolve():raise SystemExit('Use the owned STARTUP-001 output directory')
 OUT.mkdir(parents=True,exist_ok=True)
 env=load_test_environment();serial=env.device_serial();server=env.server_address()
 if serial!=env.device_serial('non_pro') or server!=env.server_address('vibe'):raise SystemExit('Exact configured Non-Pro/stock232 scope required')

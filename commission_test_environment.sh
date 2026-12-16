@@ -2,7 +2,7 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-CONFIG="$ROOT/config/firetv.toml"
+CONFIG="$ROOT/../../workspace/opensagetv-vibe-android-client/persistent/config/firetv.toml"
 EXAMPLE="$ROOT/config/firetv.example.toml"
 REGENERATE=0
 SKIP_FIXTURES=0

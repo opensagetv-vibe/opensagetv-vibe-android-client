@@ -144,7 +144,7 @@ def git_state() -> tuple[str, bool | None]:
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--apk", required=True, type=Path)
-    parser.add_argument("--output-dir", type=Path, default=ROOT / "artifacts/releases")
+    parser.add_argument("--output-dir", type=Path, default=ROOT / '../../workspace/opensagetv-vibe-android-client/output/releases')
     parser.add_argument(
         "--allow-dirty",
         action="store_true",

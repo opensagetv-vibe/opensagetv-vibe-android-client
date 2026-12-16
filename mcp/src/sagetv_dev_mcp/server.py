@@ -25,7 +25,7 @@ adb = AdbClient(serial=cfg.device, dev_package=cfg.dev_package, adb=cfg.adb, aap
 atexit.register(adb.close)
 mcp = MCPServer("SageTV Dev Fire TV MCP")
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
-SEEK_FIXTURE_DIR = PROJECT_ROOT / "artifacts" / "test-media"
+SEEK_FIXTURE_DIR = PROJECT_ROOT / '../../workspace/opensagetv-vibe-android-client/output' / "test-media"
 _sage_control_sessions: dict[tuple[str, str], tuple[object, str]] = {}
 
 
@@ -1327,7 +1327,7 @@ def dev_package_info() -> str:
 @mcp.tool()
 def install_dev_apk(apk_path: str = "") -> dict:
     """Install/replace the Dev APK only after verifying its package ID. With no path, install the default built artifact."""
-    apk = Path(apk_path).expanduser().resolve() if apk_path else cfg.artifact_dir / "OpenSageTV-Vibe-Android-Client-debug.apk"
+    apk = Path(apk_path).expanduser().resolve() if apk_path else PROJECT_ROOT.parent.parent / 'workspace/opensagetv-vibe-android-client/output/packages/OpenSageTV-Vibe-Android-Client-debug.apk'
     return {"package": cfg.dev_package, "apk": str(apk), "result": adb.install_dev_apk(apk)}
 
 @mcp.tool()

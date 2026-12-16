@@ -3,25 +3,29 @@ set -euo pipefail
 
 WORKSPACE="${SAGETV_WORKSPACE:-/workspace}"
 PROJECT="$WORKSPACE"
+python3 "$PROJECT/workspace.py" >/dev/null
+export SAGETV_ANDROID_DATA="$(python3 "$PROJECT/workspace.py" --path tmp)/.."
+mkdir -p "${GRADLE_USER_HOME:-/work/.gradle/android}/init.d"
+cp "$PROJECT/config/external-build.gradle" "${GRADLE_USER_HOME:-/work/.gradle/android}/init.d/vibe-external-build.gradle"
 DEV_SRC="${SAGETV_DEV_SOURCE:-$WORKSPACE/source/dev}"
 EXISTING_SRC="${SAGETV_EXISTING_SOURCE:-$WORKSPACE/source/existing}"
-ARTIFACTS="$WORKSPACE/artifacts"
-INCOMING="$WORKSPACE/incoming"
+ARTIFACTS="$WORKSPACE/../../workspace/opensagetv-vibe-android-client/output"
+INCOMING="$WORKSPACE/../../workspace/opensagetv-vibe-android-client/tmp/incoming"
 export PYTHONPATH="$PROJECT/mcp/src${PYTHONPATH:+:$PYTHONPATH}"
-export SAGETV_MCP_CONFIG="${SAGETV_MCP_CONFIG:-$WORKSPACE/config/firetv.toml}"
-export SAGETV_ARTIFACT_DIR="${SAGETV_ARTIFACT_DIR:-$WORKSPACE/artifacts/firetv}"
+export SAGETV_MCP_CONFIG="${SAGETV_MCP_CONFIG:-$WORKSPACE/../../workspace/opensagetv-vibe-android-client/persistent/config/firetv.toml}"
+export SAGETV_ARTIFACT_DIR="${SAGETV_ARTIFACT_DIR:-$WORKSPACE/../../workspace/opensagetv-vibe-android-client/tmp/active/legacy-captures}"
 
 mkdir -p \
   "$WORKSPACE/source/dev" \
   "$WORKSPACE/source/existing" \
   "$INCOMING" \
-  "$WORKSPACE/artifacts/firetv" \
-  "$WORKSPACE/artifacts/existing" \
-  "$WORKSPACE/logs" \
-  "$WORKSPACE/screenshots" \
-  "$WORKSPACE/recordings" \
-  "$WORKSPACE/config" \
-  "$WORKSPACE/adb" \
+  "$WORKSPACE/../../workspace/opensagetv-vibe-android-client/tmp/active/legacy-captures" \
+  "$WORKSPACE/../../workspace/opensagetv-vibe-android-client/output/existing" \
+  "$WORKSPACE/../../workspace/opensagetv-vibe-android-client/tmp/active/legacy-logs" \
+  "$WORKSPACE/../../workspace/opensagetv-vibe-android-client/tmp/active/legacy-screenshots" \
+  "$WORKSPACE/../../workspace/opensagetv-vibe-android-client/tmp/active/legacy-recordings" \
+  "$WORKSPACE/../../workspace/opensagetv-vibe-android-client/persistent/config" \
+  "$WORKSPACE/../../workspace/opensagetv-vibe-android-client/persistent/adb" \
   /gradle-cache
 
 require_project_mount() {
@@ -53,10 +57,10 @@ require_project_mount
 if [[ -e /root/.android && ! -L /root/.android ]]; then
   rm -rf /root/.android
 fi
-ln -sfn "$WORKSPACE/adb" /root/.android
+ln -sfn "$WORKSPACE/../../workspace/opensagetv-vibe-android-client/persistent/adb" /root/.android
 
-if [[ ! -f "$WORKSPACE/config/firetv.toml" && -f "$PROJECT/config/firetv.example.toml" ]]; then
-  cp "$PROJECT/config/firetv.example.toml" "$WORKSPACE/config/firetv.toml"
+if [[ ! -f "$WORKSPACE/../../workspace/opensagetv-vibe-android-client/persistent/config/firetv.toml" && -f "$PROJECT/config/firetv.example.toml" ]]; then
+  cp "$PROJECT/config/firetv.example.toml" "$WORKSPACE/../../workspace/opensagetv-vibe-android-client/persistent/config/firetv.toml"
 fi
 
 usage() {
@@ -101,13 +105,13 @@ build_dev_apk() {
   require_dev_source
   "$PROJECT/scripts/ensure_debug_keystore.sh"
   python3 "$PROJECT/scripts/validate_project.py"
-  mkdir -p "$ARTIFACTS/firetv"
+  mkdir -p "$ARTIFACTS/packages"
   chmod +x "$DEV_SRC/gradlew"
   cd "$DEV_SRC"
-  ./gradlew --no-daemon clean :android-tv:assembleDebug
-  APK="$(find android-tv/build/outputs/apk -type f -name '*debug*.apk' | head -n 1)"
+  ./gradlew --no-daemon --project-cache-dir "$SAGETV_ANDROID_DATA/tmp/gradle-project-cache/dev" clean :android-tv:assembleDebug
+  APK="$(find "$SAGETV_ANDROID_DATA/tmp/gradle-build/dev/android-tv/outputs/apk" -type f -name '*debug*.apk' | head -n 1)"
   [[ -n "$APK" ]] || { echo "Gradle completed but no Dev debug APK was found" >&2; exit 3; }
-  OUT="$ARTIFACTS/firetv/OpenSageTV-Vibe-Android-Client-debug.apk"
+  OUT="$ARTIFACTS/packages/OpenSageTV-Vibe-Android-Client-debug.apk"
   cp -f "$APK" "$OUT"
   sha256sum "$OUT" | tee "$OUT.sha256"
   echo "Built isolated Dev APK: $OUT"
@@ -125,8 +129,8 @@ build_existing_apk() {
   cd "$EXISTING_SRC"
   # The untouched baseline intentionally remains on Gradle 6.1.1 / AGP 4.0.2.
   # Run it with the bundled JDK 8 while the Dev/Media3 build uses container JDK 17.
-  JAVA_HOME=/opt/java/jdk8 PATH=/opt/java/jdk8/bin:$PATH ./gradlew --no-daemon :android-tv:assembleDebug
-  APK="$(find android-tv/build/outputs/apk -type f -name '*debug*.apk' | head -n 1)"
+  JAVA_HOME=/opt/java/jdk8 PATH=/opt/java/jdk8/bin:$PATH ./gradlew --no-daemon --project-cache-dir "$SAGETV_ANDROID_DATA/tmp/gradle-project-cache/existing" :android-tv:assembleDebug
+  APK="$(find "$SAGETV_ANDROID_DATA/tmp/gradle-build/existing/android-tv/outputs/apk" -type f -name '*debug*.apk' | head -n 1)"
   [[ -n "$APK" ]] || { echo "Gradle completed but no baseline debug APK was found" >&2; exit 3; }
   OUT="$ARTIFACTS/existing/OpenSageTV-Vibe-Android-Client-v0.5.75-baseline-debug.apk"
   cp -f "$APK" "$OUT"
@@ -143,10 +147,10 @@ build_dev_bundles() {
   python3 "$PROJECT/scripts/validate_project.py"
   : "${BUNDLETOOL_JAR:?The unified image does not provide BUNDLETOOL_JAR}"
   [[ -s "$BUNDLETOOL_JAR" ]] || { echo "ERROR: bundletool is missing: $BUNDLETOOL_JAR" >&2; exit 3; }
-  mkdir -p "$ARTIFACTS/firetv" "$ARTIFACTS/reports"
+  mkdir -p "$ARTIFACTS/packages" "$ARTIFACTS/reports"
   chmod +x "$DEV_SRC/gradlew"
   cd "$DEV_SRC"
-  ./gradlew --no-daemon \
+  ./gradlew --no-daemon --project-cache-dir "$SAGETV_ANDROID_DATA/tmp/gradle-project-cache/dev" \
     :android-tv:bundleDebug \
     :android-tv:bundleRelease \
     -Pkeystore="$ANDROID_USER_HOME/debug.keystore" \
@@ -155,16 +159,16 @@ build_dev_bundles() {
     -PkeyPass=android
 
   local debug_source release_source debug_out release_out apks_out
-  debug_source="$(find android-tv/build/outputs/bundle/debug -type f -name '*.aab' | head -n 1)"
-  release_source="$(find android-tv/build/outputs/bundle/release -type f -name '*.aab' | head -n 1)"
+  debug_source="$(find "$SAGETV_ANDROID_DATA/tmp/gradle-build/dev/android-tv/outputs/bundle/debug" -type f -name '*.aab' | head -n 1)"
+  release_source="$(find "$SAGETV_ANDROID_DATA/tmp/gradle-build/dev/android-tv/outputs/bundle/release" -type f -name '*.aab' | head -n 1)"
   [[ -n "$debug_source" && -n "$release_source" ]] || {
     echo "ERROR: Gradle completed but both Android App Bundles were not found" >&2
     exit 3
   }
 
-  debug_out="$ARTIFACTS/firetv/OpenSageTV-Vibe-Android-Client-debug.aab"
-  release_out="$ARTIFACTS/firetv/OpenSageTV-Vibe-Android-Client-release-candidate.aab"
-  apks_out="$ARTIFACTS/firetv/OpenSageTV-Vibe-Android-Client-debug.apks"
+  debug_out="$ARTIFACTS/packages/OpenSageTV-Vibe-Android-Client-debug.aab"
+  release_out="$ARTIFACTS/packages/OpenSageTV-Vibe-Android-Client-release-candidate.aab"
+  apks_out="$ARTIFACTS/packages/OpenSageTV-Vibe-Android-Client-debug.apks"
   cp -f "$debug_source" "$debug_out"
   cp -f "$release_source" "$release_out"
 
@@ -190,8 +194,8 @@ build_dev_bundles() {
 }
 
 install_dev_bundle() {
-  local debug_out="$ARTIFACTS/firetv/OpenSageTV-Vibe-Android-Client-debug.aab"
-  local apks_out="$ARTIFACTS/firetv/OpenSageTV-Vibe-Android-Client-debug.apks"
+  local debug_out="$ARTIFACTS/packages/OpenSageTV-Vibe-Android-Client-debug.aab"
+  local apks_out="$ARTIFACTS/packages/OpenSageTV-Vibe-Android-Client-debug.apks"
   : "${BUNDLETOOL_JAR:?The unified image does not provide BUNDLETOOL_JAR}"
   [[ -s "$debug_out" && -s "$apks_out" ]] || {
     echo "ERROR: debug AAB/APK set is absent; run bundle first" >&2

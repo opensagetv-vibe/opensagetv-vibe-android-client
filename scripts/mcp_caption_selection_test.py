@@ -39,7 +39,7 @@ def main():
             and args.player in ('media3', 'exoplayer') and args.streaming == 'dynamic'),
             'Caption queue trial requires EXT-010 Media3 ordinary Push')
     out = args.output.resolve()
-    require(out.is_relative_to((ROOT/'artifacts/active'/args.owner_task).resolve())
+    require(out.is_relative_to(((ROOT.parent.parent / 'workspace/opensagetv-vibe-android-client/tmp/active')/args.owner_task).resolve())
             and not out.exists(), 'New explicit owning-task output required')
     require(args.player != 'ijkplayer' or args.owner_task == 'EXT-013',
             'Native IJK qualification belongs to EXT-013')

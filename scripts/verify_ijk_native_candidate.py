@@ -27,8 +27,8 @@ def main():
     args = parser.parse_args()
     candidate = args.candidate_dir.resolve()
     output = args.output.resolve()
-    assert candidate.is_relative_to((ROOT/'artifacts/active').resolve())
-    assert output.is_relative_to((ROOT/'artifacts/active').resolve()) and not output.exists()
+    assert candidate.is_relative_to(((ROOT.parent.parent / 'workspace/opensagetv-vibe-android-client/tmp/active')).resolve())
+    assert output.is_relative_to(((ROOT.parent.parent / 'workspace/opensagetv-vibe-android-client/tmp/active')).resolve()) and not output.exists()
     records = []
     with tempfile.TemporaryDirectory(prefix='vibe-ijk-abi-') as temporary:
         for short, abi in [('armv7a', 'armeabi-v7a'), ('arm64', 'arm64-v8a')]:

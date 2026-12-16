@@ -130,7 +130,8 @@ class WslLatencyScope(unittest.TestCase):
 
  def test_glyph_child_cannot_redirect_unrelated_task_evidence(self):
   self.assertIn("assert not GFX_CHILD or GPUINTEL and CAPTION_RENDERER",source)
-  self.assertIn("out=ROOT/'artifacts/active'/('GFX-003' if GFX_CHILD else TASK)",source)
+  self.assertIn("'workspace/opensagetv-vibe-android-client/tmp/active'",source)
+  self.assertIn("/('GFX-003' if GFX_CHILD else TASK)",source)
   self.assertIn("'activity':a.app_status()",source)
   self.assertIn("'parentTask':TASK if GFX_CHILD else None",source)
 

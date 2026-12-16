@@ -14,7 +14,7 @@ SERVER=e.server_address('vibe')
 def cancelled(signum,frame):raise KeyboardInterrupt('Owned refusal gate cancelled; restore checkpoint')
 signal.signal(signal.SIGTERM,cancelled)
 assert e.device_serial()=='192.168.10.25:5555' and e.server_address()==SERVER
-out=ROOT/'artifacts/active/TRANSPORT-007';out.mkdir(parents=True,exist_ok=True)
+out=(ROOT.parent.parent / 'workspace/opensagetv-vibe-android-client/tmp/active/TRANSPORT-007');out.mkdir(parents=True,exist_ok=True)
 r={'passed':False,'rows':[],'scope':'control-only' if os.environ.get('NATIVE_REFUSAL_CONTROL_ONLY')=='1' else 'full'};checkpoint=False;lease=False
 def prefvalues():
  tree=ET.fromstring(a.shell('run-as opensagetv.vibe.miniclient.debug cat shared_prefs/opensagetv.vibe.miniclient.debug_preferences.xml'))

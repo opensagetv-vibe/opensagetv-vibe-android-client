@@ -30,8 +30,10 @@ class UpdateRunnerTests(unittest.TestCase):
         self.assertIn("Usage: ./update.sh", result.stdout)
 
     def make_workspace(self, version: str = "0.5.78") -> Path:
-        tmp = Path(tempfile.mkdtemp(prefix="vibe-update-runner-"))
-        self.addCleanup(lambda: shutil.rmtree(tmp, ignore_errors=True))
+        base = Path(tempfile.mkdtemp(prefix="vibe-update-runner-"))
+        self.addCleanup(lambda: shutil.rmtree(base, ignore_errors=True))
+        tmp = base / 'projects/opensagetv-vibe-android-client'
+        tmp.mkdir(parents=True)
         shutil.copy2(RUNNER, tmp / RUNNER.name)
         os.chmod(tmp / RUNNER.name, 0o755)
         (tmp / "VERSION").write_text(version + "\n", encoding="utf-8")
@@ -42,7 +44,7 @@ class UpdateRunnerTests(unittest.TestCase):
         (tmp / "baseline.txt").write_bytes(
             b"portable baseline\nsecond line\n"
         )
-        (tmp / "artifacts" / "downloads").mkdir(parents=True)
+        (tmp / '../../workspace/opensagetv-vibe-android-client/output/downloads').mkdir(parents=True)
         mock_dev = (
             "#!/usr/bin/env bash\n"
             "set -euo pipefail\n"
@@ -68,7 +70,7 @@ class UpdateRunnerTests(unittest.TestCase):
         marker_value: str | None = None,
     ) -> Path:
         suffix = f"-{extra_name}" if extra_name else ""
-        zip_path = workspace / "artifacts" / "downloads" / (
+        zip_path = workspace / '../../workspace/opensagetv-vibe-android-client/output/downloads' / (
             f"opensagetv-vibe-android-v{version}{suffix}-changed-files-only.zip"
         )
         flag = 'true' if requires_build else 'false'
@@ -192,7 +194,7 @@ class UpdateRunnerTests(unittest.TestCase):
 
     def test_update_without_full_manifest_is_rejected_before_extraction(self):
         workspace = self.make_workspace()
-        zip_path = workspace / "artifacts" / "downloads" / (
+        zip_path = workspace / '../../workspace/opensagetv-vibe-android-client/output/downloads' / (
             "opensagetv-vibe-android-v0.5.79-changed-files-only.zip"
         )
         with zipfile.ZipFile(zip_path, "w", compression=zipfile.ZIP_DEFLATED) as archive:
@@ -221,7 +223,7 @@ class UpdateRunnerTests(unittest.TestCase):
 
     def test_corrupt_zip_is_rejected_before_extraction(self):
         workspace = self.make_workspace()
-        zip_path = workspace / "artifacts" / "downloads" / (
+        zip_path = workspace / '../../workspace/opensagetv-vibe-android-client/output/downloads' / (
             "opensagetv-vibe-android-v0.5.79-changed-files-only.zip"
         )
         zip_path.write_bytes(b"not a zip archive\n")

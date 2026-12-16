@@ -114,7 +114,7 @@ def main() -> int:
     parser.add_argument("--camera-duration-s", type=float, default=20)
     parser.add_argument("--camera-crop", help="Optional FFmpeg crop W:H:X:Y removing visible TV bezel")
     parser.add_argument("--ffmpeg", type=Path, default=Path(__file__).resolve().parents[2] /
-                        "opensagetv-vibe-ffmpeg-mim/output/windows-x64/ffmpeg.real.exe")
+                        "../workspace/opensagetv-vibe-ffmpeg-mim/output/windows-x64/ffmpeg.real.exe")
     parser.add_argument("--json-output", type=Path)
     args = parser.parse_args()
     if args.source_duration_s <= args.camera_duration_s + 5:

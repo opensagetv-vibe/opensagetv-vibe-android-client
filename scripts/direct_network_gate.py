@@ -18,10 +18,10 @@ def pristine(qdiscs):
 
 def docker_command():
     values={'JAVA_HOME':'/opt/java/jdk17','SAGETV_WORKSPACE':'/workspace/android-client',
-        'SAGETV_MCP_CONFIG':'/workspace/android-client/config/firetv.toml','PYTHONPATH':'/workspace/android-client/mcp/src',
-        'ANDROID_USER_HOME':'/workspace/android-client/adb','ADB_VENDOR_KEYS':'/workspace/android-client/adb',
+        'SAGETV_MCP_CONFIG':'/workspace/opensagetv-vibe-android-client/persistent/config/firetv.toml','PYTHONPATH':'/workspace/android-client/mcp/src',
+        'ANDROID_USER_HOME':'/workspace/opensagetv-vibe-android-client/persistent/adb','ADB_VENDOR_KEYS':'/workspace/opensagetv-vibe-android-client/persistent/adb',
         'SAGETV_TEST_DEVICE_ALIAS':'non_pro','SAGETV_TEST_SERVER_ALIAS':'vibe',
-        'SAGETV_ARTIFACT_DIR':'/workspace/android-client/artifacts/active/EXPERIENCE-002',
+        'SAGETV_ARTIFACT_DIR':'/workspace/opensagetv-vibe-android-client/tmp/active/EXPERIENCE-002',
         'PYTHONDONTWRITEBYTECODE':'1','PYTHONUNBUFFERED':'1',
         'PATH':'/opt/java/jdk17/bin:/opt/android-sdk/platform-tools:/opt/opensagetv-vibe/android-python/bin:/usr/local/bin:/usr/bin:/bin'}
     command=['docker','exec']
@@ -32,12 +32,12 @@ def docker_command():
 def run():
     parser=argparse.ArgumentParser();parser.add_argument('--run-non-pro-stock232',action='store_true');args=parser.parse_args()
     if not args.run_non_pro_stock232:raise SystemExit('Explicit exact test scope required')
-    spec=importlib.util.spec_from_file_location('stock_commission',ROOT.parent/'opensagetv-vibe-WebClient-Plugin/scripts/commission-mobile.py')
+    spec=importlib.util.spec_from_file_location('stock_commission',ROOT.parent.parent / 'projects/opensagetv-vibe-WebClient-Plugin/scripts/commission-mobile.py')
     C=importlib.util.module_from_spec(spec);spec.loader.exec_module(C);cfg=C.configuration()
     if cfg['address']!='192.168.10.232' or cfg['unraid_container_name']!=CONTAINER:raise RuntimeError('Wrong server namespace')
     activity=C.activity(cfg)
     if activity.get('safeToRestart') is not True:raise RuntimeError('Independent initial idle required')
-    out=ROOT/'artifacts/active/EXPERIENCE-002';out.mkdir(parents=True,exist_ok=True)
+    out=(ROOT.parent.parent / 'workspace/opensagetv-vibe-android-client/tmp/active/EXPERIENCE-002');out.mkdir(parents=True,exist_ok=True)
     stamp=time.strftime('%Y%m%dT%H%M%SZ',time.gmtime());report={'server':'.232 stock','device':'.25 Non-Pro','passed':False,'rates':[]}
     process=None;owned=False;failure=None
     with C.ssh(cfg) as ssh:

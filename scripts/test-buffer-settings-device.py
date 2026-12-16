@@ -14,10 +14,10 @@ import android_test_keep_awake as awake
 p=argparse.ArgumentParser();p.add_argument('--install',action='store_true')
 p.add_argument('--task-id',choices=('SETTINGS-006','TRANSPORT-030'),default='SETTINGS-006');a=p.parse_args()
 build=int(re.search(r'appVersionCode\s*=\s*(\d+)',(ROOT/'config/dev-root-build.gradle.canonical').read_text()).group(1))
-os.environ.setdefault('SAGETV_MCP_CONFIG',str(ROOT/'config/firetv.toml'))
+os.environ.setdefault('SAGETV_MCP_CONFIG',str(ROOT/'../../workspace/opensagetv-vibe-android-client/persistent/config/firetv.toml'))
 env=load_test_environment();serial=env.device_serial()
 if not serial or serial!=env.device_serial('non_pro'):raise SystemExit('Exact commissioned Non-Pro required')
-out=ROOT/'artifacts/active'/a.task_id;out.mkdir(parents=True,exist_ok=True)
+out=(ROOT.parent.parent / 'workspace/opensagetv-vibe-android-client/tmp/active')/a.task_id;out.mkdir(parents=True,exist_ok=True)
 stamp=time.strftime('%Y%m%dT%H%M%SZ',time.gmtime());package='opensagetv.vibe.miniclient.debug'
 adb=AdbClient(serial,package);saved=False;lease=False;passed=False;rows=[];cleanup={};failure=None
 def values():
@@ -60,7 +60,7 @@ try:
     original=values();saved=bool(adb.checkpoint_settings().get('captured'))
     if not saved:raise RuntimeError('Private checkpoint refused')
     lease=bool(awake.begin(serial,out/(stamp+'-awake.json'),'automated').get('active'))
-    apk=ROOT/'source/dev/android-tv/build/outputs/apk/debug/android-tv-debug.apk'
+    apk=ROOT/'../../workspace/opensagetv-vibe-android-client/tmp/gradle-build/dev/android-tv/outputs/apk/debug/android-tv-debug.apk'
     digest=hashlib.sha256(apk.read_bytes()).hexdigest()
     if a.install:
         result=adb.install_dev_apk(apk)

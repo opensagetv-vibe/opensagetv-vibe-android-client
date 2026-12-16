@@ -17,12 +17,12 @@ import time
 
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
-DEFAULT_OUTPUT = PROJECT_ROOT / "artifacts" / "firetv" / "dvd-hdmi-validation.mp4"
+CAPTURE_ROOT = PROJECT_ROOT.parent.parent / 'workspace/opensagetv-vibe-android-client/tmp/active'
+DEFAULT_OUTPUT = CAPTURE_ROOT / "CAPTURE-001" / f"hdmi-{time.time_ns()}.mp4"
 DEFAULT_FFMPEG = Path(
     os.environ.get(
         "VIBE_FFMPEG_PATH",
-        PROJECT_ROOT.parent
-        / "opensagetv-vibe-ffmpeg-mim"
+        PROJECT_ROOT.parent.parent / 'projects/opensagetv-vibe-ffmpeg-mim'
         / "output"
         / "windows-x64"
         / "ffmpeg.real.exe",
@@ -102,14 +102,16 @@ def main() -> int:
     marker=None
     if args.ready_file:
         ready=args.ready_file.resolve()
-        if not ready.is_relative_to((PROJECT_ROOT/'artifacts/active').resolve()):
-            raise SystemExit('ready-file must be inside project artifacts/active')
+        if not ready.is_relative_to(CAPTURE_ROOT.resolve()):
+            raise SystemExit('ready-file must be inside the central owning-project capture root')
         marker=wait_for_live_stage(ready,args.duration,args.ready_timeout)
 
     output = args.output.expanduser()
     if not output.is_absolute():
         output = PROJECT_ROOT / output
     output = output.resolve()
+    if not output.is_relative_to(CAPTURE_ROOT.resolve()):
+        raise SystemExit('--output must be inside the central owning-project capture root')
     output.parent.mkdir(parents=True, exist_ok=True)
     log_path = output.with_suffix(".ffmpeg.log")
 

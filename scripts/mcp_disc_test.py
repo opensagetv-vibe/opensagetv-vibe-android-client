@@ -19,6 +19,7 @@ import time
 import urllib.parse
 import urllib.request
 from pathlib import Path
+ROOT = Path(__file__).resolve().parents[1]
 
 from mcp_lifecycle_test import MCPProcess, call_dict, initialize, require, wait_automation_ready
 from media_warm_cache import mark_recent, media_identity, recent_entry
@@ -450,7 +451,7 @@ def main() -> int:
             "--leave-playing is valid only for a single disc")
     if args.capture_ready_file:
         ready = args.capture_ready_file.resolve()
-        require(ready.is_relative_to((Path(__file__).resolve().parents[1]/'artifacts/active').resolve())
+        require(ready.is_relative_to(((ROOT.parents[1] if ROOT.parent.name=='projects' else ROOT.parent)/'workspace/opensagetv-vibe-android-client/tmp/active').resolve())
                 and not ready.exists() and len(targets) == 1 and args.visual_title_hold_s >= 15,
                 'New owned active capture marker and single title hold >=15s required')
     args.timeout_s = max(15.0, min(float(args.timeout_s), 180.0))
@@ -495,7 +496,7 @@ def main() -> int:
     settings_checkpoint_active = False
     results: list[dict] = []
     warm_cache_path = Path(
-        os.environ.get("SAGETV_ARTIFACT_DIR", "artifacts/firetv")
+        os.environ.get("SAGETV_ARTIFACT_DIR", str((Path(__file__).resolve().parents[1].parent.parent / 'workspace/opensagetv-vibe-android-client/tmp/active') / 'legacy-captures'))
     ) / ".media-warm-cache.json"
     try:
         negotiated, _ = initialize(client)

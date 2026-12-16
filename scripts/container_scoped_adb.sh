@@ -2,7 +2,7 @@
 set -euo pipefail
 
 workspace="${SAGETV_WORKSPACE:-/workspace/android-client}"
-export SAGETV_MCP_CONFIG="${SAGETV_MCP_CONFIG:-$workspace/config/firetv.toml}"
+export SAGETV_MCP_CONFIG="${SAGETV_MCP_CONFIG:-$workspace/../../workspace/opensagetv-vibe-android-client/persistent/config/firetv.toml}"
 
 explicit_target=false
 for argument in "$@"; do

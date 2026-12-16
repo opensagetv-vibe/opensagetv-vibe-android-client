@@ -38,7 +38,7 @@ def main() -> int:
             profile = call_dict(client, "dev_codec_capabilities", timeout=30.0)
             count = int(profile.get("codecProfileCount", 0) or 0)
             require(count > 0, f"empty codec profile: {profile}")
-            artifact_root = Path(os.environ.get("SAGETV_ARTIFACT_DIR", "artifacts/firetv"))
+            artifact_root = Path(os.environ.get("SAGETV_ARTIFACT_DIR", str((Path(__file__).resolve().parents[1].parent.parent / 'workspace/opensagetv-vibe-android-client/tmp/active') / 'legacy-captures')))
             artifact_root.mkdir(parents=True, exist_ok=True)
             device_label = str(profile.get("codecDevice") or "device")
             safe_device = "".join(c if c.isalnum() or c in "-_" else "-" for c in device_label)
@@ -108,7 +108,7 @@ def main() -> int:
         print(f"PASS: runtime observations {observations}")
         print(f"PASS: MPEG-2 bitstream observation {observed}")
         print("INFO: Android does not expose deinterlacer selection/quality; physical output is the gate")
-        artifact_root = Path(os.environ.get("SAGETV_ARTIFACT_DIR", "artifacts/firetv"))
+        artifact_root = Path(os.environ.get("SAGETV_ARTIFACT_DIR", str((Path(__file__).resolve().parents[1].parent.parent / 'workspace/opensagetv-vibe-android-client/tmp/active') / 'legacy-captures')))
         artifact_root.mkdir(parents=True, exist_ok=True)
         artifact = artifact_root / f"codec-capability-{args.player}-{args.streaming}.json"
         artifact.write_text(json.dumps({

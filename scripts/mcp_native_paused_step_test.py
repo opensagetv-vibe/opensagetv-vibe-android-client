@@ -40,7 +40,7 @@ def main():
     p.add_argument('--output', type=Path, required=True)
     args = p.parse_args()
     out = args.output.resolve()
-    require(out.is_relative_to((ROOT/'artifacts/active'/args.task_id).resolve()) and not out.exists(),
+    require(out.is_relative_to(((ROOT.parent.parent / 'workspace/opensagetv-vibe-android-client/tmp/active')/args.task_id).resolve()) and not out.exists(),
             'New explicit stable-task output required')
     require(args.decoding != 'hardware' or args.task_id == 'EXT-018',
             'Hardware trial requires its own EXT-018 evidence')

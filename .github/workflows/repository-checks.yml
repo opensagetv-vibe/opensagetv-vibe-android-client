@@ -13,15 +13,20 @@ permissions:
 jobs:
   source-contracts:
     runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: projects/opensagetv-vibe-android-client
     env:
-      OPENSAGETV_VIBE_BUILD_ENV_ROOT: ${{ github.workspace }}/.ci/opensagetv-vibe-build-env
+      OPENSAGETV_VIBE_BUILD_ENV_ROOT: ${{ github.workspace }}/projects/opensagetv-vibe-build-env
     steps:
       - uses: actions/checkout@v7
+        with:
+          path: projects/opensagetv-vibe-android-client
       - name: Check out unified build contracts
         uses: actions/checkout@v7
         with:
           repository: opensagetv-vibe/opensagetv-vibe-build-env
-          path: .ci/opensagetv-vibe-build-env
+          path: projects/opensagetv-vibe-build-env
           persist-credentials: false
       - uses: actions/setup-python@v7
         with:

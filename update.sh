@@ -1,11 +1,20 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+case "${1:-}" in
+  help|-h|--help)
+    printf '%s\n' 'Usage: ./update.sh' '' \
+      'Apply validated packages from workspace/opensagetv-vibe-android-client/output/downloads.' \
+      'Resume required test/validate/build/install preparation, then launch DEV001.' \
+      'Windows: update.cmd'
+    exit 0 ;;
+esac
+
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$ROOT"
 
-DOWNLOAD_DIR="${OPENSAGETV_VIBE_DOWNLOAD_DIR:-$ROOT/artifacts/downloads}"
-STATE_DIR="$ROOT/artifacts/update_runner"
+DOWNLOAD_DIR="${OPENSAGETV_VIBE_DOWNLOAD_DIR:-$ROOT/../../workspace/opensagetv-vibe-android-client/output/downloads}"
+STATE_DIR="$ROOT/../../workspace/opensagetv-vibe-android-client/persistent/update-runner"
 STATE_FILE="$STATE_DIR/state.env"
 SCRIPTED_CLIENT_ID="44:45:56:30:30:31"
 

@@ -50,11 +50,11 @@ def main():
     require(air_start-int(time.time()*1000)>=args.setup_lead_minutes*60000,
             'Insufficient declared preparation lead before the programme')
     output=args.output.resolve()
-    require(output.is_relative_to((ROOT/'artifacts/active/RESUME-001').resolve())
+    require(output.is_relative_to(((ROOT.parent.parent / 'workspace/opensagetv-vibe-android-client/tmp/active/RESUME-001')).resolve())
             and not output.exists(),'New explicit task output required')
     os.environ.update(SAGETV_TEST_DEVICE_ALIAS='firetv-non-pro',
                       SAGETV_TEST_SERVER_ALIAS=args.server,
-                      SAGETV_MCP_CONFIG=str(ROOT/'config/firetv.toml'))
+                      SAGETV_MCP_CONFIG=str(ROOT/'../../workspace/opensagetv-vibe-android-client/persistent/config/firetv.toml'))
     env=load_test_environment()
     server_address=env.server_address()
     c=MCPProcess(command=child_command('firetv-non-pro',args.server))

@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
+python3 "${BASH_SOURCE[0]%/*}/workspace.py" > /dev/null
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 BUILD_ENV_ROOT="${OPENSAGETV_VIBE_BUILD_ENV_ROOT:-$ROOT/../opensagetv-vibe-build-env}"
 UNIFIED_CONTAINER="${OPENSAGETV_VIBE_DEV_CONTAINER:-opensagetv-vibe-dev}"
@@ -39,13 +40,13 @@ dev_exec() {
       JAVA_HOME=/opt/java/jdk17 \
       JDK_HOME=/opt/java/jdk17 \
       GRADLE_USER_HOME=/work/.gradle/android \
-      ANDROID_USER_HOME="$CONTAINER_WORKSPACE/adb" \
-      ADB_VENDOR_KEYS="$CONTAINER_WORKSPACE/adb" \
+      ANDROID_USER_HOME="$CONTAINER_WORKSPACE/../../workspace/opensagetv-vibe-android-client/persistent/adb" \
+      ADB_VENDOR_KEYS="$CONTAINER_WORKSPACE/../../workspace/opensagetv-vibe-android-client/persistent/adb" \
       SAGETV_WORKSPACE="$CONTAINER_WORKSPACE" \
       SAGETV_DEV_SOURCE="$CONTAINER_WORKSPACE/source/dev" \
       SAGETV_EXISTING_SOURCE="$CONTAINER_WORKSPACE/source/existing" \
-      SAGETV_MCP_CONFIG="$CONTAINER_WORKSPACE/config/firetv.toml" \
-      SAGETV_ARTIFACT_DIR="$CONTAINER_WORKSPACE/artifacts/firetv" \
+      SAGETV_MCP_CONFIG="$CONTAINER_WORKSPACE/../../workspace/opensagetv-vibe-android-client/persistent/config/firetv.toml" \
+      SAGETV_ARTIFACT_DIR="/workspace/opensagetv-vibe-android-client/tmp/active/legacy-captures" \
       OPENSAGETV_VIBE_BUILD_ENV_ROOT=/workspace/release-manifest \
       PYTHONPATH="$CONTAINER_WORKSPACE/mcp/src" \
       PYTHONDONTWRITEBYTECODE=1 \

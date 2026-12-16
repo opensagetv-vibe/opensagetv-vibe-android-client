@@ -40,8 +40,8 @@ def main():
     def cancel(signum,frame):raise KeyboardInterrupt('Restore owned GPU-output consumer gate')
     signal.signal(signal.SIGTERM,cancel)
     parser=argparse.ArgumentParser();parser.add_argument('--fixtures',type=Path,required=True);parser.add_argument('--output',type=Path,required=True);args=parser.parse_args()
-    assert not args.output.exists() and args.output.resolve().is_relative_to(ROOT/'artifacts/active/TRANSPORT-026')
-    assert args.fixtures.resolve().is_relative_to(Path('/project/artifacts/active/MIM-SEEK-004'))
+    assert not args.output.exists() and args.output.resolve().is_relative_to((ROOT.parent.parent / 'workspace/opensagetv-vibe-android-client/tmp/active/TRANSPORT-026'))
+    assert args.fixtures.resolve().is_relative_to(Path('/workspace/opensagetv-vibe-ffmpeg-mim/tmp/active/MIM-SEEK-004'))
     evidence=json.loads((args.fixtures/'REPORT.json').read_text());assert evidence['passed'] and evidence['gpuRequested']
     args.output.mkdir(parents=True);report={'passed':False,'productionIntegrated':False,'scope':'Hardware consumer compatibility of independent GPU epoch files over ordinary stock Pull; not persistent transport or transition latency','rows':[]}
     e=load_test_environment();a=m.adb;assert e.device()['alias']=='firetv-non-pro' and e.server_address()==SERVER

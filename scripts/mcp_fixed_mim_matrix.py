@@ -248,7 +248,7 @@ def main() -> int:
 
     root = Path(__file__).resolve().parent.parent
     stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-    artifact_root = Path(os.environ.get("SAGETV_ARTIFACT_DIR", root / "artifacts" / "firetv")) / f"fixed-mim-{stamp}"
+    artifact_root = Path(os.environ.get("SAGETV_ARTIFACT_DIR", (root.parent.parent / 'workspace/opensagetv-vibe-android-client/tmp/active/legacy-captures'))) / f"fixed-mim-{stamp}"
     fixed_args = fixed_cli(fixed)
     results: dict[str, dict] = {}
     failures = 0

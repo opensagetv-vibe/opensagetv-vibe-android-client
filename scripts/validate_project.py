@@ -790,9 +790,9 @@ def main() -> int:
         if 'android:key="decoding_method"' not in text or 'android:defaultValue="hardware"' not in text:
             fail(f"shared Decoding Method missing from {settings_xml}")
     entrypoint = (WORKSPACE / "docker/entrypoint.sh").read_text(errors="ignore")
-    if "./gradlew --no-daemon clean :android-tv:assembleDebug" not in entrypoint:
+    if not re.search(r'\./gradlew --no-daemon(?: --project-cache-dir "[^"]+")? clean :android-tv:assembleDebug', entrypoint):
         fail("Dev APK build is not configured as a clean deterministic build")
-    if "JAVA_HOME=/opt/java/jdk8 PATH=/opt/java/jdk8/bin:$PATH ./gradlew --no-daemon :android-tv:assembleDebug" not in entrypoint:
+    if not re.search(r'JAVA_HOME=/opt/java/jdk8 PATH=/opt/java/jdk8/bin:\$PATH \./gradlew --no-daemon(?: --project-cache-dir "[^"]+")? :android-tv:assembleDebug', entrypoint):
         fail("untouched baseline build is not pinned to bundled JDK 8")
 
     inventory_path = WORKSPACE / "third_party/RUNTIME_DEPENDENCIES.csv"

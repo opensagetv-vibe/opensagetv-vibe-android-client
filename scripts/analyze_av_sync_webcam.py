@@ -25,8 +25,7 @@ import numpy as np
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_WINDOWS_FFMPEG = (
-    PROJECT_ROOT.parent
-    / "opensagetv-vibe-ffmpeg-mim"
+    PROJECT_ROOT.parent.parent / 'projects/opensagetv-vibe-ffmpeg-mim'
     / "output"
     / "windows-x64"
     / "ffmpeg.real.exe"

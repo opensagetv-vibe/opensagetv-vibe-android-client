@@ -91,7 +91,7 @@ def main() -> int:
     # Reject raw output outside the owning active evidence tree.
     root=Path(__file__).resolve().parents[1]
     output=args.output.resolve()
-    if not output.is_relative_to((root/'artifacts/active').resolve()):
+    if not output.is_relative_to(((root.parent.parent / 'workspace/opensagetv-vibe-android-client/tmp/active')).resolve()):
         parser.error('output must be inside artifacts/active/<stable-task-ID>/')
     output.parent.mkdir(parents=True,exist_ok=True)
     result={'passed':False,'player':args.player,'streaming':args.streaming,

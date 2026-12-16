@@ -16,7 +16,7 @@ def run():
     parser.add_argument('--hls',action='store_true');parser.add_argument('--runtime-rate',action='store_true')
     parser.add_argument('--buffer-adaptive',action='store_true',help='HLS-005 actual shared MIM buffer-only automatic policy')
     parser.add_argument('--remote-parity',choices=['2000','800'],help='TRANSPORT-010 bounded cap/latency, safe seek and buffer-only recovery')
-    parser.add_argument('--candidate-apk',choices=['/workspace/android-client/source/dev/android-tv/build/outputs/apk/debug/android-tv-debug.apk'],help='Exact container-native built debug APK; do not normalize it as a Windows host Path')
+    parser.add_argument('--candidate-apk',choices=['/workspace/opensagetv-vibe-android-client/tmp/gradle-build/dev/android-tv/outputs/apk/debug/android-tv-debug.apk'],help='Exact container-native built debug APK; do not normalize it as a Windows host Path')
     parser.add_argument('--native-takeover',action='store_true',help='One bounded WS mid-body loss with exact-byte HTTP recovery')
     parser.add_argument('--remote-source',action='store_true',help='Keep Source dimensions in the explicit remote parity profile')
     parser.add_argument('--run-non-pro-ubuntu225',action='store_true',help='TRANSPORT-031 only: isolated host-network225, no host network-policy changes')
@@ -44,7 +44,7 @@ def run():
     if args.run_non_pro_ubuntu225 and not args.outage_test and (args.task!='TRANSPORT-031' or not args.remote_parity or args.fault!='none' or args.native_takeover or args.runtime_rate or args.healthy_only or args.buffer_adaptive):raise SystemExit('Ubuntu225 qualification requires isolated NVIDIA remote parity')
     if args.outage_test and (not ubuntu or args.task!='TRANSPORT-034' or args.remote_parity or args.fault!='none' or args.native_takeover or args.runtime_rate or args.healthy_only or args.buffer_adaptive):raise SystemExit('Outage gate requires isolated034/225')
     if not ubuntu and args.task=='TRANSPORT-031':raise SystemExit('NVIDIA gate requires explicit225')
-    web=ROOT.parent/'opensagetv-vibe-WebClient-Plugin'
+    web=ROOT.parent.parent / 'projects/opensagetv-vibe-WebClient-Plugin'
     if not web.is_dir():web=ROOT.parent/'web-client-plugin'
     spec=importlib.util.spec_from_file_location('stock_commission',web/'scripts/commission-mobile.py')
     C=importlib.util.module_from_spec(spec);spec.loader.exec_module(C);cfg=C.configuration('ubuntu_amd' if amd else 'ubuntu_gpu' if ubuntu else 'vibe')
@@ -64,7 +64,7 @@ def run():
     if args.remote_parity:task=args.task
     if args.native_takeover:task='TRANSPORT-008'
     if args.outage_test:task=args.task
-    output=ROOT/'artifacts/active'/task;output.mkdir(parents=True,exist_ok=True)
+    output=(ROOT.parent.parent / 'workspace/opensagetv-vibe-android-client/tmp/active')/task;output.mkdir(parents=True,exist_ok=True)
     stamp=time.strftime('%Y%m%dT%H%M%SZ',time.gmtime());result={'passed':False,'rates':[],'server':target+' stock','device':'.25 Non-Pro','player':args.player,'fault':args.fault,'nativeRuntimeRequested':args.native_runtime,'amdLinux225':amd}
     child=None;control=None;remote=None;events=queue.Queue()
     with C.ssh(cfg) as ssh:
@@ -120,7 +120,7 @@ def run():
             if args.outage_test:
                 command=docker_command();command=command[:command.index('scripts/mcp_direct_quality_gate.py')]+['scripts/mcp_transcoded_latency_test.py']
                 command[2:2]=['-e','LATENCY_TASK=TRANSPORT-034','-e','LATENCY_MODES=hls','-e','LATENCY_PLAYER='+('gsyplayer' if args.player.startswith('gsy-') else args.player),'-e','LATENCY_GSY_ENGINE='+('legacy_exo' if args.player=='gsy-exoplayer' else 'media3'),'-e','LATENCY_RUNTIME=1','-e','LATENCY_ADAPTIVE=1','-e','LATENCY_SKIP_OVERRIDES=1','-e','LATENCY_START_ONLY=1','-e','LATENCY_HLS_OUTAGE=1','-e','LATENCY_LABEL=hls-actual-outage-'+args.player]
-            command=[('SAGETV_ARTIFACT_DIR=/workspace/android-client/artifacts/active/'+task) if value.startswith('SAGETV_ARTIFACT_DIR=') else value for value in command]
+            command=[('SAGETV_ARTIFACT_DIR=/workspace/opensagetv-vibe-android-client/tmp/active/'+task) if value.startswith('SAGETV_ARTIFACT_DIR=') else value for value in command]
             if ubuntu:command=['SAGETV_TEST_SERVER_ALIAS=ubuntu_gpu' if value=='SAGETV_TEST_SERVER_ALIAS=vibe' else value for value in command]
             if amd:
                 command=['SAGETV_TEST_SERVER_ALIAS=ubuntu_amd' if value=='SAGETV_TEST_SERVER_ALIAS=ubuntu_gpu' else value for value in command]
@@ -146,7 +146,7 @@ def run():
                         prefix_path='/workspace/android-client/'
                         if not receipt['file'].startswith(prefix_path):raise RuntimeError('Unexpected native result path')
                         proof=(ROOT/receipt['file'][len(prefix_path):]).resolve()
-                        if not proof.is_relative_to((ROOT/'artifacts/active/TRANSPORT-044').resolve()):raise RuntimeError('Native proof outside owning task')
+                        if not proof.is_relative_to(((ROOT.parent.parent / 'workspace/opensagetv-vibe-android-client/tmp/active/TRANSPORT-044')).resolve()):raise RuntimeError('Native proof outside owning task')
                         raw=proof.read_bytes();data=json.loads(raw)
                         if not data.get('passed') or len(data['rows'])!=1:raise RuntimeError('Native result did not pass its isolated row')
                         native=data['rows'][0]['remote']
@@ -154,7 +154,7 @@ def run():
                         for phase in ('Pressure','Recovery'):
                             before=native.get('nativeEncoderBefore'+phase);after_identity=native.get('nativeEncoderAfter'+phase)
                             if not isinstance(before,dict) or set(before)!={'pid','startTicks'} or int(before['pid'])<=0 or int(before['startTicks'])<=0 or before!=after_identity:raise RuntimeError('Missing/changed native encoder identity at '+phase)
-                        result['nativeIdentityProof']={'source':str(proof.relative_to(ROOT)),'sha256':hashlib.sha256(raw).hexdigest(),**{k:v for k,v in native.items() if k.startswith('nativeEncoder')},'safeKbps':native['safeSeekRateKbps'],'recoveredKbps':data['rows'][0]['final']['mimDirectVideoTargetKbps']}
+                        result['nativeIdentityProof']={'source':str(proof),'sha256':hashlib.sha256(raw).hexdigest(),**{k:v for k,v in native.items() if k.startswith('nativeEncoder')},'safeKbps':native['safeSeekRateKbps'],'recoveredKbps':data['rows'][0]['final']['mimDirectVideoTargetKbps']}
                 if line.startswith(('READY','PASS','WAIT','OBSERVED','PHASE')):print(line,flush=True)
                 if args.outage_test and line.startswith(('READY start owned HLS outage','READY restore owned HLS delivery')):
                     enabled=line.startswith('READY start')

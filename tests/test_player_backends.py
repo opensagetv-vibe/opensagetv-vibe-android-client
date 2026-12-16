@@ -19,7 +19,7 @@ def unified_dockerfile() -> Path:
         candidates.append(Path(os.environ["OPENSAGETV_VIBE_BUILD_ENV_ROOT"]) / "Dockerfile")
     candidates.extend(
         (
-            ROOT.parent / "opensagetv-vibe-build-env" / "Dockerfile",
+            ROOT.parent.parent / 'projects/opensagetv-vibe-build-env' / "Dockerfile",
             ROOT.parent / "release-manifest" / "Dockerfile",
         )
     )
@@ -1097,7 +1097,7 @@ class PlayerBackendRefactorTests(unittest.TestCase):
         self.assertIn('changed-files-only', script)
         self.assertIn('release.properties', script)
         self.assertIn('REQUIRES_BUILD', script)
-        self.assertIn('artifacts/update_runner', script)
+        self.assertIn('workspace/opensagetv-vibe-android-client/persistent/update-runner', script)
         for command in (
             './dev.sh test', './dev.sh validate', './dev.sh build',
             './dev.sh install', './dev.sh launch --client-id "$SCRIPTED_CLIENT_ID"',

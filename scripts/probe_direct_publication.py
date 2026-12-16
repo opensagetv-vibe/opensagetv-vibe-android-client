@@ -15,11 +15,11 @@ SOURCE='/var/media/OpenSageTV_Vibe_Tests/VibeSeekTest-1080i-MPEG2-AC3-CC.ts'
 def run():
     parser=argparse.ArgumentParser();parser.add_argument('--run-stock232',action='store_true');args=parser.parse_args()
     if not args.run_stock232:raise SystemExit('Explicit exact stock232 scope required')
-    spec=importlib.util.spec_from_file_location('stock_commission',ROOT.parent/'opensagetv-vibe-WebClient-Plugin/scripts/commission-mobile.py')
+    spec=importlib.util.spec_from_file_location('stock_commission',ROOT.parent.parent / 'projects/opensagetv-vibe-WebClient-Plugin/scripts/commission-mobile.py')
     C=importlib.util.module_from_spec(spec);spec.loader.exec_module(C);cfg=C.configuration()
     if cfg['address']!='192.168.10.232' or not C.activity(cfg).get('safeToRestart'):raise RuntimeError('Exact stock232 idle required')
     base='http://192.168.10.232:31910';token=None;rows=[];report={'purpose':'Isolated origin publication; not client or physical presentation evidence'}
-    out=ROOT/'artifacts/active/EXPERIENCE-002';out.mkdir(parents=True,exist_ok=True)
+    out=(ROOT.parent.parent / 'workspace/opensagetv-vibe-android-client/tmp/active/EXPERIENCE-002');out.mkdir(parents=True,exist_ok=True)
     stamp=time.strftime('%Y%m%dT%H%M%SZ',time.gmtime())
     def post(action,**fields):
         with urlopen(Request(base+'/v1/direct/'+action+'?'+urlencode(fields),data=b''),timeout=30) as reply:return json.load(reply)

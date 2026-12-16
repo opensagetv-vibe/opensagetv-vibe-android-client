@@ -36,7 +36,7 @@ def main():
     if not 1 <= args.iterations <= 10: parser.error('iterations must be 1..10')
     root = Path(__file__).resolve().parents[1]
     output = args.output.resolve()
-    if not output.is_relative_to((root/'artifacts/active/ADB-003').resolve()):
+    if not output.is_relative_to(((root.parent.parent / 'workspace/opensagetv-vibe-android-client/tmp/active/ADB-003')).resolve()):
         parser.error('output must be under artifacts/active/ADB-003')
     report = {'passed': False, 'transport': 'real MCP stdio', 'iterations': [],
               'scope': 'connection only; no app/server playback mutations'}

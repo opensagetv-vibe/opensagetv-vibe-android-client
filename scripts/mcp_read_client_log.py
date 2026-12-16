@@ -11,7 +11,7 @@ parser.add_argument('--state-only',action='store_true',help='Read client/config/
 args=parser.parse_args()
 root=Path(__file__).resolve().parents[1]
 output=args.output.resolve()
-if not output.is_relative_to((root/'artifacts/active').resolve()) or output.exists():
+if not output.is_relative_to(((root.parent.parent / 'workspace/opensagetv-vibe-android-client/tmp/active')).resolve()) or output.exists():
     raise ValueError('Use a new explicit active-task output')
 client=MCPProcess()
 try:

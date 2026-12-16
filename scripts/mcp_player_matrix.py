@@ -1200,7 +1200,7 @@ def main() -> int:
     infra_failures = 0
     startup_media_failures = 0
     observations = {"RECOVERED": 0, "SLOW_RECOVERY": 0, "PLAYER_CRASHED": 0, "WATCHDOG_EXPIRED": 0, "MEDIA_NOT_RECOVERED": 0}
-    warm_cache_path = Path(os.environ.get("SAGETV_ARTIFACT_DIR", "artifacts/firetv")) / ".media-warm-cache.json"
+    warm_cache_path = Path(os.environ.get("SAGETV_ARTIFACT_DIR", str((Path(__file__).resolve().parents[1].parent.parent / 'workspace/opensagetv-vibe-android-client/tmp/active') / 'legacy-captures'))) / ".media-warm-cache.json"
     warm_identity = media_identity(
         server=args.server, port=args.port, video_name=args.video_name,
         server_path=args.server_path, search_text=args.text,

@@ -1,4 +1,6 @@
 $ErrorActionPreference = 'Stop'
+& python (Join-Path $PSScriptRoot 'workspace.py') | Out-Null
+if ($LASTEXITCODE -ne 0) { throw 'Project storage initialization failed' }
 $CommandArguments = @($args)
 $projectRoot = Split-Path -Parent $MyInvocation.MyCommand.Path
 $workspaceRoot = Split-Path -Parent $projectRoot
@@ -58,10 +60,10 @@ if ($commandName -in @('connect', 'adb')) {
         if ($dockerInspectExitCode -eq 0 -and @($running) -contains $containerName) {
             $dockerArguments = @(
                 'exec', '-i', '-w', '/workspace/android-client',
-                '-e', 'ANDROID_USER_HOME=/workspace/android-client/adb',
-                '-e', 'ADB_VENDOR_KEYS=/workspace/android-client/adb',
+                '-e', 'ANDROID_USER_HOME=/workspace/opensagetv-vibe-android-client/persistent/adb',
+                '-e', 'ADB_VENDOR_KEYS=/workspace/opensagetv-vibe-android-client/persistent/adb',
                 '-e', 'SAGETV_WORKSPACE=/workspace/android-client',
-                '-e', 'SAGETV_MCP_CONFIG=/workspace/android-client/config/firetv.toml',
+                '-e', 'SAGETV_MCP_CONFIG=/workspace/opensagetv-vibe-android-client/persistent/config/firetv.toml',
                 '-e', 'PYTHONPATH=/workspace/android-client/mcp/src',
                 '-e', 'PYTHONDONTWRITEBYTECODE=1',
                 '-e', 'PYTHONUNBUFFERED=1'

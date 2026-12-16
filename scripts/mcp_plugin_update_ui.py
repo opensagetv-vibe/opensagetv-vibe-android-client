@@ -46,10 +46,11 @@ try:
     if args.action!='exit':
         owner=ROOT
         if args.task_id=='MCP-PLUGIN-INSTALL-001':
-            owner=ROOT.parent/'opensagetv-vibe-core-MCP-Plugin'
+            owner=ROOT.parent.parent / 'projects/opensagetv-vibe-core-MCP-Plugin'
             if not owner.is_dir():owner=ROOT.parent/'core-mcp-plugin'
             if not owner.is_dir():raise RuntimeError('Commissioning evidence owner unavailable')
-        out=owner/'artifacts/active'/args.task_id;out.mkdir(parents=True,exist_ok=True)
+        owner_name='opensagetv-vibe-core-MCP-Plugin' if args.task_id=='MCP-PLUGIN-INSTALL-001' else 'opensagetv-vibe-android-client'
+        out=(owner.parents[1] if owner.parent.name=='projects' else owner.parent)/'artifacts'/owner_name/'active'/args.task_id;out.mkdir(parents=True,exist_ok=True)
         filename='plugin-ui-'+str(time.time_ns())+'.png';adb.screenshot(out/filename)
         print(json.dumps({'context':context,'screenshot':str(out/filename),'state':api.ui_state(context)}))
 finally:

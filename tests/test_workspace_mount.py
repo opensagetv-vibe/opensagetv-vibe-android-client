@@ -20,7 +20,7 @@ class WorkspaceMountTests(unittest.TestCase):
         self.assertIn('OPENSAGETV_VIBE_ANDROID_PROJECT_ROOT="$ROOT"', text)
         self.assertIn('CONTAINER_WORKSPACE=/workspace/android-client', text)
         self.assertIn('docker exec -i -w "$CONTAINER_WORKSPACE" "$UNIFIED_CONTAINER"', text)
-        self.assertIn('ADB_VENDOR_KEYS="$CONTAINER_WORKSPACE/adb"', text)
+        self.assertIn('ADB_VENDOR_KEYS="$CONTAINER_WORKSPACE/../../workspace/opensagetv-vibe-android-client/persistent/adb"', text)
         self.assertNotIn("docker compose", text)
         self.assertNotIn("OPENSAGETV_VIBE_ANDROID_STANDALONE", text)
         self.assertNotIn("run --rm", text)
@@ -53,7 +53,7 @@ class WorkspaceMountTests(unittest.TestCase):
         if os.environ.get("OPENSAGETV_VIBE_BUILD_ENV_ROOT"):
             candidates.append(Path(os.environ["OPENSAGETV_VIBE_BUILD_ENV_ROOT"]))
         candidates.extend((
-            ROOT.parent / "opensagetv-vibe-build-env",
+            ROOT.parent.parent / 'projects/opensagetv-vibe-build-env',
             ROOT.parent / "release-manifest",
         ))
         build_env = next(

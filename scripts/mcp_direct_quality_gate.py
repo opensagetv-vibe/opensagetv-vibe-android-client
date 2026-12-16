@@ -70,7 +70,7 @@ if args.buffer_adaptive_network:
     if not args.hls or not args.network_reverse or args.mim_test_override or args.quality_fault or args.fallback or args.runtime_rate:
         raise SystemExit('Buffer policy gate requires owned HLS/reverse delivery without manual/fault/runtime profiles')
     expected_task='HLS-005'
-if OUT!=(ROOT/'artifacts/active'/expected_task).resolve():raise SystemExit('Use the owning '+expected_task+' output directory')
+if OUT!=((ROOT.parent.parent / 'workspace/opensagetv-vibe-android-client/tmp/active')/expected_task).resolve():raise SystemExit('Use the owning '+expected_task+' output directory')
 if args.capture_ready_file and (not args.native_qsv_check or args.capture_ready_file.resolve().parent!=OUT):raise SystemExit('Capture marker requires the native QSV owning output directory')
 OUT.mkdir(parents=True,exist_ok=True)
 env=load_test_environment();serial=env.device_serial();server=env.server_address()
@@ -84,10 +84,10 @@ if api._request('server.activity').get('safeToRestart') is not True:raise System
 media=api.resolve_exact_path(fixture);media_id=media.get('mediaFileId')
 if not media_id:raise SystemExit('Canonical fixture unavailable')
 stamp=time.strftime('%Y%m%dT%H%M%SZ',time.gmtime())
-apk=ROOT/'artifacts/firetv/OpenSageTV-Vibe-Android-Client-debug.apk'
+apk=(ROOT.parent.parent / 'workspace/opensagetv-vibe-android-client/output/packages/OpenSageTV-Vibe-Android-Client-debug.apk')
 if args.candidate_apk:
     candidate=args.candidate_apk.resolve()
-    if candidate!=(ROOT/'source/dev/android-tv/build/outputs/apk/debug/android-tv-debug.apk').resolve():raise SystemExit('Exact built debug APK required')
+    if candidate!=(ROOT/'../../workspace/opensagetv-vibe-android-client/tmp/gradle-build/dev/android-tv/outputs/apk/debug/android-tv-debug.apk').resolve():raise SystemExit('Exact built debug APK required')
     apk=candidate
 with apk.open('rb') as apk_file:apk_sha=hashlib.file_digest(apk_file,'sha256').hexdigest()
 client=MCPProcess();adb=AdbClient(serial,'opensagetv.vibe.miniclient.debug')

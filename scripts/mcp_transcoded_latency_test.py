@@ -90,7 +90,7 @@ if TASK=='TRANSPORT-044' and not GPUAMDLINUX:raise SystemExit('Native AMD requir
 if TASK=='TRANSPORT-045' and not (GPUNV172 or GPUNV172WSL):raise SystemExit('Returned NVIDIA requires explicit native/WSL172 alias')
 if TASK=='TRANSPORT-045' and os.environ.get('LATENCY_RUNTIME')=='1' and os.environ.get('LATENCY_SITE_OFF')!='1' and os.environ.get('LATENCY_SKIP_OVERRIDES')!='1':
  assert os.environ.get('LATENCY_ADAPTIVE')=='1','In-place controller override gate requires adaptive playback enabled, not just runtime capability'
-out=ROOT/'artifacts/active'/('GFX-003' if GFX_CHILD else TASK);out.mkdir(parents=True,exist_ok=True)
+out=(ROOT.parent.parent / 'workspace/opensagetv-vibe-android-client/tmp/active')/('GFX-003' if GFX_CHILD else TASK);out.mkdir(parents=True,exist_ok=True)
 stamp=time.strftime('%Y%m%dT%H%M%SZ',time.gmtime());r={'passed':False,'rows':[],'task':'GFX-003' if GFX_CHILD else TASK,'parentTask':TASK if GFX_CHILD else None};checkpoint=False;lease=False;original_cc=None;context=None;core=None;original_rate=None;owns_connection=False;active_override=None
 def snap():
  s=a.player_state_snapshot()

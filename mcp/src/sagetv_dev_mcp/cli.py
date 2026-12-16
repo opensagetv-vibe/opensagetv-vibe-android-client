@@ -49,7 +49,7 @@ def main() -> int:
         connect(adb)
 
         if args.command == "install":
-            apk = (Path(args.apk).expanduser().resolve() if args.apk else cfg.artifact_dir / "OpenSageTV-Vibe-Android-Client-debug.apk")
+            apk = (Path(args.apk).expanduser().resolve() if args.apk else Path(__file__).resolve().parents[3].parent.parent / 'workspace/opensagetv-vibe-android-client/output/packages/OpenSageTV-Vibe-Android-Client-debug.apk')
             detected = adb.detect_apk_package(apk)
             print(f"Verified APK package: {detected}")
             print(adb.install_dev_apk(apk, clean=args.clean))

@@ -28,7 +28,7 @@ SETTINGS = (
 def state_path(serial: str) -> Path:
     workspace = Path(os.environ.get("SAGETV_WORKSPACE", Path(__file__).resolve().parents[1]))
     identity = hashlib.sha256(serial.encode("utf-8")).hexdigest()[:16]
-    return workspace / "artifacts" / "firetv" / "test-session-state" / f"keep-awake-{identity}.json"
+    return (workspace.parent.parent / 'workspace/opensagetv-vibe-android-client/tmp/active/legacy-captures/test-session-state') / f"keep-awake-{identity}.json"
 
 
 def adb(serial: str, *arguments: str, check: bool = True) -> str:

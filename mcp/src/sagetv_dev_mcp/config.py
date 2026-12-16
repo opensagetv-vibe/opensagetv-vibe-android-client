@@ -510,7 +510,7 @@ class Config:
     device: str
     dev_package: str = DEFAULT_DEV_PACKAGE
     adb: str = "adb"
-    artifact_dir: Path = Path("artifacts/firetv")
+    artifact_dir: Path = Path(str((Path(__file__).resolve().parents[3].parent.parent / 'workspace/opensagetv-vibe-android-client/tmp/active') / 'legacy-captures'))
     aapt: str = ""
     install_timeout_seconds: float = DEFAULT_INSTALL_TIMEOUT_SECONDS
 
@@ -526,7 +526,14 @@ def load_config() -> Config:
     dev_package = os.environ.get("SAGETV_DEV_PACKAGE", _string(data.get("dev_package"), DEFAULT_DEV_PACKAGE))
     if dev_package != DEFAULT_DEV_PACKAGE and dev_package.startswith("jvl.sage.miniclient"):
         raise RuntimeError("Refusing production/upstream SageTV package namespace as MCP dev_package")
-    artifact_dir = Path(os.environ.get("SAGETV_ARTIFACT_DIR", data.get("artifact_dir", "artifacts/firetv"))).expanduser().resolve()
+    artifact_value = os.environ.get("SAGETV_ARTIFACT_DIR", data.get("artifact_dir", str(Config.artifact_dir)))
+    # Translate only the retired default, preserving explicit custom targets.
+    if str(artifact_value).replace('\\', '/').rstrip('/') in (
+        'artifacts/firetv', '/workspace/opensagetv-vibe-android-client/output/firetv',
+        str(Path(__file__).resolve().parents[3] / 'artifacts/firetv').replace('\\', '/'),
+    ):
+        artifact_value = Config.artifact_dir
+    artifact_dir = Path(artifact_value).expanduser().resolve()
     artifact_dir.mkdir(parents=True, exist_ok=True)
     return Config(
         device=device,

@@ -11,6 +11,7 @@ import statistics
 import subprocess
 
 ROOT=Path(__file__).resolve().parents[1]
+WORKSPACE=ROOT.parents[1] if ROOT.parent.name=='projects' else ROOT.parent
 PRESETS={'720':(1010,40,135,40,[135,24,1010,672]),
          '1080':(1514,60,202,60,[202,35,1515,1008]),
          # Authored720x576 square-pixel PAL fixture: narrower than720x480.
@@ -49,9 +50,9 @@ def main():
     parser.add_argument('capture',type=Path)
     parser.add_argument('--resolution',choices=tuple(PRESETS),default='720',
         help='Explicit observed Non-Pro fixture preset, not an automatic TV crop')
-    parser.add_argument('--ffmpeg',type=Path,default=ROOT.parent/'opensagetv-vibe-ffmpeg-mim/output/windows-x64/ffmpeg.real.exe')
+    parser.add_argument('--ffmpeg',type=Path,default=ROOT.parent/'../workspace/opensagetv-vibe-ffmpeg-mim/output/windows-x64/ffmpeg.real.exe')
     parser.add_argument('--output',type=Path,help='Explicit unique active-evidence report for a different fixed preset')
-    args=parser.parse_args();capture=args.capture.resolve();active=(ROOT/'artifacts/active').resolve()
+    args=parser.parse_args();capture=args.capture.resolve();active=(WORKSPACE/'workspace/opensagetv-vibe-android-client/tmp/active').resolve()
     if not capture.is_relative_to(active) or not capture.is_file():parser.error('Owning project active capture required')
     ff=args.ffmpeg.resolve()
     if not ff.is_file():parser.error('Explicit existing FFmpeg engine required')
@@ -61,7 +62,7 @@ def main():
         capture_output=True,check=True,timeout=30)
     result=field_id_metrics(decoded.stdout,width,height)
     if result['frames']<30:raise RuntimeError('Insufficient actual capture frames')
-    result.update(capture=str(capture.relative_to(ROOT)),captureSha256=hashlib.sha256(capture.read_bytes()).hexdigest(),
+    result.update(capture=str(capture.relative_to(WORKSPACE)),captureSha256=hashlib.sha256(capture.read_bytes()).hexdigest(),
         fixedTvRectangle=tv,fixedIdRegion=[x,y,width,height],
         interpretation='Sampled original-field IDs only. Require matching native60fps control, scoped HDMI receipt and runtime cadence. Frame mode intentionally selects one parity; Field mode needs both original fields. No acoustic-sync/first-photon proof.')
     output=args.output.resolve() if args.output else capture.with_suffix('.ids.json')

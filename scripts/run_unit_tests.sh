@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+export PYTHONDONTWRITEBYTECODE=1
+export PYTHONPYCACHEPREFIX="$ROOT/../../workspace/opensagetv-vibe-android-client/tmp/pycache"
+python3 "$ROOT/workspace.py" >/dev/null
 cd "$ROOT"
 # Numerical analysis tests are host tooling, not APK/MCP runtime dependencies.
 # Use a disposable environment when the SDK Python lacks the pinned test-only
@@ -28,6 +31,6 @@ PYTHONPATH=mcp/src python3 -m unittest discover -s mcp/tests -p 'test_*.py'
 bash -n dev.sh update.sh commission_test_environment.sh scripts/*.sh docker/entrypoint.sh
 (
   cd "$ROOT/source/dev"
-  ./gradlew --no-daemon :core:test
+  ./gradlew --no-daemon --project-cache-dir "$ROOT/../../workspace/opensagetv-vibe-android-client/tmp/gradle-project-cache/dev" :core:test
 )
 echo "PASS: scaffold unit/static tests"

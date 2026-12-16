@@ -26,9 +26,9 @@ def main() -> int:
     parser.add_argument("--report", default="")
     args = parser.parse_args()
     alias = os.environ.get("SAGETV_TEST_DEVICE_ALIAS", "non_pro").strip() or "non_pro"
-    report = Path(args.report) if args.report else Path(
-        f"artifacts/firetv/media-stop-key-{alias.replace('_', '-')}.json"
-    )
+    project = Path(__file__).resolve().parents[1]
+    central = project.parent.parent / 'workspace/opensagetv-vibe-android-client/tmp/active/legacy-captures'
+    report = Path(args.report) if args.report else central / f"media-stop-key-{alias.replace('_', '-')}.json"
     evidence: dict = {"deviceAlias": alias, "status": "RUNNING"}
     client = MCPProcess()
     try:

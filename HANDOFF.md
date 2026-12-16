@@ -1,5 +1,44 @@
 # OpenSageTV Vibe Android Client handoff
 
+## 2026-12-16 source/workspace synchronization
+
+Build and test outputs now use the project's external workspace directories.
+The source validator accepts the clean Gradle command with its external
+project-cache argument. Validation, the host Python suite (1267 tests, 9
+expected skips, UTF-8 mode), task-order check and clean debug APK build pass.
+The container's full test wrapper could not fetch pinned test-only NumPy/SciPy
+because its PyPI TLS chain was rejected; this is not an APK/runtime test pass.
+No new Android playback behavior or binary release is claimed here.
+
+## Current local storage
+
+Run this project's `python workspace.py` from any directory to recreate
+`../../workspace/opensagetv-vibe-android-client/tmp`, `output` and `persistent`.
+Build/test/run entrypoints use these external folders; source stays here.
+`tmp` holds caches/staging/active captures; `output` holds packages, fixtures
+and compact results; `persistent` holds local settings, credentials and keys.
+Do not delete the whole workspace without backing up persistent data and
+private email. Missing folders are recreated; missing unique contents are not.
+Retire obsolete owned data to `workspace/_deleteme/opensagetv-vibe-android-client/` with its
+original relative path. Never empty it automatically. Emails belong only in
+`workspace/_EMAIL/` and never in Git/packages. Older artifact paths below are
+historical; see `workspace/shared/output/STOCK-CLEANUP-001/LAYOUT_MOVES.jsonl`
+for the hash-verified relocation map. Shared scripts now live in
+`projects/shared/scripts/`, but this project's initializer is self-contained.
+
+## Stock-only cleanup and central raw storage (2026-12-09)
+
+Raw captures/logs formerly under this project now resolve through workspace
+`artifacts/results/STOCK-CLEANUP-001/CAPTURE_RELOCATIONS.jsonl` plus `PROJECT_FIRST_RELOCATIONS.jsonl`, or exact
+retirement receipts. Ongoing evidence is under workspace
+`artifacts/opensagetv-vibe-android-client/active/`; retired data is in root `deleteme/`.
+Written task/results retain their original build, device, settings and scope;
+relocation does not establish a new PASS. Source/settings/current interfaces
+and canonical fixtures remain. Follow workspace `artifacts/README.md` and use
+`scripts/workspace-artifacts.py`; older project-local capture paths below are
+historical. Mesa/WSL investigations remain paused; no publication in cleanup.
+
+
 ## TRANSPORT-045 — scoped complete2026-12-09
 
 Scoped complete2026-12-09: native Windows172 first, then dedicated NVIDIA

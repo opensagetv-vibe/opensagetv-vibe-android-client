@@ -25,7 +25,7 @@ def main():
     parser.add_argument('--initial-report',type=Path,required=True)
     parser.add_argument('--output',type=Path,required=True)
     args=parser.parse_args()
-    active=(ROOT/'artifacts/active/RESUME-001').resolve()
+    active=((ROOT.parent.parent / 'workspace/opensagetv-vibe-android-client/tmp/active/RESUME-001')).resolve()
     initial_path=args.initial_report.resolve();output=args.output.resolve()
     require(initial_path.is_relative_to(active) and output.is_relative_to(active)
             and not output.exists(),'Exact existing input and new task output required')
@@ -42,14 +42,14 @@ def main():
     require(prior['initialHealth'].get('passed') is True and expected>=5000
             and abs(target-expected)<=5000 and age>=0
             and -5000<=actual-target<=age+5000,'Original first Watch did not retain actual padding')
-    os.environ['SAGETV_MCP_CONFIG']=str(ROOT/'config/firetv.toml')
+    os.environ['SAGETV_MCP_CONFIG']=str(ROOT/'../../workspace/opensagetv-vibe-android-client/persistent/config/firetv.toml')
     os.environ['SAGETV_TEST_SERVER_ALIAS']='stock-compatibility'
     os.environ['SAGETV_TEST_DEVICE_ALIAS']='firetv-non-pro'
     environment=load_test_environment()
     require(prior.get('server')==environment.server_address(),
             'Original report must match the commissioned stock server')
     client=MCPProcess(command=child_command('firetv-non-pro','stock-compatibility'))
-    report={'status':'STARTING','parent':str(initial_path.relative_to(ROOT)),
+    report={'status':'STARTING','parent':str(initial_path),
             'initialWitness':{'paddingMs':expected,'targetMs':target,'actualMs':actual,'ageMs':age},
             'qualification':'Same first Watch, no corrective Watch/Seek, original driver owns cleanup'}
     def save(): output.write_text(json.dumps(report,indent=2)+'\n')

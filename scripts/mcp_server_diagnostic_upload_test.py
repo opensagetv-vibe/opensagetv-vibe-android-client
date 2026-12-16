@@ -62,11 +62,11 @@ def main():
     parser.add_argument('--output', required=True, type=Path)
     args = parser.parse_args()
     output = args.output.resolve()
-    active = (ROOT/'artifacts/active/DIAG-002').resolve()
+    active = ((ROOT.parent.parent / 'workspace/opensagetv-vibe-android-client/tmp/active/DIAG-002')).resolve()
     if not output.is_relative_to(active) or output.exists():
         raise ValueError('Use a new explicit artifacts/active/DIAG-002 output')
     output.parent.mkdir(parents=True, exist_ok=True)
-    data = tomllib.loads((ROOT/'config/firetv.toml').read_text())
+    data = tomllib.loads((ROOT/'../../workspace/opensagetv-vibe-android-client/persistent/config/firetv.toml').read_text())
     selected = data['servers'][args.server]
     assert selected['address'] in ('192.168.10.185', '192.168.10.175') and selected.get('stock') is True
     windows=selected['address']=='192.168.10.185'
@@ -87,10 +87,10 @@ def main():
     for key, value in {'SAGETV_WORKSPACE': '/workspace/android-client',
                        'SAGETV_TEST_DEVICE_ALIAS': args.device_alias,
                        'SAGETV_TEST_SERVER_ALIAS': selected['alias'],
-                       'SAGETV_MCP_CONFIG': '/workspace/android-client/config/firetv.toml',
+                       'SAGETV_MCP_CONFIG': '/workspace/opensagetv-vibe-android-client/persistent/config/firetv.toml',
                        'PYTHONPATH': '/workspace/android-client/mcp/src',
-                       'ANDROID_USER_HOME': '/workspace/android-client/adb',
-                       'ADB_VENDOR_KEYS': '/workspace/android-client/adb'}.items():
+                       'ANDROID_USER_HOME': '/workspace/opensagetv-vibe-android-client/persistent/adb',
+                       'ADB_VENDOR_KEYS': '/workspace/opensagetv-vibe-android-client/persistent/adb'}.items():
         command += ['-e', key+'='+value]
     command += ['opensagetv-vibe-dev', '/opt/opensagetv-vibe/android-python/bin/python3',
                 '-m', 'sagetv_dev_mcp.server']

@@ -13,7 +13,7 @@ PROJECT = Path(os.environ.get("SAGETV_WORKSPACE", "/workspace"))
 WORKSPACE = Path(os.environ.get("SAGETV_WORKSPACE", "/workspace"))
 DEV_SRC = Path(os.environ.get("SAGETV_DEV_SOURCE", str(WORKSPACE / "source/dev")))
 EXISTING_SRC = Path(os.environ.get("SAGETV_EXISTING_SOURCE", str(WORKSPACE / "source/existing")))
-CFG = Path(os.environ.get("SAGETV_MCP_CONFIG", str(WORKSPACE / "config/firetv.toml")))
+CFG = Path(os.environ.get("SAGETV_MCP_CONFIG", str(WORKSPACE / "../../workspace/opensagetv-vibe-android-client/persistent/config/firetv.toml")))
 
 
 def version(cmd: list[str]) -> str:

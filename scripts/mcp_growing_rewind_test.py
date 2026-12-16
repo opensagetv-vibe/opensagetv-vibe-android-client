@@ -56,7 +56,7 @@ def main():
     args = p.parse_args()
     require(0 <= args.hold_seconds <= 45, 'Capture hold must be0..45 seconds')
     output = args.output.resolve()
-    require(output.is_relative_to((ROOT/'artifacts/active/GROW-001').resolve())
+    require(output.is_relative_to(((ROOT.parent.parent / 'workspace/opensagetv-vibe-android-client/tmp/active/GROW-001')).resolve())
             and not output.exists(), 'New explicit GROW-001 output required')
     os.environ['SAGETV_ARTIFACT_DIR'] = str(output.parent)
     env = load_test_environment()

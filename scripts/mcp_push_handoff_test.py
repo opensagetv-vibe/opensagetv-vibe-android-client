@@ -50,7 +50,7 @@ def main():
             and args.player in ('media3', 'exoplayer') and not args.forward_cache_trial),
             'Default queue qualification must not enable its debug override')
     out = args.output.resolve()
-    require(out.is_relative_to((ROOT/'artifacts/active'/args.task_id).resolve())
+    require(out.is_relative_to(((ROOT.parent.parent / 'workspace/opensagetv-vibe-android-client/tmp/active')/args.task_id).resolve())
             and not out.exists(), 'New explicit GROW-002 output required')
     require(args.old_id != args.new_id and (args.seed_ms == 0 or args.seed_ms > 60000)
             and 0 <= args.hold_seconds <= 45, 'Invalid handoff parameters')

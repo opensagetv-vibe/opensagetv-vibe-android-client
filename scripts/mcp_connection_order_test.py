@@ -213,7 +213,7 @@ def main() -> int:
             "reconnected": reconnected, "afterReconnectStatus": after_reconnect_status,
             "reconnectMode": reconnect_mode, "finalClosed": final_closed,
         })
-        output = ROOT / "artifacts" / "firetv" / (
+        output = (ROOT.parent.parent / 'workspace/opensagetv-vibe-android-client/tmp/active/legacy-captures') / (
             "connection-ordering-" + datetime.now().strftime("%Y%m%d-%H%M%S") + ".json"
         )
         output.parent.mkdir(parents=True, exist_ok=True)

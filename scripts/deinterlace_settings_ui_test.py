@@ -22,7 +22,7 @@ def main():
     args=parser.parse_args()
     root=Path(__file__).resolve().parents[1]
     output=args.output.resolve()
-    if not output.is_relative_to(root/'artifacts/active/INTERLACE-008'):
+    if not output.is_relative_to((root.parent.parent / 'workspace/opensagetv-vibe-android-client/tmp/active/INTERLACE-008')):
         parser.error('output must be under artifacts/active/INTERLACE-008')
     output.parent.mkdir(parents=True,exist_ok=True)
     adb=AdbClient(configured_device_serial(),'opensagetv.vibe.miniclient.debug')

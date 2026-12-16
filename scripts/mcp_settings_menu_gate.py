@@ -14,13 +14,13 @@ from sagetv_dev_mcp.adb import AdbClient
 from sagetv_dev_mcp.config import load_test_environment
 import android_test_keep_awake as awake
 
-OUT=ROOT/'artifacts/active/SETTINGS-001';OUT.mkdir(parents=True,exist_ok=True)
+OUT=(ROOT.parent.parent / 'workspace/opensagetv-vibe-android-client/tmp/active/SETTINGS-001');OUT.mkdir(parents=True,exist_ok=True)
 stamp=time.strftime('%Y%m%dT%H%M%SZ',time.gmtime())
 env=load_test_environment()
 if env.device_serial()!='192.168.10.25:5555':raise SystemExit('Exact commissioned Non-Pro25 required')
 package='opensagetv.vibe.miniclient.debug'
 adb=AdbClient(env.device_serial(),package)
-apk=ROOT/'source/dev/android-tv/build/outputs/apk/debug/android-tv-debug.apk'
+apk=ROOT/'../../workspace/opensagetv-vibe-android-client/tmp/gradle-build/dev/android-tv/outputs/apk/debug/android-tv-debug.apk'
 rows=[];cleanup={};checkpoint=False;lease=False;passed=False;failure=None
 baseline=None;apk_sha=None
 LIVE_STATUS={'client_diagnostics_web/status','server_diagnostics/status'}

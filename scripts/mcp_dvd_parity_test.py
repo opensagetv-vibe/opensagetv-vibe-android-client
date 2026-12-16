@@ -23,7 +23,7 @@ def main():
     p.add_argument('--output', type=Path, required=True)
     args = p.parse_args()
     out = args.output.resolve()
-    require(out.is_relative_to((ROOT/'artifacts/active/EXT-014').resolve())
+    require(out.is_relative_to(((ROOT.parent.parent / 'workspace/opensagetv-vibe-android-client/tmp/active/EXT-014')).resolve())
             and not out.exists(), 'New explicit EXT-014 output required')
     env = load_test_environment()
     require(env.device_serial() == '192.168.10.25:5555'

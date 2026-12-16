@@ -29,12 +29,12 @@ def child_command(device: str, server: str) -> list[str] | None:
     command = ['docker', 'exec', '-i', '-w', '/workspace/android-client']
     for key, value in {
             'SAGETV_WORKSPACE': '/workspace/android-client',
-            'SAGETV_MCP_CONFIG': '/workspace/android-client/config/firetv.toml',
+            'SAGETV_MCP_CONFIG': '/workspace/opensagetv-vibe-android-client/persistent/config/firetv.toml',
             'SAGETV_TEST_DEVICE_ALIAS': device, 'SAGETV_TEST_SERVER_ALIAS': server,
             'PYTHONPATH': '/workspace/android-client/mcp/src',
-            'SAGETV_ARTIFACT_DIR': '/workspace/android-client/artifacts/active/RESUME-001',
-            'ANDROID_USER_HOME': '/workspace/android-client/adb',
-            'ADB_VENDOR_KEYS': '/workspace/android-client/adb'}.items():
+            'SAGETV_ARTIFACT_DIR': '/workspace/opensagetv-vibe-android-client/tmp/active/RESUME-001',
+            'ANDROID_USER_HOME': '/workspace/opensagetv-vibe-android-client/persistent/adb',
+            'ADB_VENDOR_KEYS': '/workspace/opensagetv-vibe-android-client/persistent/adb'}.items():
         command += ['-e', key + '=' + value]
     return command + ['opensagetv-vibe-dev',
                       '/opt/opensagetv-vibe/android-python/bin/python3',
@@ -56,7 +56,7 @@ def main() -> int:
     parser.add_argument('--output', required=True, type=Path)
     args = parser.parse_args()
     output = args.output.resolve()
-    require(output.is_relative_to((ROOT/'artifacts/active/RESUME-001').resolve())
+    require(output.is_relative_to(((ROOT.parent.parent / 'workspace/opensagetv-vibe-android-client/tmp/active/RESUME-001')).resolve())
             and not output.exists(), 'Use a new explicit RESUME-001 output')
     require(5000 <= args.bookmark_ms <= 600000, 'Bookmark must be5..600 seconds')
     require(0 <= args.hold_seconds <= 60, 'Capture hold must be0..60 seconds')
@@ -64,9 +64,9 @@ def main() -> int:
             'HDMI requires at least20 seconds live hold before device mutation')
     os.environ['SAGETV_TEST_DEVICE_ALIAS'] = args.device
     os.environ['SAGETV_TEST_SERVER_ALIAS'] = args.server
-    os.environ['SAGETV_ARTIFACT_DIR'] = str(ROOT/'artifacts/active/RESUME-001')
+    os.environ['SAGETV_ARTIFACT_DIR'] = str((ROOT.parent.parent / 'workspace/opensagetv-vibe-android-client/tmp/active/RESUME-001'))
     if os.name == 'nt':
-        os.environ['SAGETV_MCP_CONFIG'] = str(ROOT/'config/firetv.toml')
+        os.environ['SAGETV_MCP_CONFIG'] = str(ROOT/'../../workspace/opensagetv-vibe-android-client/persistent/config/firetv.toml')
     environment = load_test_environment()
     fixtures = [f for f in environment.fixture_cases(enabled_only=True)
                 if f.get('id') == args.fixture]
@@ -200,7 +200,7 @@ def main() -> int:
                             '--output', str(capture), '--duration', '6',
                             '--ready-file', str(output.with_suffix('.ready.json'))],
                            check=True, timeout=50)
-            report['hdmiCapture'] = str(capture.relative_to(ROOT))
+            report['hdmiCapture'] = str(capture)
             report['visualStatus'] = 'PENDING_INDEPENDENT_REVIEW'
         if args.hold_seconds:
             time.sleep(args.hold_seconds)

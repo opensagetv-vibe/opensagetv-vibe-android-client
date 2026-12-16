@@ -7,7 +7,7 @@ active_device = "primary"
 active_server = "vibe"
 dev_package = "opensagetv.vibe.miniclient.debug"
 adb = "adb"
-artifact_dir = "/workspace/android-client/artifacts/firetv"
+artifact_dir = "/workspace/artifacts/opensagetv-vibe-android-client/active/legacy-captures"
 aapt = "/opt/android-sdk/build-tools/29.0.2/aapt"
 
 [identities]

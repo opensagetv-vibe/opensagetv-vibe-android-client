@@ -1,5 +1,21 @@
 # OpenSageTV Vibe Android Client
 
+## Current local storage
+
+Run this project's `python workspace.py` from any directory to recreate
+`../../workspace/opensagetv-vibe-android-client/tmp`, `output` and `persistent`.
+Build/test/run entrypoints use these external folders; source stays here.
+`tmp` holds caches/staging/active captures; `output` holds packages, fixtures
+and compact results; `persistent` holds local settings, credentials and keys.
+Do not delete the whole workspace without backing up persistent data and
+private email. Missing folders are recreated; missing unique contents are not.
+Retire obsolete owned data to `workspace/_deleteme/opensagetv-vibe-android-client/` with its
+original relative path. Never empty it automatically. Emails belong only in
+`workspace/_EMAIL/` and never in Git/packages. Older artifact paths below are
+historical; see `workspace/shared/output/STOCK-CLEANUP-001/LAYOUT_MOVES.jsonl`
+for the hash-verified relocation map. Shared scripts now live in
+`projects/shared/scripts/`, but this project's initializer is self-contained.
+
 Development1251 makes generated font atlases connection-local rather than
 reusing unversioned rasterizer pixels from disk. Stock glyphmap IDs cannot
 distinguish a server JVM/font change; artwork, font streams and user settings
@@ -179,8 +195,11 @@ MiniClient, its Docker build workflow, host tests, and guarded MCP/ADB tooling.
 It is self-contained and can be developed independently from Codex or any
 other AI tool.
 
-The protected source project `SageTV-MiniClient-Dev` is a known-good reference,
-not a build dependency. Do not modify it from this repository.
+The old nested `SageTV-MiniClient-Dev` snapshot (v0.5.75) was explicitly retired
+by the user on2026-12-09; it was not a build dependency. Its old ADB/signing
+identities and settings are preserved privately under workspace
+`state/identities/opensagetv-vibe-android-client/legacy-v0.5.75/`. Current ADB
+keys, Git history and frozen `source/existing` remain unchanged.
 
 The sibling `opensagetv-vibe-logo` repository is the authoritative branding
 source. Android test, validation, build, and bundle commands regenerate its

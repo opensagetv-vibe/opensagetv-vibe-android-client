@@ -11,7 +11,7 @@ def unified_dockerfile() -> Path:
         candidates.append(Path(os.environ["OPENSAGETV_VIBE_BUILD_ENV_ROOT"]) / "Dockerfile")
     candidates.extend(
         (
-            ROOT.parent / "opensagetv-vibe-build-env" / "Dockerfile",
+            ROOT.parent.parent / 'projects/opensagetv-vibe-build-env' / "Dockerfile",
             ROOT.parent / "release-manifest" / "Dockerfile",
         )
     )
@@ -69,10 +69,10 @@ class DualAndroidToolchainTests(unittest.TestCase):
     def test_existing_build_explicitly_uses_jdk8(self):
         text = (ROOT / "docker/entrypoint.sh").read_text()
         self.assertIn(
-            "JAVA_HOME=/opt/java/jdk8 PATH=/opt/java/jdk8/bin:$PATH ./gradlew --no-daemon :android-tv:assembleDebug",
+            'JAVA_HOME=/opt/java/jdk8 PATH=/opt/java/jdk8/bin:$PATH ./gradlew --no-daemon --project-cache-dir "$SAGETV_ANDROID_DATA/tmp/gradle-project-cache/existing" :android-tv:assembleDebug',
             text,
         )
-        self.assertIn("./gradlew --no-daemon clean :android-tv:assembleDebug", text)
+        self.assertIn('clean :android-tv:assembleDebug', text)
 
 
 if __name__ == "__main__":

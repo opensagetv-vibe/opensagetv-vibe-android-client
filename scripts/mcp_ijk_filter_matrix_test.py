@@ -11,7 +11,7 @@ environment=load_test_environment();a=m.adb
 SERVER=environment.server_address('vibe')
 assert environment.server_address()==SERVER and environment.device()['alias']=='firetv-non-pro'
 assert a.serial==environment.device_serial('non_pro')
-out=ROOT/'artifacts/active/TRANSPORT-032';out.mkdir(parents=True,exist_ok=True)
+out=(ROOT.parent.parent / 'workspace/opensagetv-vibe-android-client/tmp/active/TRANSPORT-032');out.mkdir(parents=True,exist_ok=True)
 stamp=time.strftime('%Y%m%dT%H%M%SZ',time.gmtime());path=out/(stamp+'-ijk-filter-matrix.json')
 report={'passed':False,'task':'TRANSPORT-032','server':SERVER,'rows':[]}
 checkpoint=False;power=None;owns=False;core=None;context=None;original_cc=None
@@ -57,7 +57,7 @@ try:
                 marker.write_text(json.dumps(dict(scopeVerified=True,scope=row['scope'],
                     expiresAtMs=int((time.time()+12)*1000),state=expected,
                     fixture='/var/media/OpenSageTV_Vibe_Tests/VibeFields-480i-TFF-MPEG2-AC3.ts'))+'\n')
-                print('HDMI_READY '+str(marker.relative_to(ROOT)),flush=True)
+                print('HDMI_READY '+str(marker),flush=True)
                 time.sleep(12)
             row['seek']=m.dev_server_seek_time(target_ms=25000,tolerance_ms=4000,timeout_s=30)
             assert row['seek'].get('passed'),'Actual IJK seek failed'
@@ -78,5 +78,5 @@ finally:
     if checkpoint:report['restore']=a.restore_settings();report['passed']=report['passed'] and report['restore'].get('restored') is True
     if power:report['powerRestore']=awake.end(a.serial,power,'automated');report['passed']=report['passed'] and report['powerRestore'].get('restored') is True
     a.close();path.write_text(json.dumps(report,indent=2)+'\n')
-print(json.dumps({'passed':report['passed'],'report':str(path.relative_to(ROOT))}),flush=True)
+print(json.dumps({'passed':report['passed'],'report':str(path)}),flush=True)
 raise SystemExit(0 if report['passed'] else 1)

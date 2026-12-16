@@ -14,7 +14,7 @@ class DebugKeystoreTests(unittest.TestCase):
         self.assertIn('"$PROJECT/scripts/ensure_debug_keystore.sh"', entrypoint)
         self.assertLess(
             entrypoint.index('"$PROJECT/scripts/ensure_debug_keystore.sh"'),
-            entrypoint.index("./gradlew --no-daemon clean :android-tv:assembleDebug"),
+            entrypoint.index("clean :android-tv:assembleDebug"),
         )
 
     def test_generator_matches_sagetv_gradle_alias(self):

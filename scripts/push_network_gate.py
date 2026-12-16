@@ -15,7 +15,7 @@ def run():
  assert args.run_non_pro_stock232,'Explicit commissioned test required'
  spec=importlib.util.spec_from_file_location('c',commission_path());c=importlib.util.module_from_spec(spec);spec.loader.exec_module(c);cfg=c.configuration()
  assert cfg['address']=='192.168.10.232' and cfg['unraid_container_name']==CONTAINER
- out=ROOT/'artifacts/active'/args.task;out.mkdir(parents=True,exist_ok=True)
+ out=(ROOT.parent.parent / 'workspace/opensagetv-vibe-android-client/tmp/active')/args.task;out.mkdir(parents=True,exist_ok=True)
  result={'passed':False,'profileKbps':int(args.kbps),'physicalVpn':False};child=None;control=None
  try:
   with c.ssh(cfg) as ssh:

@@ -243,7 +243,9 @@ def main() -> int:
         print(f"EMBEDDED PREVIEW: FAIL\n{exc}", file=sys.stderr)
         return 1
     finally:
-        output = Path(args.output or f"artifacts/firetv/{args.label}.json")
+        project = Path(__file__).resolve().parents[1]
+        central = project.parent.parent / 'workspace/opensagetv-vibe-android-client/tmp/active/legacy-captures'
+        output = Path(args.output) if args.output else central / f"{args.label}.json"
         if not output.is_absolute():
             output = Path(os.environ.get("SAGETV_WORKSPACE", Path.cwd())) / output
         output.parent.mkdir(parents=True, exist_ok=True)

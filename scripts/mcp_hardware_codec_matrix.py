@@ -610,7 +610,7 @@ def main() -> int:
 
     results: list[dict] = []
     storage_warmup: list[dict] = []
-    artifact_root = Path(os.environ.get("SAGETV_ARTIFACT_DIR", "artifacts/firetv"))
+    artifact_root = Path(os.environ.get("SAGETV_ARTIFACT_DIR", str((Path(__file__).resolve().parents[1].parent.parent / 'workspace/opensagetv-vibe-android-client/tmp/active') / 'legacy-captures')))
     artifact_root.mkdir(parents=True, exist_ok=True)
     resume_suffix = "-safety-only" if args.safety_only else (
         f"-from-{Path(args.start_at).stem}" if args.start_at else "")

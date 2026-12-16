@@ -23,7 +23,7 @@ def main():
     args = p.parse_args()
     require(0 <= args.failure_hold_seconds <= 30, 'Bounded failure capture hold required')
     out = args.output.resolve()
-    require(out.is_relative_to((ROOT/'artifacts/active/EXT-015').resolve())
+    require(out.is_relative_to(((ROOT.parent.parent / 'workspace/opensagetv-vibe-android-client/tmp/active/EXT-015')).resolve())
             and not out.exists(), 'New explicit EXT-015 output required')
     env = load_test_environment()
     require(env.device_serial() == '192.168.10.25:5555'
