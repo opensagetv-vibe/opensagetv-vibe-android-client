@@ -209,7 +209,8 @@ try:
     if release_with_recording:
         # A release A/V smoke may coexist with one unrelated recording, but
         # concurrent timings must never become isolated latency evidence.
-        assert task == 'TRANSPORT-027' and SERVER == '192.168.10.232'
+        assert task == 'TRANSPORT-027' and e.active_server == 'vibe'
+        assert SERVER == e.server_address('vibe')
         assert os.environ.get('PATH_LATENCY_MODES') == 'hls'
         assert activity.get('recordingCount') == 1 and activity.get('connectedClientCount') == 0
         report['concurrentRecording'] = True
