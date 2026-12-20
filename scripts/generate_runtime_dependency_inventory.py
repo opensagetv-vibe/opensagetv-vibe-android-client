@@ -158,7 +158,7 @@ def main() -> int:
     parser.add_argument(
         "--input",
         type=Path,
-        default=Path("artifacts/reports/gradle-runtime-dependencies.txt"),
+        default=Path(__file__).resolve().parents[3] / "workspace/opensagetv-vibe-android-client/output/reports/gradle-runtime-dependencies.txt",
     )
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()

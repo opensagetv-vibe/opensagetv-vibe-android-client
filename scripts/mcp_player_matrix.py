@@ -1068,7 +1068,7 @@ def write_report(report: dict[str, Any], requested: str) -> Path:
     if requested:
         path = Path(requested).expanduser()
     else:
-        artifact_dir = Path(os.environ.get("SAGETV_ARTIFACT_DIR", Path(__file__).resolve().parents[1] / "artifacts" / "firetv"))
+        artifact_dir = Path(os.environ.get("SAGETV_ARTIFACT_DIR", Path(__file__).resolve().parents[3] / "workspace" / "opensagetv-vibe-android-client" / "tmp" / "active" / "MATRIX-003"))
         path = artifact_dir / f"{datetime.now().strftime('%Y%m%d_%H%M%S')}_player_full_matrix.json"
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(report, indent=2, sort_keys=True), encoding="utf-8")

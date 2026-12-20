@@ -536,7 +536,7 @@ def generate(output: Path, duration: float, ffmpeg: str, ffprobe: str) -> list[d
 
 def main() -> int:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--output-dir", default="artifacts/test-media/hardware-codec")
+    parser.add_argument("--output-dir", default=Path(__file__).resolve().parents[3] / "workspace/opensagetv-vibe-android-client/output/test-media/hardware-codec")
     parser.add_argument("--duration", type=float, default=6.0)
     parser.add_argument("--ffmpeg", default=os.environ.get("FFMPEG", ""))
     parser.add_argument("--ffprobe", default=os.environ.get("FFPROBE", ""))

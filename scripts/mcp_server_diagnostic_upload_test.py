@@ -64,7 +64,7 @@ def main():
     output = args.output.resolve()
     active = ((ROOT.parent.parent / 'workspace/opensagetv-vibe-android-client/tmp/active/DIAG-002')).resolve()
     if not output.is_relative_to(active) or output.exists():
-        raise ValueError('Use a new explicit artifacts/active/DIAG-002 output')
+        raise ValueError('Use a new explicit workspace/opensagetv-vibe-android-client/tmp/active/DIAG-002 output')
     output.parent.mkdir(parents=True, exist_ok=True)
     data = tomllib.loads((ROOT/'../../workspace/opensagetv-vibe-android-client/persistent/config/firetv.toml').read_text())
     selected = data['servers'][args.server]

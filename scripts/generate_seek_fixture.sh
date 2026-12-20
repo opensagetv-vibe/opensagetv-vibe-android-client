@@ -11,7 +11,7 @@ set -euo pipefail
 # separate short file with generate_a53_seek_fixture.py --caption-interval 2.0.
 
 script_dir="$(cd "$(dirname "$0")" && pwd)"
-output_path="${1:-artifacts/test-media/VibeSeekTest-1080i-MPEG2-AC3-CC.ts}"
+output_path="${1:-$script_dir/../../../workspace/opensagetv-vibe-android-client/output/test-media/VibeSeekTest-1080i-MPEG2-AC3-CC.ts}"
 duration_seconds="${2:-900}"
 
 case "$duration_seconds" in

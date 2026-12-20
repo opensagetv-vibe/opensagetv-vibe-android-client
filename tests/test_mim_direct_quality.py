@@ -74,9 +74,9 @@ class DirectQualityBoundaries(unittest.TestCase):
     def test_responsive_hls_preserves_legacy_and_initial_source_position(self):
         session=(JAVA/'video/MimDirectSessionClient.java').read_text()
         self.assertIn('requestedHls && supportsResponsiveHls(capabilities.body)',session)
-        self.assertIn('if (responsive) path += "&hlsProfile=responsive"',session)
-        self.assertIn('responsive && !acceptedResponsiveHls(response.body,requestedBufferAheadMs)',session)
-        self.assertIn('acceptedResponsiveHls(response.body,acceptedBufferAheadMs)',session)
+        self.assertIn('if (responsive) path += shortSegments ? "&hlsProfile=responsive_fast" : "&hlsProfile=responsive"',session)
+        self.assertIn('responsive && !acceptedResponsiveHls(response.body,requestedBufferAheadMs,shortSegments)',session)
+        self.assertIn('acceptedResponsiveHls(response.body,acceptedBufferAheadMs,false)',session)
         for folder,name in [('media3','Media3MediaPlayerImpl'),('exoplayer2','Exo2MediaPlayerImpl')]:
             source=(JAVA/'video'/folder/(name+'.java')).read_text()
             self.assertIn('ownsResponsiveHls(this)',source)

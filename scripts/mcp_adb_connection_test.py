@@ -37,7 +37,7 @@ def main():
     root = Path(__file__).resolve().parents[1]
     output = args.output.resolve()
     if not output.is_relative_to(((root.parent.parent / 'workspace/opensagetv-vibe-android-client/tmp/active/ADB-003')).resolve()):
-        parser.error('output must be under artifacts/active/ADB-003')
+        parser.error('output must be under workspace/opensagetv-vibe-android-client/tmp/active/ADB-003')
     report = {'passed': False, 'transport': 'real MCP stdio', 'iterations': [],
               'scope': 'connection only; no app/server playback mutations'}
     try:

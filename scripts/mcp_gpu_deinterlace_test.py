@@ -92,7 +92,7 @@ def main() -> int:
     root=Path(__file__).resolve().parents[1]
     output=args.output.resolve()
     if not output.is_relative_to(((root.parent.parent / 'workspace/opensagetv-vibe-android-client/tmp/active')).resolve()):
-        parser.error('output must be inside artifacts/active/<stable-task-ID>/')
+        parser.error('output must be inside this project workspace tmp/active/<stable-task-ID>/')
     output.parent.mkdir(parents=True,exist_ok=True)
     result={'passed':False,'player':args.player,'streaming':args.streaming,
             'filter':args.filter,'fieldOrder':args.field_order,'outputRate':args.output_rate,

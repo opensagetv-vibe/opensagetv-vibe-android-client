@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Validate and remux a provenance-recorded VC-1 source for local testing.
 
-The output remains under ignored ``artifacts/test-media`` by default.  A source
+The output remains under the project workspace ``output/test-media`` by default. A source
 described as local-test-only (for example, one of Kodi's fair-use samples) must
 not be copied into a source handoff or release archive.
 """
@@ -29,7 +29,7 @@ def digest(path: Path) -> str:
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--input", required=True)
-    parser.add_argument("--output-dir", default="artifacts/test-media/hardware-codec/vc1")
+    parser.add_argument("--output-dir", default=Path(__file__).resolve().parents[3] / "workspace/opensagetv-vibe-android-client/output/test-media/hardware-codec/vc1")
     parser.add_argument("--source-url", required=True,
                         help="Canonical page or download URL for provenance")
     parser.add_argument("--license-note", required=True,

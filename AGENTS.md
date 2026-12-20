@@ -121,7 +121,7 @@ commit. The validator fails on a stale revision or completed ordered task.
   stock `.175` or using Core modifications only to make testing easier.
 - Never create release downloads, extracted verification trees, or independent
   Git clones as sibling directories under `C:\TMP_SAGETV_DOCKER\projects`.
-  Put disposable work under the workspace-level `artifacts/temp` directory
+  Put disposable work under `../../workspace/opensagetv-vibe-android-client/tmp/`
   (or a system-created temporary directory) and clean it in `finally`/trap
   handling. The `projects` directory is reserved for active project roots.
 - Before asking the user for a shared environment, commissioning, artifact, or
@@ -138,15 +138,17 @@ commit. The validator fails on a stale revision or completed ordered task.
 ## Artifact retirement after testing
 
 - Follow `WORKFLOW.md`'s capture and artifact retirement procedure after every
-  test session and before commit/release. Move no-longer-needed files to the
-  workspace-root `deleteme/`, preserving workspace-relative paths; do not
+  test session and before commit/release. Move reviewed no-longer-needed files
+  to `../../workspace/_deleteme/opensagetv-vibe-android-client/`, preserving
+  owner-relative paths; do not
   automatically delete that folder.
-- Use workspace `artifacts/temp/` for disposable staging and project
-  `artifacts/active/<stable-task-ID>/` for current captures/logs with explicit
+- Use `../../workspace/opensagetv-vibe-android-client/tmp/` for staging and
+  `../../workspace/opensagetv-vibe-android-client/tmp/active/<stable-task-ID>/`
+  for current captures/logs with explicit
   output paths. Do not create new cleanup-quarantine folders or loose root
   screenshots. At completion/correction, retire raw logs and snapshots too;
   keep only the written result and an optional compact final report in
-  `artifacts/results/<stable-task-ID>/`.
+  `../../workspace/opensagetv-vibe-android-client/output/results/<stable-task-ID>/`.
 - Completed gates and corrected failures retain their written result,
   build/device/server/settings and meaningful observations, not every raw
   screenshot/video forever. Preserve only raw evidence required by a release,

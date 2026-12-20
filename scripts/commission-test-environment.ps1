@@ -39,7 +39,7 @@ try {
         $dvd = Join-Path $projectRoot '../../workspace/opensagetv-vibe-android-client/output\test-media\VIBE_AUTHORED_DVD\VIBE_DVD_TEST_MANIFEST.json'
 
         if ($Regenerate -or -not (Test-Path -LiteralPath $seek -PathType Leaf)) {
-            Invoke-Dev seek-fixture artifacts/test-media/VibeSeekTest-1080i-MPEG2-AC3-CC.ts 900
+            Invoke-Dev seek-fixture ../../workspace/opensagetv-vibe-android-client/output/test-media/VibeSeekTest-1080i-MPEG2-AC3-CC.ts 900
         } else {
             Write-Host "REUSE: $seek"
         }
@@ -49,7 +49,7 @@ try {
             Write-Host "REUSE: $avSync"
         }
         if ($Regenerate -or -not (Test-Path -LiteralPath $codec -PathType Leaf)) {
-            Invoke-Dev codec-fixtures --duration 6 --output-dir artifacts/test-media/kodi-codec
+            Invoke-Dev codec-fixtures --duration 6 --output-dir ../../workspace/opensagetv-vibe-android-client/output/test-media/kodi-codec
         } else {
             Write-Host "REUSE: $codec"
         }

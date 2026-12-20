@@ -45,6 +45,9 @@ public class HlsPlaybackPolicyTest {
     @Test public void responsiveRefillStartsNearTheSameMaximum() {
         assertEquals(16000,HlsPlaybackPolicy.refillBufferMs(5000,20000,true));
         assertEquals(24000,HlsPlaybackPolicy.refillBufferMs(5000,30000,true));
+        assertEquals(29000,HlsPlaybackPolicy.refillBufferMs(5000,30000,true,30000));
+        assertEquals(24000,HlsPlaybackPolicy.refillBufferMs(5000,30000,true,20000));
+        assertEquals(5000,HlsPlaybackPolicy.refillBufferMs(5000,30000,false,30000));
         assertEquals(19000,HlsPlaybackPolicy.refillBufferMs(19000,20000,true));
         assertEquals(20000,HlsPlaybackPolicy.refillBufferMs(20000,20000,true));
     }

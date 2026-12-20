@@ -2922,7 +2922,7 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
         "--output",
         type=Path,
         default=PROJECT_ROOT / '../../workspace/opensagetv-vibe-android-client/output/test-media/VIBE_AUTHORED_DVD',
-        help="DVD folder to create (default: under the project artifacts directory)",
+        help="DVD folder to create (default: under the project workspace output directory)",
     )
     parser.add_argument(
         "--duration", "--main-duration",

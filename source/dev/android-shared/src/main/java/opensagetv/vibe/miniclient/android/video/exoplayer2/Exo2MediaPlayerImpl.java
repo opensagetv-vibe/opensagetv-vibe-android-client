@@ -2228,7 +2228,8 @@ public class Exo2MediaPlayerImpl extends BaseMediaPlayerImpl<ExoPlayer, DataSour
                                 opensagetv.vibe.miniclient.android.video.PlaybackBufferPolicy.minMs(
                                     opensagetv.vibe.miniclient.android.video.HlsPlaybackPolicy.refillBufferMs(
                                         runtimeConfig.getPullMinBufferMs(), bufferTargetMs,
-                                        MiniclientApplication.get().getMimDirectSession().ownsCompletedResponsiveHls(this)), bufferTargetMs)),
+                                        MiniclientApplication.get().getMimDirectSession().ownsCompletedResponsiveHls(this),
+                                        MiniclientApplication.get().getMimDirectSession().completedResponsiveHlsBufferAheadMs(this)), bufferTargetMs)),
                             bufferTargetMs,
                             configuredStartBufferMs(),
                             runtimeConfig.getPullRebufferMs())

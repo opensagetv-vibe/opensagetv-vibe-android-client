@@ -36,7 +36,7 @@ def main():
     args=parser.parse_args()
     root=Path(__file__).resolve().parents[1];output=args.output.resolve()
     if not output.is_relative_to(((root.parent.parent / 'workspace/opensagetv-vibe-android-client/tmp/active/INTERLACE-004')).resolve()):
-        parser.error('output must be under artifacts/active/INTERLACE-004')
+        parser.error('output must be under workspace/opensagetv-vibe-android-client/tmp/active/INTERLACE-004')
     report={'passed':False,'scope':'finite DEBUG generated-field-ID input geometry only'}
     client=MCPProcess()
     try:

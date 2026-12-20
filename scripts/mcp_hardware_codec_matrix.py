@@ -954,7 +954,7 @@ def main() -> int:
         checkpoint("RUNNING")
 
         fault_plan = Path(os.environ.get(
-            "SAGETV_CODEC_FIXTURE_DIR", "artifacts/test-media/hardware-codec"
+            "SAGETV_CODEC_FIXTURE_DIR", str(Path(__file__).resolve().parents[3] / "workspace/opensagetv-vibe-android-client/output/test-media/hardware-codec")
         )) / "mpeg4-part2-missing-pts.fault-plan.json"
         try:
             injection = validate_mpeg4_missing_pts_injection(fault_plan)

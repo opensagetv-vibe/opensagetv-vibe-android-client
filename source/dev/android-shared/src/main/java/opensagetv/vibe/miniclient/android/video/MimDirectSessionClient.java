@@ -129,6 +129,8 @@ public final class MimDirectSessionClient
     private boolean encoderPoliciesNegotiated;
     private boolean hardwareBackendsNegotiated;
     private boolean hlsBufferNegotiated;
+    private boolean hlsBufferExtendedNegotiated;
+    private boolean shortHlsSegmentsNegotiated;
     private boolean audioSelectionNegotiated;
     private String preferredAudioLanguage="";
     private int pendingAudioIndex=-2;
@@ -298,6 +300,8 @@ public final class MimDirectSessionClient
             encoderPoliciesNegotiated=supportsOutputRevision(capabilities.body,"encoderPolicyRevision");
             hardwareBackendsNegotiated=supportsOutputRevision(capabilities.body,"hardwareBackendRevision");
             hlsBufferNegotiated=supportsOutputRevision(capabilities.body,"hlsBufferRevision");
+            hlsBufferExtendedNegotiated=supportsOutputRevision(capabilities.body,"hlsBufferExtendedRevision");
+            shortHlsSegmentsNegotiated=supportsOutputRevision(capabilities.body,"shortHlsSegmentRevision");
             audioSelectionNegotiated=supportsOutputRevision(capabilities.body,"audioSelectionRevision");
             adaptiveStartupAvailable=supportsOutputRevision(capabilities.body,"adaptiveStartupRevision");
             if(!"hls".equals(delivery)){
@@ -471,14 +475,15 @@ public final class MimDirectSessionClient
             String deinterlace = currentDeinterlace();
             int requestedBufferAheadMs=0;
             String path = startRequestPath(source, mode, deinterlace, active);
-            if (responsive) path += "&hlsProfile=responsive";
+            final boolean shortSegments=responsive&&"hls".equals(delivery)&&shortHlsSegmentsNegotiated;
+            if (responsive) path += shortSegments ? "&hlsProfile=responsive_fast" : "&hlsProfile=responsive";
             if(!"hls".equals(delivery))path+="&delivery=continuous-ts";
             if (responsive && hlsBufferNegotiated) {
                 long target = playbackOwner instanceof opensagetv.vibe.miniclient.android.video.media3.Media3MediaPlayerImpl
                         ? ((opensagetv.vibe.miniclient.android.video.media3.Media3MediaPlayerImpl)playbackOwner).getConfiguredHttpBufferTargetMillis()
                         : playbackOwner instanceof opensagetv.vibe.miniclient.android.video.exoplayer2.Exo2MediaPlayerImpl
                             ? ((opensagetv.vibe.miniclient.android.video.exoplayer2.Exo2MediaPlayerImpl)playbackOwner).getConfiguredHttpBufferTargetMillis() : 0;
-                if(target>0){requestedBufferAheadMs=(int)Math.min(20000,target);path += "&bufferAheadMs=" + requestedBufferAheadMs;}
+                if(target>0){requestedBufferAheadMs=(int)Math.min(hlsBufferExtendedNegotiated?30000:20000,target);path += "&bufferAheadMs=" + requestedBufferAheadMs;}
             }
             if(runtimeNegotiated)path+="&runtimeRateControl=true";
             // New options are sent only after explicit negotiation. Older
@@ -498,7 +503,7 @@ public final class MimDirectSessionClient
             String media = stringValue(response.body, "mediaUrl", "");
             String captionToken = optionalToken(response.body,
                     "captionSessionToken");
-            if (responsive && !acceptedResponsiveHls(response.body,requestedBufferAheadMs)) {
+            if (responsive && !acceptedResponsiveHls(response.body,requestedBufferAheadMs,shortSegments)) {
                 startupFailureTag = "responsive_policy_not_confirmed";
                 teardown(base, token);
                 throw new IOException("Responsive HLS policy not confirmed");
@@ -909,7 +914,7 @@ public final class MimDirectSessionClient
                         acceptedVideoKbps=(int)longValue(response.body,"videoTargetKbps",acceptedVideoKbps);
                         runtimeActive=runtimeNegotiated&&runtimePart(response.body).contains("\"available\":true");
                         runtimeBusy=false;runtimeRequestId=0;runtimeState=runtimeActive?"ready":"unavailable";
-                        responsiveHlsActive = responsiveHlsNegotiated && acceptedResponsiveHls(response.body,acceptedBufferAheadMs);
+                        responsiveHlsActive = responsiveHlsNegotiated && acceptedResponsiveHls(response.body,acceptedBufferAheadMs,false);
                         completedResponsiveHlsActive = completedResponsiveHlsActive
                                 && responsiveHlsActive && longValue(response.body,"startupBurstSeconds",0)>0;
                         qualityCeilingKbps=(int)longValue(response.body,"videoCeilingKbps",qualityCeilingKbps);
@@ -986,7 +991,7 @@ public final class MimDirectSessionClient
             responsiveHlsNegotiated = responsiveHlsActive = false;
             qualitySupported=false;
             previewSupported=false;
-            outputSettings=null;outputNegotiated=false;encoderPoliciesNegotiated=false;hardwareBackendsNegotiated=false;hlsBufferNegotiated=false;audioSelectionNegotiated=false;pendingAudioIndex=-2;pendingAudioRevision++;outputReadBusy=false;outputStatus="";outputToken="";
+            outputSettings=null;outputNegotiated=false;encoderPoliciesNegotiated=false;hardwareBackendsNegotiated=false;hlsBufferNegotiated=false;hlsBufferExtendedNegotiated=false;shortHlsSegmentsNegotiated=false;audioSelectionNegotiated=false;pendingAudioIndex=-2;pendingAudioRevision++;outputReadBusy=false;outputStatus="";outputToken="";
             runtimeActive=runtimeNegotiated=runtimeBusy=false;runtimeState="off";bufferReportBusy=false;bufferReportAt=-1;bufferPressure.reset();bufferObservation="inactive";
             runtimeAvailable=false;bufferAdaptiveAvailable=false;bufferAdaptiveNegotiated=false;
             adaptiveStartupAvailable=false;
@@ -1071,6 +1076,17 @@ public final class MimDirectSessionClient
         synchronized (lock) {
             return completedResponsiveHlsActive && responsiveHlsActive && hlsSelected
                     && owner == playbackOwner && !sessionToken.isEmpty();
+        }
+    }
+
+    /** Confirmed completed-file reserve for this player only; zero for live,
+     * legacy providers, and a retired or unrelated playback owner. */
+    public int completedResponsiveHlsBufferAheadMs(Object playbackOwner)
+    {
+        synchronized (lock) {
+            return completedResponsiveHlsActive && responsiveHlsActive && hlsSelected
+                    && owner == playbackOwner && !sessionToken.isEmpty()
+                    ? acceptedBufferAheadMs : 0;
         }
     }
 
@@ -1436,7 +1452,7 @@ public final class MimDirectSessionClient
         return section.find()&&Pattern.compile("\"runtimeBitrateControlRevision\"\\s*:\\s*1\\s*[,}]").matcher(section.group(1)).find();
     }
     static boolean supportsOutputRevision(String body,String name){
-        if(!"outputSettingsRevision".equals(name)&&!"encoderPolicyRevision".equals(name)&&!"hardwareBackendRevision".equals(name)&&!"hlsBufferRevision".equals(name)&&!"adaptiveStartupRevision".equals(name)&&!"continuousTsRevision".equals(name)&&!"audioSelectionRevision".equals(name))return false;
+        if(!"outputSettingsRevision".equals(name)&&!"encoderPolicyRevision".equals(name)&&!"hardwareBackendRevision".equals(name)&&!"hlsBufferRevision".equals(name)&&!"hlsBufferExtendedRevision".equals(name)&&!"shortHlsSegmentRevision".equals(name)&&!"adaptiveStartupRevision".equals(name)&&!"continuousTsRevision".equals(name)&&!"audioSelectionRevision".equals(name))return false;
         Matcher section=Pattern.compile("\"mimDirect\"\\s*:\\s*(\\{[^{}]*\\})").matcher(body==null?"":body);
         return section.find()&&Pattern.compile("\""+name+"\"\\s*:\\s*1\\s*[,}]").matcher(section.group(1)).find();
     }
@@ -1465,13 +1481,18 @@ public final class MimDirectSessionClient
 
     static boolean acceptedResponsiveHls(String body,int requestedBufferAheadMs)
     {
-        if(requestedBufferAheadMs<0||requestedBufferAheadMs>20000)return false;
+        return acceptedResponsiveHls(body,requestedBufferAheadMs,false);
+    }
+
+    static boolean acceptedResponsiveHls(String body,int requestedBufferAheadMs,boolean shortSegments)
+    {
+        if(requestedBufferAheadMs<0||requestedBufferAheadMs>30000)return false;
         int expected=requestedBufferAheadMs>0?Math.max(6,(requestedBufferAheadMs+999)/1000+3):6;
         String json=body==null?"":body;
         if(!Pattern.compile("\"startupBurstSeconds\"\\s*:\\s*(?:0|"+expected+")\\s*[,}]").matcher(json).find())return false;
         if(requestedBufferAheadMs>0&&!Pattern.compile("\"bufferAheadTargetMs\"\\s*:\\s*"+requestedBufferAheadMs+"\\s*[,}]").matcher(json).find())return false;
         return "responsive".equals(stringValue(body, "hlsProfile", ""))
-                && Pattern.compile("\"segmentTargetMs\"\\s*:\\s*1000\\s*[,}]")
+                && Pattern.compile("\"segmentTargetMs\"\\s*:\\s*"+(shortSegments?500:"(?:500|1000)")+"\\s*[,}]")
                         .matcher(body == null ? "" : body).find();
     }
 

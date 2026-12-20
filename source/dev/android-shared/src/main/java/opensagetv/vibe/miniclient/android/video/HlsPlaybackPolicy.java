@@ -37,12 +37,24 @@ public final class HlsPlaybackPolicy {
     }
 
     /** Refill negotiated HLS near its existing ceiling rather than draining to
-     * the ordinary Pull low-water mark. Does not increase storage, startup or
-     * rebuffer requirements; unavailable live segments still cannot be fetched. */
+     * the ordinary Pull low-water mark. The legacy policy does not increase the
+     * ceiling; unavailable live segments still cannot be fetched. */
     public static int refillBufferMs(int configuredMinMs, int configuredMaxMs,
             boolean responsive) {
         if (!responsive || configuredMaxMs <= 0) return configuredMinMs;
         int nearFullMs = (int) (configuredMaxMs * 4L / 5L);
         return Math.min(configuredMaxMs, Math.max(configuredMinMs, nearFullMs));
+    }
+
+    /** Fill close to the ceiling only when the completed-file producer has
+     * explicitly confirmed the full 30-second reserve. A 20-second provider,
+     * growing source, or larger user target retains the established policy. */
+    public static int refillBufferMs(int configuredMinMs, int configuredMaxMs,
+            boolean responsive, int confirmedReserveMs) {
+        if (responsive && confirmedReserveMs >= configuredMaxMs
+                && configuredMaxMs > 20000 && configuredMaxMs <= 30000)
+            return Math.min(configuredMaxMs,
+                    Math.max(configuredMinMs, configuredMaxMs - 1000));
+        return refillBufferMs(configuredMinMs, configuredMaxMs, responsive);
     }
 }

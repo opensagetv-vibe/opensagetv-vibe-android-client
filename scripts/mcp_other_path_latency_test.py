@@ -55,7 +55,7 @@ if task=='TRANSPORT-040':
     assert os.environ.get('SAGETV_TEST_SERVER_ALIAS') in ('windows_amd','windows_amd_wsl'),'Explicit native or WSL RX5500 identity required'
 if task=='TRANSPORT-044':assert AMD_LINUX,'Exact native225/ubuntu_amd profile required'
 isolated_native=task in ('TRANSPORT-037','TRANSPORT-038','TRANSPORT-039','TRANSPORT-040','TRANSPORT-044')
-fenced_trace=task in ('TRANSPORT-032','TRANSPORT-037','TRANSPORT-038','TRANSPORT-039','TRANSPORT-040','TRANSPORT-044')
+fenced_trace=task in ('TRANSPORT-027','TRANSPORT-032','TRANSPORT-037','TRANSPORT-038','TRANSPORT-039','TRANSPORT-040','TRANSPORT-044')
 out = (ROOT.parent.parent / 'workspace/opensagetv-vibe-android-client/tmp/active') / task
 out.mkdir(parents=True, exist_ok=True)
 stamp = time.strftime('%Y%m%dT%H%M%SZ', time.gmtime())
@@ -273,7 +273,7 @@ try:
             try:
                 context=core.resolve_context(state['clientId']);break
             except RuntimeError as registration_error:
-                if (not isolated_native or 'Unable to uniquely resolve MiniClient UI context' not in str(registration_error)
+                if (not (isolated_native or task=='TRANSPORT-027') or 'Unable to uniquely resolve MiniClient UI context' not in str(registration_error)
                         or time.monotonic()>=registration_deadline):raise
                 time.sleep(.3) # exact read-only registration, never Watch/Seek replay
         if fenced_trace and not state.get('automationReady'):
@@ -321,7 +321,18 @@ try:
         row['startup'] = path_frame_phases(events, fence, startup=True)
         print(json.dumps({'mode': mode, 'startupMs': row['startup']['commandToFrameMs'],
                           'positionMs': row['startup']['framePlayerPositionMs']}), flush=True)
-        targets = () if os.environ.get('PATH_LATENCY_START_ONLY') == '1' else (120000, 30000) if os.environ.get('PATH_LATENCY_TWO_SEEKS') == '1' else (120000, 135000, 125000)
+        comparison_targets=os.environ.get('PATH_LATENCY_SEEK_TARGETS','')
+        preseek_wait=int(os.environ.get('PATH_LATENCY_PRESEEK_BUFFER_WAIT_SECONDS','0'))
+        assert 0<=preseek_wait<=35 and (not preseek_wait or task=='TRANSPORT-027' and mode=='hls'), 'Bounded selected-server HLS buffer comparison only'
+        if preseek_wait:
+            time.sleep(preseek_wait)
+            row['bufferBeforeSeek']=snapshot()
+        if comparison_targets:
+            assert task=='TRANSPORT-027', 'Comparison seek override is scoped to the selected TRANSPORT-027 server'
+            targets=tuple(int(value) for value in comparison_targets.split(','))
+            assert 1<=len(targets)<=3 and all(5000<=target<=300000 for target in targets), 'Bounded comparison targets required'
+        else:
+            targets = () if os.environ.get('PATH_LATENCY_START_ONLY') == '1' else (120000, 30000) if os.environ.get('PATH_LATENCY_TWO_SEEKS') == '1' else (120000, 135000, 125000)
         for target in targets:
             fence = int(a.playback_trace_status()['traceCapturedMonotonicMs'])
             started = time.monotonic()

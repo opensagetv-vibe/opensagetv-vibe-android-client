@@ -167,7 +167,7 @@ public class MimDirectSessionClientTest
         org.junit.Assert.assertFalse(MimDirectSessionClient.blocksOriginalPullAfterStartFailure("",false));
     }
     @Test public void outputAndEncoderRevisionsAreExactScopedAndClosed(){
-        for(String field:new String[]{"outputSettingsRevision","encoderPolicyRevision","hardwareBackendRevision","hlsBufferRevision","adaptiveStartupRevision","continuousTsRevision","audioSelectionRevision"}){
+        for(String field:new String[]{"outputSettingsRevision","encoderPolicyRevision","hardwareBackendRevision","hlsBufferRevision","hlsBufferExtendedRevision","shortHlsSegmentRevision","adaptiveStartupRevision","continuousTsRevision","audioSelectionRevision"}){
             assertTrue(MimDirectSessionClient.supportsOutputRevision("{\"mimDirect\":{\""+field+"\":1}}",field));
             for(String invalid:new String[]{"0","2","10","1.5","\"1\"","null"})assertFalse(MimDirectSessionClient.supportsOutputRevision("{\"mimDirect\":{\""+field+"\":"+invalid+"}}",field));
             assertFalse(MimDirectSessionClient.supportsOutputRevision("{\"mimDirect\":{},\""+field+"\":1}",field));
@@ -221,6 +221,11 @@ public class MimDirectSessionClientTest
         assertFalse(MimDirectSessionClient.acceptedResponsiveHls(accepted.replace(",\"bufferAheadTargetMs\":20000",""),20000));
         String small=accepted.replace(":23",":6").replace(":20000",":1000");
         assertTrue(MimDirectSessionClient.acceptedResponsiveHls(small,1000));
+        String extended="{\"hlsProfile\":\"responsive\",\"segmentTargetMs\":500,\"startupBurstSeconds\":33,\"bufferAheadTargetMs\":30000}";
+        assertTrue(MimDirectSessionClient.acceptedResponsiveHls(extended,30000,true));
+        assertTrue(MimDirectSessionClient.acceptedResponsiveHls(extended,30000));
+        assertFalse(MimDirectSessionClient.acceptedResponsiveHls(accepted,20000,true));
+        assertFalse(MimDirectSessionClient.acceptedResponsiveHls(extended,30001,true));
     }
     @Test public void hlsRequiresScopedExactProviderContract() {
         String direct = "\"contractVersion\":1,\"available\":true,\"modes\":[\"copy\",\"transcode\"],\"container\":\"hls-mpegts\"";

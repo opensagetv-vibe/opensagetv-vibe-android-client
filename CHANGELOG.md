@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.5.118 release candidate (2026-12-19)
+
+- Negotiate 500 ms HLS segments and a confirmed 30-second completed-file
+  reserve only when the installed MIM provider advertises both capabilities.
+  Older providers, growing sources and larger user targets retain their
+  existing HLS behavior. Media3 and legacy Exo refill near the confirmed
+  ceiling without increasing the startup threshold.
+- The pending workspace/tooling cleanup is source-only. Non-Pro playback and
+  the exact release APK still require affected validation before publication.
+
 ## Returned RTX2060 qualification (TRANSPORT-045, unreleased)
 
 - Native Windows172 and dedicated WSL113 supported source/rate/growing/audio/

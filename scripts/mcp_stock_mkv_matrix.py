@@ -126,7 +126,7 @@ def report_path(requested: str) -> Path:
         return Path(requested).expanduser().resolve()
     artifact_dir = Path(os.environ.get(
         "SAGETV_ARTIFACT_DIR",
-        Path(__file__).resolve().parents[1] / "artifacts" / "firetv",
+        Path(__file__).resolve().parents[3] / "workspace" / "opensagetv-vibe-android-client" / "tmp" / "active" / "MATRIX-003",
     ))
     return artifact_dir / f"{datetime.now().strftime('%Y%m%d_%H%M%S')}_stock_mkv_matrix.json"
 

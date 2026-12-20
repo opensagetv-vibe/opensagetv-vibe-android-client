@@ -5,7 +5,7 @@ Each streaming mode is started as a fresh MiniClient session using the same nati
 sequence as ``mcp-playback-test``. Seek tests call the active Android player directly with
 relative millisecond targets; no SageTV FF/REW command or Android key is simulated. PASS/FAIL
 is based on the existing Android video/audio output-health probe.
-The resulting JSON report is written under ``artifacts/firetv`` by default so Push and
+The resulting JSON report is written under the project workspace ``tmp/active/MATRIX-003`` by default so Push and
 Pull recovery latency can be compared without changing player code first.
 """
 from __future__ import annotations
@@ -291,7 +291,7 @@ def write_report(report: dict[str, Any], requested_path: str) -> Path:
     if requested_path:
         path = Path(requested_path).expanduser()
     else:
-        artifact_dir = Path(os.environ.get("SAGETV_ARTIFACT_DIR", Path(__file__).resolve().parents[1] / "artifacts" / "firetv"))
+        artifact_dir = Path(os.environ.get("SAGETV_ARTIFACT_DIR", Path(__file__).resolve().parents[3] / "workspace" / "opensagetv-vibe-android-client" / "tmp" / "active" / "MATRIX-003"))
         stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
         path = artifact_dir / f"{stamp}_media3_push_pull_matrix.json"
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -321,7 +321,7 @@ def main() -> int:
     parser.add_argument("--verify-playback-ms", type=int, default=2500)
     parser.add_argument("--health-poll-ms", type=int, default=250)
     parser.add_argument("--slow-resume-ms", type=int, default=2000, help="Capture diagnostics when recovery exceeds this value; slow recovery is a warning, not an automatic FAIL")
-    parser.add_argument("--report", default="", help="Optional JSON report path; default is artifacts/firetv/<timestamp>_media3_push_pull_matrix.json")
+    parser.add_argument("--report", default="", help="Optional JSON report path; default is project workspace tmp/active/MATRIX-003/<timestamp>_media3_push_pull_matrix.json")
     parser.add_argument("--leave-running", action="store_true", help="Leave the final MiniClient session running")
     args = parser.parse_args()
     fixed_config = fixed_config_from_args(args)

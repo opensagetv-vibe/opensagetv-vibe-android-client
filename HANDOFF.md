@@ -1,5 +1,13 @@
 # OpenSageTV Vibe Android Client handoff
 
+## 2026-12-19 release candidate 0.5.118
+
+RELEASE-118 owns the negotiated short-HLS-segment and confirmed completed-file
+reserve change. Older providers and growing sources retain prior behavior.
+The candidate requires affected JVM/source/APK and Non-Pro playback/seek/buffer
+checks, exact-head CI and public APK verification before publication. The
+physical iPhone/Safari waiver is Web-only.
+
 ## 2026-12-16 source/workspace synchronization
 
 Build and test outputs now use the project's external workspace directories.

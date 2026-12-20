@@ -32,10 +32,10 @@ cd "$ROOT"
 ./dev.sh preflight
 
 if (( ! SKIP_FIXTURES )); then
-  seek=artifacts/test-media/VibeSeekTest-1080i-MPEG2-AC3-CC.ts
+  seek=../../workspace/opensagetv-vibe-android-client/output/test-media/VibeSeekTest-1080i-MPEG2-AC3-CC.ts
   av_sync=source/dev/android-shared/src/main/assets/vibe_av_sync_ball.ts
-  codec=artifacts/test-media/kodi-codec/fixture-manifest.json
-  dvd=artifacts/test-media/VIBE_AUTHORED_DVD/VIBE_DVD_TEST_MANIFEST.json
+  codec=../../workspace/opensagetv-vibe-android-client/output/test-media/kodi-codec/fixture-manifest.json
+  dvd=../../workspace/opensagetv-vibe-android-client/output/test-media/VIBE_AUTHORED_DVD/VIBE_DVD_TEST_MANIFEST.json
   if (( REGENERATE )) || [[ ! -f "$seek" ]]; then
     ./dev.sh seek-fixture "$seek" 900
   else
@@ -47,7 +47,7 @@ if (( ! SKIP_FIXTURES )); then
     echo "REUSE: $av_sync"
   fi
   if (( REGENERATE )) || [[ ! -f "$codec" ]]; then
-    ./dev.sh codec-fixtures --duration 6 --output-dir artifacts/test-media/kodi-codec
+    ./dev.sh codec-fixtures --duration 6 --output-dir "${codec%/*}"
   else
     echo "REUSE: $codec"
   fi

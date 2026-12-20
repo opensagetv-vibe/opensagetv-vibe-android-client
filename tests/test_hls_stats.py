@@ -76,8 +76,9 @@ class HlsStatsTests(unittest.TestCase):
     def test_optional_reserve_requires_exact_capability(self):
         text=(JAVA/'video/MimDirectSessionClient.java').read_text()
         self.assertIn('responsive && hlsBufferNegotiated',text)
-        self.assertIn('Math.min(20000,target)',text)
+        self.assertIn('Math.min(hlsBufferExtendedNegotiated?30000:20000,target)',text)
         self.assertIn('"hlsBufferRevision"',text)
+        self.assertIn('"hlsBufferExtendedRevision"',text)
     def test_independent_graph_and_info_icons_keep_dialog_open(self):
         text=(JAVA/'NavigationDialog.java').read_text()
         for marker,end in [('if (navPlaybackStats != null)','View exportDiagnostics'),('if (playbackInfo != null)','if (exportDiagnostics != null)')]:

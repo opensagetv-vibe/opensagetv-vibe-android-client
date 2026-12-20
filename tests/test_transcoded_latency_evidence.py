@@ -47,7 +47,7 @@ class TranscodedLatencyEvidenceTests(unittest.TestCase):
         self.assertIn("row['homeForCommissionedTest']=core._request('ui.command',context=context,command='Home')",source)
         self.assertEqual(source.count('if fenced_trace:'),3)
         self.assertIn("if fenced_trace and not state.get('automationReady'):",source)
-        self.assertIn("fenced_trace=task in ('TRANSPORT-032','TRANSPORT-037','TRANSPORT-038','TRANSPORT-039','TRANSPORT-040','TRANSPORT-044')",source)
+        self.assertIn("fenced_trace=task in ('TRANSPORT-027','TRANSPORT-032','TRANSPORT-037','TRANSPORT-038','TRANSPORT-039','TRANSPORT-040','TRANSPORT-044')",source)
         self.assertIn("SAGETV_TEST_SERVER_ALIAS')=='windows_rtx'",source)
         self.assertIn("SAGETV_TEST_SERVER_ALIAS')=='windows_fixed'",source)
 

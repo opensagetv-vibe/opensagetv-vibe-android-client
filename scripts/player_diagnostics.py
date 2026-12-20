@@ -30,7 +30,7 @@ def main() -> int:
     parser.add_argument(
         "--output-dir",
         type=Path,
-        help="explicit artifact directory (for example artifacts/active/CODEC-001)",
+        help="explicit capture directory (for example workspace/opensagetv-vibe-android-client/tmp/active/CODEC-001)",
     )
     args = parser.parse_args()
     label = args.label
