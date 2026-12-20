@@ -4,9 +4,18 @@
 
 RELEASE-118 owns the negotiated short-HLS-segment and confirmed completed-file
 reserve change. Older providers and growing sources retain prior behavior.
-The candidate requires affected JVM/source/APK and Non-Pro playback/seek/buffer
-checks, exact-head CI and public APK verification before publication. The
-physical iPhone/Safari waiver is Web-only.
+The affected JVM/source/APK checks pass; host Python ran 1,269 tests (nine
+skips), container MCP ran 196 tests, and exact candidate source CI 50558329420
+passed. The exact 2101260 APK installed on the Non-Pro with settings preserved.
+On stock `.232`, a completed-recording HLS playback/seek/pause gate passed
+while one unrelated NFL recording remained active: MIM Direct transcoding,
+advancing A/V, a recovered 30 s seek, unchanged preferences and restored power.
+Its timings are not isolated performance results. The first trial without an
+explicit from-beginning selection failed provider startup with HTTP 502;
+the corrected owned watch passed. Retain that failed trace for later diagnosis.
+See `workspace/opensagetv-vibe-android-client/output/results/RELEASE-118/RESULT.md`.
+Publication still requires CI on the final test-harness source and independent
+public APK verification. The physical iPhone/Safari waiver is Web-only.
 
 ## 2026-12-16 source/workspace synchronization
 

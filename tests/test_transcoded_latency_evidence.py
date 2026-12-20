@@ -51,6 +51,16 @@ class TranscodedLatencyEvidenceTests(unittest.TestCase):
         self.assertIn("SAGETV_TEST_SERVER_ALIAS')=='windows_rtx'",source)
         self.assertIn("SAGETV_TEST_SERVER_ALIAS')=='windows_fixed'",source)
 
+    def test_release_smoke_with_recording_is_explicit_and_not_a_timing_claim(self):
+        source=(Path(__file__).resolve().parents[1]/'scripts/mcp_other_path_latency_test.py').read_text()
+        ast.parse(source)
+        self.assertIn("PATH_LATENCY_RELEASE_WITH_RECORDING",source)
+        self.assertIn("task == 'TRANSPORT-027' and SERVER == '192.168.10.232'",source)
+        self.assertIn("os.environ.get('PATH_LATENCY_MODES') == 'hls'",source)
+        self.assertIn("activity.get('recordingCount') == 1 and activity.get('connectedClientCount') == 0",source)
+        self.assertIn("report['timingsComparable'] = False",source)
+        self.assertIn("from_beginning=release_with_recording",source)
+
     def test_native_intel185_scope_never_retargets_other_servers(self):
         for modes in ('push,pull,fixed,copy,direct,hls,smb','hls','pull,fixed','direct,copy'):
             self.assertTrue(evidence.qualified_other_target('192.168.10.185','TRANSPORT-039',modes))

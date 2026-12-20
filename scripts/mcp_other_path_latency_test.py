@@ -37,6 +37,7 @@ label = os.environ.get('PATH_LATENCY_LABEL', 'baseline')
 assert re.fullmatch(r'[a-zA-Z0-9_-]+', label)
 task = os.environ.get('PATH_LATENCY_TASK', 'TRANSPORT-027')
 assert task in ('TRANSPORT-027', 'SETTINGS-006', 'TRANSPORT-032', 'TRANSPORT-037', 'TRANSPORT-038', 'TRANSPORT-039', 'TRANSPORT-040', 'TRANSPORT-044')
+release_with_recording = os.environ.get('PATH_LATENCY_RELEASE_WITH_RECORDING') == '1'
 SERVER=e.server_address()
 AMD_WSL=task=='TRANSPORT-040' and SERVER=='192.168.10.176' and os.environ.get('SAGETV_TEST_SERVER_ALIAS')=='windows_amd_wsl'
 AMD_LINUX=task=='TRANSPORT-044' and SERVER=='192.168.10.225' and os.environ.get('SAGETV_TEST_SERVER_ALIAS')=='ubuntu_amd'
@@ -205,7 +206,16 @@ try:
     assert report['proxy']['global_http_proxy_host'] in ('', 'null')
     core = CoreMcpApiClient.discover(SERVER)
     activity = core._request('server.activity')
-    assert activity.get('recordingCount') == 0 and activity.get('connectedClientCount') == 0
+    if release_with_recording:
+        # A release A/V smoke may coexist with one unrelated recording, but
+        # concurrent timings must never become isolated latency evidence.
+        assert task == 'TRANSPORT-027' and SERVER == '192.168.10.232'
+        assert os.environ.get('PATH_LATENCY_MODES') == 'hls'
+        assert activity.get('recordingCount') == 1 and activity.get('connectedClientCount') == 0
+        report['concurrentRecording'] = True
+        report['timingsComparable'] = False
+    else:
+        assert activity.get('recordingCount') == 0 and activity.get('connectedClientCount') == 0
     if isolated_native:assert activity.get('safeToRestart') is True,'Exact isolated commissioned native/WSL gate required'
     # No server restart, plugin/site mutation or exclusive GPU assertion here.
     # Disconnected foreign UI state is observed, never dismissed or controlled.
@@ -296,7 +306,9 @@ try:
             row['traceAppendCheckpoint']=[json.loads(line) for line in prior.read_text().splitlines() if line.strip()][-1]
         fence = int(a.playback_trace_status()['traceCapturedMonotonicMs'])
         started = time.monotonic()
-        row['watch'] = core._request('media.watch', context=context, media_id=media['mediaFileId'], wait_ms=0)
+        row['watch'] = core._request('media.watch', context=context, media_id=media['mediaFileId'],
+                                    wait_ms=15000 if release_with_recording else 0,
+                                    from_beginning=release_with_recording)
         state = wait(lambda s: s.get('health_isPlaying') and int(s.get('health_videoRendered', 0)) > 0
                      and int(s.get('health_audioRendered', 0)) > 0, 60)
         row['firstObservedAvWallMs'] = round((time.monotonic() - started) * 1000)
