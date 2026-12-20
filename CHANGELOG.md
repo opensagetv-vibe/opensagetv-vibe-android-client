@@ -1,14 +1,18 @@
 # Changelog
 
-## 0.5.118 release candidate (2026-12-19)
+## 0.5.118 (2026-12-19)
 
 - Negotiate 500 ms HLS segments and a confirmed 30-second completed-file
   reserve only when the installed MIM provider advertises both capabilities.
   Older providers, growing sources and larger user targets retain their
   existing HLS behavior. Media3 and legacy Exo refill near the confirmed
   ceiling without increasing the startup threshold.
-- The pending workspace/tooling cleanup is source-only. Non-Pro playback and
-  the exact release APK still require affected validation before publication.
+- Source/workspace placement updates are source-only. The exact debug APK
+  passed build, package inspection and Non-Pro HLS playback/seek/pause checks
+  on stock `.232`; an unrelated recording remained active, so the measured
+  startup/seek times are not isolated benchmarks. The initial non-beginning
+  test request failed with provider HTTP 502, then the corrected beginning
+  request passed; the failed trace remains retained for investigation.
 
 ## Returned RTX2060 qualification (TRANSPORT-045, unreleased)
 
