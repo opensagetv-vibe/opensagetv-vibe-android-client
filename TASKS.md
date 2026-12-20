@@ -13,14 +13,7 @@ Workspace-wide dependencies and release ordering may also be mirrored in the
 parent workspace `task.md`, but Android-only work must remain current here so
 the repository can be developed independently of Codex.
 
-Checklist revision: **686** (2026-12-19 UTC)
-
-- [ ] **RELEASE-118 - qualify and publish Android 0.5.118.** The candidate
-  negotiates 500 ms HLS segments and a confirmed completed-file 30-second
-  reserve only with a capable MIM provider. Run affected JVM/source/APK checks
-  and actual Non-Pro HLS playback/seek/buffer validation, preserving existing
-  settings. Publish only after exact-head CI and independent APK checksum;
-  skipped physical iPhone/Safari applies to Web, not this Android gate.
+Checklist revision: **687** (2026-12-20 UTC)
 
 PUBLISH-002 (Web owner) prepares the tested0.5.117 release. Pre-publication
 validation reconciles stale source assertions with cached capability lookup,
@@ -626,7 +619,7 @@ section whenever a task is added, completed, removed, deferred, unblocked, or
 changes dependencies. Change it only when the dependency graph or matrix timing
 actually changes.
 
-Order reviewed against checklist revision **686** (2026-12-19 UTC).
+Order reviewed against checklist revision **687** (2026-12-20 UTC).
 BUFFER-WINDOW-001 is active for Transcoded Push. Its first source/protocol
 feasibility gate found no safe client-only pre-landing range in Basic Fixed;
 select a stock-compatible delivery/clock design before implementation or
@@ -857,40 +850,37 @@ ledger and compact reports. No additional standalone work or broad matrix is
 implied. The user now authorizes trying the remaining disabled capabilities:
 HLS-006 deployment and HLS-007 affected Non-Pro scope are complete; no unrelated
 matrix replay or inferred Pro qualification/deployment.
-**RELEASE-118** is the release-bound gate before unrelated historical work:
-validate the negotiated HLS change on Non-Pro, build the exact APK, then
-publish only after exact-head CI. BUFFER-WINDOW-001 remains open; its
-two-sided Transcoded Push delivery/clock design is separate from this release.
-1. **RELEASE-118** - affected Non-Pro HLS/seek/buffer, APK and publication.
-2. **EXT-018** - hardware fallback/format/track/lifecycle cancellation and
+RELEASE-118 is published. BUFFER-WINDOW-001 remains open; its two-sided
+Transcoded Push delivery/clock design is separate from that release.
+1. **EXT-018** - hardware fallback/format/track/lifecycle cancellation and
    Media3/legacy renderer stepping. IJK initial/ordinary Push/software control
    and corrected Fixed producer replacement07 pass; do not replay them unless
    later changes invalidate their exact paths. Trial remains default off.
-3. **EXT-019** - investigate a bounded native IJK forward packet-cache transaction.
-4. **EXT-020** - investigate reverse-frame retention/decode-forward feasibility.
-5. **EXT-021** - assess Android System seekable-buffer support without replacing its engine.
-6. **EXT-022** - qualify full raw-PTS/seek/step capability contracts only after implementations pass.
-7. **RESTART-001** - user confirmation of the original Pro Stop/Restart on
+2. **EXT-019** - investigate a bounded native IJK forward packet-cache transaction.
+3. **EXT-020** - investigate reverse-frame retention/decode-forward feasibility.
+4. **EXT-021** - assess Android System seekable-buffer support without replacing its engine.
+5. **EXT-022** - qualify full raw-PTS/seek/step capability contracts only after implementations pass.
+6. **RESTART-001** - user confirmation of the original Pro Stop/Restart on
    installed113 (retaining111), after completed reader/UI/seek/install gates.
    Do not repeat those prerequisites or add a server dependency.
    VCE-013/MCP-COMPANION-TS-001 deferred, not required commissioning gates.110
    surface before/after Media3/legacy and Pro install gates are complete;
    do not repeat them as the next prerequisite or change protected175 Core.
-8. **SEEK-002** - collect recurrence feedback on installed113 (retaining109's
+7. **SEEK-002** - collect recurrence feedback on installed113 (retaining109's
    credit/wake corrections) after completed
    Pro175 remote/public/150s/EOF/wake-lifecycle and non-Pro Media3/legacy gates.
    Preserve keys/settings/targets; do not claim every rare stall eliminated.
    Original post-FLUSH gap remains distinct from the captured pre-FLUSH lock.
-9. **STALL-001** - correlate the captured Pro175 incoming-Push delivery gap
+8. **STALL-001** - correlate the captured Pro175 incoming-Push delivery gap
    with producer/server/network evidence; diagnosis only, no blind recovery.
-10. **GREEN-001** - diagnose the confirmed windowed-preview failure using the
+9. **GREEN-001** - diagnose the confirmed windowed-preview failure using the
    captured non-Pro/stock175 green-preview versus working-full-screen evidence.
-11. **ONN-003** - reproduce the affected STV/plugin/rule state from the user's
+10. **ONN-003** - reproduce the affected STV/plugin/rule state from the user's
    stuck-state diagnostic; published0.5.100 HDMI startup-overlap/Pull/Push
    observations clear normally and do not justify a speculative hide timer.
-12. **DEVICE-001** - proceed when the affected tablet evidence/hardware exists;
+11. **DEVICE-001** - proceed when the affected tablet evidence/hardware exists;
    complete any release-bound capability correction before code freeze.
-13. **STORE-001 through STORE-004** - perform production signing, inspection,
+12. **STORE-001 through STORE-004** - perform production signing, inspection,
    listing, and publication only after external ownership/prerequisites are
    approved.
 
@@ -1494,6 +1484,7 @@ device/result context are retained in the checklist ledger and compact reports.
 
 ## Checklist change ledger
 
+| 687 | 2026-12-20 | [x] RELEASE-118: 0.5.118 debug-sideload APK published from green exact-head CI; public APK/source SHA independently verified. Stock `.232`/Non-Pro HLS A/V, seek and pause/resume pass with settings/power restored while an unrelated recording remained active, so timings are non-comparable. Initial no-from-beginning 502 is retained as a failed test attempt. Physical iPhone/Safari was waived only for Web. [Result](../../workspace/opensagetv-vibe-android-client/output/results/RELEASE-118/RESULT.md). Both execution orders reviewed; the release gate leaves active order. |
 | 686 | 2026-12-19 | Added RELEASE-118 ahead of unrelated historical work for the negotiated short-HLS/confirmed-reserve Android candidate. Source-contract assertions and selected-server latency harness are being reconciled; no APK, physical pass, CI or publication is claimed yet. Both execution orders reviewed; broad matrices remain deferred. |
 | 685 | 2026-12-18 | User resumed BUFFER-WINDOW-001 for Transcoded Push. Source/protocol feasibility found Basic Fixed FLUSH has no pre-landing media/absolute target, current MIM pre-roll discards earlier output, and detailed client cache is forward-only. Kept implementation OPEN; no false client-only two-sided claim or physical pass. Focused design gate precedes affected tests/broad matrix, independent of EXT-019. See output/results/BUFFER-WINDOW-001/RESULT.md. |
 | 684 | 2026-12-18 | Added deferred BUFFER-WINDOW-001 at the user's request: investigate a bounded playable window on both sides of the seek/Comskip landing point; 30 seconds per side is illustrative only. No implementation or testing authorized yet. Both Android/workspace orders reviewed; executable order unchanged pending explicit resume. |

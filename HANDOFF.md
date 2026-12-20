@@ -14,8 +14,11 @@ Its timings are not isolated performance results. The first trial without an
 explicit from-beginning selection failed provider startup with HTTP 502;
 the corrected owned watch passed. Retain that failed trace for later diagnosis.
 See `workspace/opensagetv-vibe-android-client/output/results/RELEASE-118/RESULT.md`.
-Publication still requires CI on the final test-harness source and independent
-public APK verification. The physical iPhone/Safari waiver is Web-only.
+The final test-harness source passed GitHub CI 50559765999. Public APK and
+source ZIP independently matched SHA256SUMS, and stable debug-sideload
+[v0.5.118](https://github.com/opensagetv-vibe/opensagetv-vibe-android-client/releases/tag/v0.5.118)
+is published from `1b33789a741f3fdb9fd5586c937cf69770dab58c`. The
+physical iPhone/Safari waiver is Web-only; no store-signing claim is made.
 
 ## 2026-12-16 source/workspace synchronization
 
